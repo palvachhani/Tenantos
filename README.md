@@ -1,29 +1,79 @@
-# Welcome to your Lovable project
+# TenantOS – Multi-Tenant B2B SaaS Architecture
 
-This project was built with [Lovable](https://lovable.dev).
+TenantOS is a multi-tenant B2B SaaS application that enables multiple organizations to manage their employees and organizational information through a centralized platform while maintaining separate data environments.
 
-## Build with Lovable
+## Features
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+- User Registration and Authentication
+- Employee Dashboard
+- Organization Management
+- Multi-Tenant Architecture
+- Tenant-Level Data Isolation
+- Employee Information Management
+- Responsive User Interface
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+## Tech Stack
 
-## Development
+- **Frontend:** React 19, TanStack Start, TanStack Router, TanStack Query, TypeScript, Tailwind CSS, shadcn/ui, and Radix UI
+- **Backend & Database:** Supabase
+- **Version Control:** Git & GitHub
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Prerequisites
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+- Node.js
+- npm
+- Git
+
+## Installation & Setup
+
+**1. Clone the repository**
+
+```bash
+git clone https://github.com/palvachhani/Tenantos.git
+```
+
+**2. Navigate to the project directory**
+
+```bash
+cd Tenantos
+```
+
+**3. Install dependencies**
+
+```bash
+npm install
+```
+
+**4. Configure environment variables**
+
+Create a `.env` file in the root directory:
+
+```env
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+```
+
+**5. Start the development server**
+
+```bash
 npm run dev
 ```
 
-## Built with
+**6. Open in browser**
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+Visit the local URL displayed in your terminal (usually `http://localhost:5173`).
+
+## Project Information
+
+- **Project:** TenantOS
+- **Domain:** Web Development
+- **Organization:** Infotact Solutions
+- **Project Type:** Internship Project
+
+## Acknowledgement
+
+Developed as part of the Web Development Internship at **Infotact Solutions**.
+
+---
+
+*TenantOS – One Platform, Multiple Organizations, Independent Data.*
