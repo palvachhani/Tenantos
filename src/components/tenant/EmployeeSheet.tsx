@@ -1,0 +1,40 @@
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { ROLES, type Employee, type Role, type Status } from "@/lib/tenant-store";
+
+type Draft = Omit<Employee, "id" | "joined" | "org">;
+const empty: Draft = { firstName: "", lastName: "", email: "", phone: "", department: "Engineering", title: "", role: "Employee", status: "Invited" };
+export const DEPTS = ["Engineering", "Design", "Sales", "HR", "Finance", "Operations"];
+
+export function EmployeeSheet({ open, onOpenChange, initial, onSave }: { open: boolean; onOpenChange: (o: boolean) => void; initial?: Employee | undefined; onSave: (d: Draft) => void }) {
+  const [d, setD] = useState<Draft>(empty);
+  useEffect(() => { if (open) setD(initial ? { ...initial } : empty); }, [open, initial]);
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        <SheetHeader><SheetTitle>{initial ? "Update Employee" : "Add Employee"}</SheetTitle></SheetHeader>
+        <form className="mt-6 space-y-4 px-4 pb-6" onSubmit={(e) => { e.preventDefault(); onSave(d); }}>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5"><Label htmlFor="f">First Name</Label><Input id="f" required value={d.firstName} onChange={(e) => set("firstName", e.target.value)} placeholder="John" /></div>
+            <div className="space-y-1.5"><Label htmlFor="l">Last Name</Label><Input id="l" required value={d.lastName} onChange={(e) => set("lastName", e.target.value)} placeholder="Doe" /></div>
+          </div>
+          <div className="space-y-1.5"><Label htmlFor="e">Email</Label><Input id="e" type="email" required value={d.email} onChange={(e) => set("email", e.target.value)} placeholder="john@company.com" /></div>
+          <div className="space-y-1.5"><Label htmlFor="p">Phone</Label><Input id="p" value={d.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+91 98765 43210" /></div>
+          <div className="space-y-1.5"><Label htmlFor="t">Job title</Label><Input id="t" value={d.title} onChange={(e) => set("title", e.target.value)} placeholder="Software Engineer" /></div>
+          <div className="space-y-1.5"><Label>Department</Label>
+            <Select value={d.department} onValueChange={(v) => set("department", v)}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent>{DEPTS.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-1.5"><Label>Role</Label>
+            <Select value={d.role} onValueChange={(v) => set("role", v as Role)}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent>{ROLES.filter((r) => r.name !== "Super Admin").map((r) => <SelectItem key={r.name} value={r.name}>{r.name}</SelectItem>)}</SelectContent></Select></div>
+          {initial && <div className="space-y-1.5"><Label>Status</Label>
+            <Select value={d.status} onValueChange={(v) => set("status", v as Status)}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent>{["Active", "Invited", "Suspended"].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select></div>}
+          <div className="flex gap-2 pt-2"><Button type="button" variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" className="flex-1">{initial ? "Save changes" : "Add Employee"}</Button></div>
+        </form>
+      </SheetContent>
+    </Sheet>
+  );
+}

@@ -1,0 +1,104 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { Eye, EyeOff, UserCircle2, Building2, Users, ShieldCheck, Headphones } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Logo } from "@/components/tenant/Logo";
+
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Create your account — TenantOS" },
+      { name: "description", content: "Sign up for TenantOS, the multi-tenant workspace for organizations and their teams." },
+      { property: "og:title", content: "Create your account — TenantOS" },
+      { property: "og:description", content: "Multi-tenant B2B SaaS for organizations, employees and roles." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: SignUp,
+});
+
+function SignUp() {
+  const [show, setShow] = useState(false);
+  const navigate = useNavigate();
+  return (
+    <div className="min-h-screen bg-sky px-6 py-8">
+      <header className="mx-auto flex max-w-6xl items-center justify-between">
+        <div>
+          <Logo />
+          <p className="mt-1 text-xs text-muted-foreground">Multi-Tenant B2B SaaS Architecture</p>
+        </div>
+        <Button variant="outline" className="rounded-xl bg-card/70"><Headphones className="h-4 w-4" />Get Support</Button>
+      </header>
+
+      <div className="mx-auto mt-8 grid max-w-6xl gap-6 rounded-3xl border bg-card/50 p-4 shadow-sm backdrop-blur lg:grid-cols-[1.1fr_1fr]">
+        <div className="relative hidden overflow-hidden rounded-2xl bg-sky p-8 lg:block">
+          <p className="text-sm font-medium text-primary">One platform. Every tenant.</p>
+          <h2 className="mt-2 text-4xl font-semibold tracking-tight">Run every organization from a single, secure workspace.</h2>
+          <div className="mt-8 space-y-3">
+            {[
+              { icon: Building2, t: "Isolated organizations", d: "Each tenant's data stays separate." },
+              { icon: Users, t: "Employee management", d: "Add, update and remove people in seconds." },
+              { icon: ShieldCheck, t: "Role-based access", d: "Super Admin, Organization Admin and Employee." },
+            ].map((f) => (
+              <div key={f.t} className="flex items-center gap-3 rounded-xl border bg-card p-4 shadow-sm">
+                <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary"><f.icon className="h-5 w-5" /></div>
+                <div><p className="font-medium">{f.t}</p><p className="text-sm text-muted-foreground">{f.d}</p></div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-6 rounded-xl border bg-card p-5 shadow-sm">
+            <p className="text-sm text-muted-foreground">Active organizations</p>
+            <p className="mt-1 text-3xl font-semibold">1,247 <span className="ml-2 rounded-md bg-success/15 px-2 py-0.5 text-xs text-success">+12.4%</span></p>
+            <div className="mt-4 flex h-16 items-end gap-1">
+              {[30, 45, 38, 60, 52, 70, 64, 80, 74, 90, 85, 96].map((h, i) => (
+                <div key={i} className="flex-1 rounded-sm bg-primary/70" style={{ height: `${h}%` }} />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <form
+          className="rounded-2xl border bg-card p-8"
+          onSubmit={(e) => { e.preventDefault(); navigate({ to: "/onboarding" }); }}
+        >
+          <div className="grid h-12 w-12 place-items-center rounded-xl bg-muted"><UserCircle2 className="h-6 w-6" /></div>
+          <h1 className="mt-6 text-3xl font-semibold tracking-tight">Create an account</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Set up your organization in minutes.</p>
+          <div className="mt-6 grid grid-cols-2 gap-4">
+            <Field label="First Name" id="fn" placeholder="John" />
+            <Field label="Last Name" id="ln" placeholder="Doe" />
+          </div>
+          <div className="mt-4 space-y-4">
+            <Field label="Work Email" id="em" type="email" placeholder="john@company.com" />
+            <Field label="Phone Number" id="ph" placeholder="+91 98765 43210" />
+            <div className="space-y-1.5">
+              <Label htmlFor="pw">Password <span className="text-destructive">*</span></Label>
+              <div className="relative">
+                <Input id="pw" required type={show ? "text" : "password"} placeholder="Password" className="h-11 rounded-xl pr-10" />
+                <button type="button" aria-label="Toggle password" onClick={() => setShow(!show)} className="absolute right-3 top-3 text-muted-foreground">
+                  {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </button>
+              </div>
+            </div>
+          </div>
+          <Button type="submit" className="mt-6 h-11 w-full rounded-xl">Sign Up</Button>
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Already have an account? <Link to="/app" className="font-medium text-primary">Log in</Link>
+          </p>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, id, type = "text", placeholder }: { label: string; id: string; type?: string; placeholder: string }) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label} <span className="text-destructive">*</span></Label>
+      <Input id={id} type={type} required placeholder={placeholder} className="h-11 rounded-xl" />
+    </div>
+  );
+}
