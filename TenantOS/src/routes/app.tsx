@@ -1,9 +1,8 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { Bell, Building2, LayoutGrid, LogOut, Search, Settings, ShieldCheck, Users, UserPlus } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Logo } from "@/components/tenant/Logo";
-import { ROLES, useTenant, type Role } from "@/lib/tenant-store";
+import { useTenant } from "@/lib/tenant-store";
 
 export const Route = createFileRoute("/app")({ component: AppLayout });
 
@@ -16,7 +15,7 @@ const nav = [
 ] as const;
 
 function AppLayout() {
-  const { role, setRole } = useTenant();
+  const { role } = useTenant();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const initials = role.split(" ").map((w) => w[0]).join("");
   return (
@@ -50,13 +49,10 @@ function AppLayout() {
           </div>
           <div className="ml-auto flex items-center gap-3">
             <button aria-label="Notifications" className="relative rounded-lg p-2 hover:bg-muted"><Bell className="h-5 w-5" /><span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-warning" /></button>
-            <Select value={role} onValueChange={(v) => setRole(v as Role)}>
-              <SelectTrigger aria-label="View as role" className="w-56 bg-card">
-                <span className="mr-1 grid h-6 w-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{initials}</span>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>{ROLES.map((r) => <SelectItem key={r.name} value={r.name}>{r.name}</SelectItem>)}</SelectContent>
-            </Select>
+            <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-sm">
+              <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{initials}</span>
+              <span className="font-medium">{role}</span>
+            </div>
           </div>
         </header>
         <main className="flex-1 p-6 lg:p-8"><Outlet /></main>

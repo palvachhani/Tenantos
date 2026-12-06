@@ -6,8 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ROLES, type Employee, type Role, type Status } from "@/lib/tenant-store";
 
-type Draft = Omit<Employee, "id" | "joined" | "org">;
-const empty: Draft = { firstName: "", lastName: "", email: "", phone: "", department: "Engineering", title: "", role: "Employee", status: "Invited" };
+type Draft = Omit<Employee, "id" | "joined" | "org"> & { password?: string };
+const empty: Draft = { firstName: "", lastName: "", email: "", password: "", phone: "", department: "Engineering", title: "", role: "Employee", status: "Invited" };
 export const DEPTS = ["Engineering", "Design", "Sales", "HR", "Finance", "Operations"];
 
 export function EmployeeSheet({ open, onOpenChange, initial, onSave }: { open: boolean; onOpenChange: (o: boolean) => void; initial?: Employee | undefined; onSave: (d: Draft) => void }) {
@@ -24,6 +24,9 @@ export function EmployeeSheet({ open, onOpenChange, initial, onSave }: { open: b
             <div className="space-y-1.5"><Label htmlFor="l">Last Name</Label><Input id="l" required value={d.lastName} onChange={(e) => set("lastName", e.target.value)} placeholder="Doe" /></div>
           </div>
           <div className="space-y-1.5"><Label htmlFor="e">Email</Label><Input id="e" type="email" required value={d.email} onChange={(e) => set("email", e.target.value)} placeholder="john@company.com" /></div>
+          {!initial && (
+            <div className="space-y-1.5"><Label htmlFor="pw">Password</Label><Input id="pw" type="password" required minLength={6} value={d.password ?? ""} onChange={(e) => set("password", e.target.value)} placeholder="Min. 6 characters" /></div>
+          )}
           <div className="space-y-1.5"><Label htmlFor="p">Phone</Label><Input id="p" value={d.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+91 98765 43210" /></div>
           <div className="space-y-1.5"><Label htmlFor="t">Job title</Label><Input id="t" value={d.title} onChange={(e) => set("title", e.target.value)} placeholder="Software Engineer" /></div>
           <div className="space-y-1.5"><Label>Department</Label>

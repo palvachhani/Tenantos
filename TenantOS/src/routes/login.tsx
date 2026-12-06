@@ -11,6 +11,8 @@ import { Logo } from "@/components/tenant/Logo";
 
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
+import { isSuperAdminEmail } from "@/lib/super-admin";
+import { useTenant } from "@/lib/tenant-store";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -22,9 +24,13 @@ export const Route = createFileRoute("/login")({
 function Login() {
   const navigate = useNavigate();
   const { signIn } = useAuth();
+  const { setRole } = useTenant();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loginAs, setLoginAs] = useState<"Organization Admin" | "Employee">(
+    "Organization Admin"
+  );
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -47,19 +53,52 @@ function Login() {
         throw new Error("Unable to verify your login session.");
       }
 
+      if (isSuperAdminEmail(user.email)) {
+        setRole("Super Admin");
+        toast.success("Welcome, Super Admin!");
+        await navigate({ to: "/app" });
+        return;
+      }
+
       // Check whether this user already belongs to an organization.
       const { data: memberships, error: membershipError } = await supabase
         .from("organization_members")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("status", "Active")
-        .limit(1);
+        .select("role, status")
+        .eq("user_id", user.id);
 
       if (membershipError) throw membershipError;
 
+      const membership = memberships?.find(
+        (item) => (item.status || "").toLowerCase() === "active"
+      );
+
+      if (memberships?.length && !membership) {
+        throw new Error(
+          "Your organization membership is not active. Please contact your organization admin."
+        );
+      }
+
+      if (membership) {
+        const storedRole = (membership.role || "").toLowerCase();
+        const actualRole =
+          storedRole === "owner" ||
+          storedRole === "admin" ||
+          storedRole === "organization admin"
+            ? "Organization Admin"
+            : "Employee";
+
+        if (loginAs !== actualRole) {
+          throw new Error(
+            `This account is assigned the ${actualRole} role. Select ${actualRole} to log in.`
+          );
+        }
+
+        setRole(actualRole);
+      }
+
       toast.success("Login successful!");
 
-      if (memberships && memberships.length > 0) {
+      if (membership) {
         await navigate({ to: "/app" });
       } else {
         await navigate({ to: "/onboarding" });
@@ -95,6 +134,28 @@ function Login() {
         </p>
 
         <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+          <div className="space-y-1.5">
+            <Label>Login as</Label>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant={loginAs === "Organization Admin" ? "default" : "outline"}
+                className="h-10 rounded-xl"
+                onClick={() => setLoginAs("Organization Admin")}
+              >
+                Organization
+              </Button>
+              <Button
+                type="button"
+                variant={loginAs === "Employee" ? "default" : "outline"}
+                className="h-10 rounded-xl"
+                onClick={() => setLoginAs("Employee")}
+              >
+                Employee
+              </Button>
+            </div>
+          </div>
+
           <div className="space-y-1.5">
             <Label htmlFor="login-email">Email Address</Label>
 

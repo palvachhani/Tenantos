@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { PageHeader, StatusBadge } from "@/components/tenant/StatusBadge";
 import { DEPTS, EmployeeSheet } from "@/components/tenant/EmployeeSheet";
 import { canManage, ROLES, useTenant, type Employee } from "@/lib/tenant-store";
+import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/app/employees")({
   head: () => ({ meta: [{ title: "Employees — TenantOS" }, { name: "description", content: "Add, view, update and remove employees." }, { property: "og:title", content: "Employees — TenantOS" }, { property: "og:description", content: "Add, view, update and remove employees." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -74,9 +75,44 @@ function Employees() {
       </div>
 
       <EmployeeSheet open={sheet.open} initial={sheet.emp} onOpenChange={(o) => setSheet({ open: o })}
-        onSave={(d) => {
-          if (sheet.emp) { updateEmployee(sheet.emp.id, d); toast.success("Employee updated"); }
-          else { addEmployee(d); toast.success(`${d.firstName} added`); }
+        onSave={async (d) => {
+          if (sheet.emp) {
+            updateEmployee(sheet.emp.id, d);
+            toast.success("Employee updated");
+          } else {
+            if (d.password) {
+              const {
+                data: { user: currentUser },
+              } = await supabase.auth.getUser();
+
+              const { data: membership } = currentUser
+                ? await supabase
+                    .from("organization_members")
+                    .select("organization_id")
+                    .eq("user_id", currentUser.id)
+                    .eq("status", "Active")
+                    .limit(1)
+                    .maybeSingle()
+                : { data: null };
+
+              const { error } = await supabase.functions.invoke("create-employee", {
+                body: {
+                  email: d.email,
+                  password: d.password,
+                  firstName: d.firstName,
+                  lastName: d.lastName,
+                  organizationId: membership?.organization_id,
+                  role: d.role,
+                },
+              });
+              if (error) {
+                toast.error(error.message || "Failed to create employee account");
+                return;
+              }
+            }
+            addEmployee(d);
+            toast.success(`${d.firstName} added`);
+          }
           setSheet({ open: false });
         }} />
 
