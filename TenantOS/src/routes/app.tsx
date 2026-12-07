@@ -1,5 +1,20 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { Bell, Building2, LayoutGrid, LogOut, Search, Settings, ShieldCheck, Users, UserPlus } from "lucide-react";
+import {
+  Activity,
+  Bell,
+  Building2,
+  FileText,
+  LayoutGrid,
+  LifeBuoy,
+  LogOut,
+  Search,
+  Settings,
+  ShieldCheck,
+  Sliders,
+  UserCog,
+  Users,
+  UserPlus,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/tenant/Logo";
 import { useTenant } from "@/lib/tenant-store";
@@ -7,11 +22,16 @@ import { useTenant } from "@/lib/tenant-store";
 export const Route = createFileRoute("/app")({ component: AppLayout });
 
 const nav = [
-  { to: "/app", label: "Overview", icon: LayoutGrid, roles: ["Super Admin", "Organization Admin", "Employee"] },
-  { to: "/app/organizations", label: "Organizations", icon: Building2, roles: ["Super Admin"] },
-  { to: "/app/employees", label: "Employees", icon: Users, roles: ["Super Admin", "Organization Admin", "Employee"] },
-  { to: "/app/members", label: "Members & Invites", icon: UserPlus, roles: ["Super Admin", "Organization Admin"] },
-  { to: "/app/roles", label: "Roles & Permissions", icon: ShieldCheck, roles: ["Super Admin", "Organization Admin", "Employee"] },
+  { to: "/app", label: "Dashboard", icon: LayoutGrid, roles: ["Super Admin", "Organization Admin", "Employee"] },
+  { to: "/app/organizations", label: "Organizations & Users", icon: Building2, roles: ["Super Admin"] },
+  { to: "/app/analytics", label: "Usage Analytics", icon: Activity, roles: ["Super Admin"] },
+  { to: "/app/audit-logs", label: "Audit Logs", icon: FileText, roles: ["Super Admin"] },
+  { to: "/app/support", label: "Support", icon: LifeBuoy, roles: ["Super Admin"] },
+  { to: "/app/settings", label: "System Settings", icon: Sliders, roles: ["Super Admin"] },
+  { to: "/app/profile", label: "Profile & Settings", icon: UserCog, roles: ["Super Admin", "Organization Admin", "Employee"] },
+  { to: "/app/employees", label: "Employees", icon: Users, roles: ["Organization Admin", "Employee"] },
+  { to: "/app/members", label: "Members & Invites", icon: UserPlus, roles: ["Organization Admin"] },
+  { to: "/app/roles", label: "Roles & Permissions", icon: ShieldCheck, roles: ["Organization Admin", "Employee"] },
 ] as const;
 
 function AppLayout() {

@@ -30,6 +30,21 @@ type OrganizationRow = {
   created_at?: string | null;
 };
 
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error) return error.message;
+
+  if (
+    error !== null &&
+    typeof error === "object" &&
+    "message" in error &&
+    typeof error.message === "string"
+  ) {
+    return error.message;
+  }
+
+  return fallback;
+}
+
 function SuperAdminDashboard() {
   const navigate = useNavigate();
   const { user, loading, signOut } = useAuth();
@@ -66,9 +81,7 @@ function SuperAdminDashboard() {
     } catch (error) {
       console.error("Super Admin load error:", error);
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Failed to load dashboard data."
+        getErrorMessage(error, "Failed to load dashboard data.")
       );
     } finally {
       setFetching(false);

@@ -82,8 +82,8 @@ function Login() {
         const storedRole = (membership.role || "").toLowerCase();
         const actualRole =
           storedRole === "owner" ||
-          storedRole === "admin" ||
-          storedRole === "organization admin"
+            storedRole === "admin" ||
+            storedRole === "organization admin"
             ? "Organization Admin"
             : "Employee";
 
@@ -215,6 +215,7 @@ function Login() {
           <Link to="/" className="font-medium text-primary">
             Create account
           </Link>
+
         </p>
       </div>
     </div>

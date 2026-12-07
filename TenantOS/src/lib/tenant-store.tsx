@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { supabase } from "@/lib/supabase";
+import { isSuperAdminEmail } from "@/lib/super-admin";
 import { useAuth } from "@/lib/auth-context";
 
 export type Role =
@@ -191,10 +192,12 @@ export function TenantProvider({
         ),
       ];
 
+      const superAdmin = isSuperAdminEmail(user.email);
+
       if (organizationIds.length === 0) {
         setEmployees([]);
         setOrgs([]);
-        setRole("Employee");
+        setRole(superAdmin ? "Super Admin" : "Employee");
         setActiveOrganizationId(null);
         return;
       }
@@ -216,7 +219,7 @@ export function TenantProvider({
       if (!selectedOrganization) {
         setEmployees([]);
         setOrgs([]);
-        setRole("Employee");
+        setRole(superAdmin ? "Super Admin" : "Employee");
         setActiveOrganizationId(null);
         return;
       }
@@ -227,7 +230,7 @@ export function TenantProvider({
       );
 
       setActiveOrganizationId(selectedOrganization.id);
-      setRole(mapRole(selectedMembership?.role));
+      setRole(superAdmin ? "Super Admin" : mapRole(selectedMembership?.role));
 
       // 4. Load employees belonging to accessible organizations.
       const { data: employeeRows, error: employeeError } =
@@ -339,31 +342,31 @@ export function TenantProvider({
     const updates: Record<string, unknown> = {};
 
     if (patch.firstName !== undefined)
-      updates.first_name = patch.firstName;
+      updates["first_name"] = patch.firstName;
 
     if (patch.lastName !== undefined)
-      updates.last_name = patch.lastName;
+      updates["last_name"] = patch.lastName;
 
     if (patch.email !== undefined)
-      updates.email = patch.email;
+      updates["email"] = patch.email;
 
     if (patch.phone !== undefined)
-      updates.phone = patch.phone || null;
+      updates["phone"] = patch.phone || null;
 
     if (patch.department !== undefined)
-      updates.department = patch.department || null;
+      updates["department"] = patch.department || null;
 
     if (patch.title !== undefined)
-      updates.title = patch.title || null;
+      updates["title"] = patch.title || null;
 
     if (patch.role !== undefined)
-      updates.role = patch.role;
+      updates["role"] = patch.role;
 
     if (patch.status !== undefined)
-      updates.status = patch.status;
+      updates["status"] = patch.status;
 
     if (patch.joined !== undefined)
-      updates.joined = patch.joined || null;
+      updates["joined"] = patch.joined || null;
 
     if (Object.keys(updates).length === 0) return;
 
