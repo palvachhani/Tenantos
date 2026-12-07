@@ -15,10 +15,20 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SuperAdminRouteImport } from './routes/super-admin'
 import { Route as AppIndexRouteImport } from './routes/app.index'
+import { Route as AppAttendanceRouteImport } from './routes/app.attendance'
+import { Route as AppDepartmentsRouteImport } from './routes/app.departments'
 import { Route as AppEmployeesRouteImport } from './routes/app.employees'
+import { Route as AppLeavesRouteImport } from './routes/app.leaves'
 import { Route as AppMembersRouteImport } from './routes/app.members'
+import { Route as AppNotificationsRouteImport } from './routes/app.notifications'
 import { Route as AppOrganizationsRouteImport } from './routes/app.organizations'
+import { Route as AppPayrollRouteImport } from './routes/app.payroll'
+import { Route as AppPerformanceRouteImport } from './routes/app.performance'
+import { Route as AppRecruitmentRouteImport } from './routes/app.recruitment'
+import { Route as AppReportsRouteImport } from './routes/app.reports'
 import { Route as AppRolesRouteImport } from './routes/app.roles'
+import { Route as AppSettingsRouteImport } from './routes/app.settings'
+import { Route as AppTasksRouteImport } from './routes/app.tasks'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -50,9 +60,24 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAttendanceRoute = AppAttendanceRouteImport.update({
+  id: '/attendance',
+  path: '/attendance',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDepartmentsRoute = AppDepartmentsRouteImport.update({
+  id: '/departments',
+  path: '/departments',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEmployeesRoute = AppEmployeesRouteImport.update({
   id: '/employees',
   path: '/employees',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLeavesRoute = AppLeavesRouteImport.update({
+  id: '/leaves',
+  path: '/leaves',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMembersRoute = AppMembersRouteImport.update({
@@ -60,14 +85,49 @@ const AppMembersRoute = AppMembersRouteImport.update({
   path: '/members',
   getParentRoute: () => AppRoute,
 } as any)
+const AppNotificationsRoute = AppNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppOrganizationsRoute = AppOrganizationsRouteImport.update({
   id: '/organizations',
   path: '/organizations',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPayrollRoute = AppPayrollRouteImport.update({
+  id: '/payroll',
+  path: '/payroll',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPerformanceRoute = AppPerformanceRouteImport.update({
+  id: '/performance',
+  path: '/performance',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRecruitmentRoute = AppRecruitmentRouteImport.update({
+  id: '/recruitment',
+  path: '/recruitment',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReportsRoute = AppReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppRolesRoute = AppRolesRouteImport.update({
   id: '/roles',
   path: '/roles',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTasksRoute = AppTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
   getParentRoute: () => AppRoute,
 } as any)
 
@@ -77,10 +137,20 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/super-admin': typeof SuperAdminRoute
+  '/app/attendance': typeof AppAttendanceRoute
+  '/app/departments': typeof AppDepartmentsRoute
   '/app/employees': typeof AppEmployeesRoute
+  '/app/leaves': typeof AppLeavesRoute
   '/app/members': typeof AppMembersRoute
+  '/app/notifications': typeof AppNotificationsRoute
   '/app/organizations': typeof AppOrganizationsRoute
+  '/app/payroll': typeof AppPayrollRoute
+  '/app/performance': typeof AppPerformanceRoute
+  '/app/recruitment': typeof AppRecruitmentRoute
+  '/app/reports': typeof AppReportsRoute
   '/app/roles': typeof AppRolesRoute
+  '/app/settings': typeof AppSettingsRoute
+  '/app/tasks': typeof AppTasksRoute
   '/app/': typeof AppIndexRoute
 }
 export interface FileRoutesByTo {
@@ -88,10 +158,20 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/super-admin': typeof SuperAdminRoute
+  '/app/attendance': typeof AppAttendanceRoute
+  '/app/departments': typeof AppDepartmentsRoute
   '/app/employees': typeof AppEmployeesRoute
+  '/app/leaves': typeof AppLeavesRoute
   '/app/members': typeof AppMembersRoute
+  '/app/notifications': typeof AppNotificationsRoute
   '/app/organizations': typeof AppOrganizationsRoute
+  '/app/payroll': typeof AppPayrollRoute
+  '/app/performance': typeof AppPerformanceRoute
+  '/app/recruitment': typeof AppRecruitmentRoute
+  '/app/reports': typeof AppReportsRoute
   '/app/roles': typeof AppRolesRoute
+  '/app/settings': typeof AppSettingsRoute
+  '/app/tasks': typeof AppTasksRoute
   '/app': typeof AppIndexRoute
 }
 export interface FileRoutesById {
@@ -101,10 +181,20 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/super-admin': typeof SuperAdminRoute
+  '/app/attendance': typeof AppAttendanceRoute
+  '/app/departments': typeof AppDepartmentsRoute
   '/app/employees': typeof AppEmployeesRoute
+  '/app/leaves': typeof AppLeavesRoute
   '/app/members': typeof AppMembersRoute
+  '/app/notifications': typeof AppNotificationsRoute
   '/app/organizations': typeof AppOrganizationsRoute
+  '/app/payroll': typeof AppPayrollRoute
+  '/app/performance': typeof AppPerformanceRoute
+  '/app/recruitment': typeof AppRecruitmentRoute
+  '/app/reports': typeof AppReportsRoute
   '/app/roles': typeof AppRolesRoute
+  '/app/settings': typeof AppSettingsRoute
+  '/app/tasks': typeof AppTasksRoute
   '/app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
@@ -115,10 +205,20 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/super-admin'
+    | '/app/attendance'
+    | '/app/departments'
     | '/app/employees'
+    | '/app/leaves'
     | '/app/members'
+    | '/app/notifications'
     | '/app/organizations'
+    | '/app/payroll'
+    | '/app/performance'
+    | '/app/recruitment'
+    | '/app/reports'
     | '/app/roles'
+    | '/app/settings'
+    | '/app/tasks'
     | '/app/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -126,10 +226,20 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/super-admin'
+    | '/app/attendance'
+    | '/app/departments'
     | '/app/employees'
+    | '/app/leaves'
     | '/app/members'
+    | '/app/notifications'
     | '/app/organizations'
+    | '/app/payroll'
+    | '/app/performance'
+    | '/app/recruitment'
+    | '/app/reports'
     | '/app/roles'
+    | '/app/settings'
+    | '/app/tasks'
     | '/app'
   id:
     | '__root__'
@@ -138,10 +248,20 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/super-admin'
+    | '/app/attendance'
+    | '/app/departments'
     | '/app/employees'
+    | '/app/leaves'
     | '/app/members'
+    | '/app/notifications'
     | '/app/organizations'
+    | '/app/payroll'
+    | '/app/performance'
+    | '/app/recruitment'
+    | '/app/reports'
     | '/app/roles'
+    | '/app/settings'
+    | '/app/tasks'
     | '/app/'
   fileRoutesById: FileRoutesById
 }
@@ -197,11 +317,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/attendance': {
+      id: '/app/attendance'
+      path: '/attendance'
+      fullPath: '/app/attendance'
+      preLoaderRoute: typeof AppAttendanceRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/departments': {
+      id: '/app/departments'
+      path: '/departments'
+      fullPath: '/app/departments'
+      preLoaderRoute: typeof AppDepartmentsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/employees': {
       id: '/app/employees'
       path: '/employees'
       fullPath: '/app/employees'
       preLoaderRoute: typeof AppEmployeesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/leaves': {
+      id: '/app/leaves'
+      path: '/leaves'
+      fullPath: '/app/leaves'
+      preLoaderRoute: typeof AppLeavesRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/members': {
@@ -211,11 +352,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMembersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/notifications': {
+      id: '/app/notifications'
+      path: '/notifications'
+      fullPath: '/app/notifications'
+      preLoaderRoute: typeof AppNotificationsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/organizations': {
       id: '/app/organizations'
       path: '/organizations'
       fullPath: '/app/organizations'
       preLoaderRoute: typeof AppOrganizationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/payroll': {
+      id: '/app/payroll'
+      path: '/payroll'
+      fullPath: '/app/payroll'
+      preLoaderRoute: typeof AppPayrollRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/performance': {
+      id: '/app/performance'
+      path: '/performance'
+      fullPath: '/app/performance'
+      preLoaderRoute: typeof AppPerformanceRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/recruitment': {
+      id: '/app/recruitment'
+      path: '/recruitment'
+      fullPath: '/app/recruitment'
+      preLoaderRoute: typeof AppRecruitmentRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/reports': {
+      id: '/app/reports'
+      path: '/reports'
+      fullPath: '/app/reports'
+      preLoaderRoute: typeof AppReportsRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/roles': {
@@ -225,22 +401,56 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRolesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/settings': {
+      id: '/app/settings'
+      path: '/settings'
+      fullPath: '/app/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/tasks': {
+      id: '/app/tasks'
+      path: '/tasks'
+      fullPath: '/app/tasks'
+      preLoaderRoute: typeof AppTasksRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
+  AppAttendanceRoute: typeof AppAttendanceRoute
+  AppDepartmentsRoute: typeof AppDepartmentsRoute
   AppEmployeesRoute: typeof AppEmployeesRoute
+  AppLeavesRoute: typeof AppLeavesRoute
   AppMembersRoute: typeof AppMembersRoute
+  AppNotificationsRoute: typeof AppNotificationsRoute
   AppOrganizationsRoute: typeof AppOrganizationsRoute
+  AppPayrollRoute: typeof AppPayrollRoute
+  AppPerformanceRoute: typeof AppPerformanceRoute
+  AppRecruitmentRoute: typeof AppRecruitmentRoute
+  AppReportsRoute: typeof AppReportsRoute
   AppRolesRoute: typeof AppRolesRoute
+  AppSettingsRoute: typeof AppSettingsRoute
+  AppTasksRoute: typeof AppTasksRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAttendanceRoute: AppAttendanceRoute,
+  AppDepartmentsRoute: AppDepartmentsRoute,
   AppEmployeesRoute: AppEmployeesRoute,
+  AppLeavesRoute: AppLeavesRoute,
   AppMembersRoute: AppMembersRoute,
+  AppNotificationsRoute: AppNotificationsRoute,
   AppOrganizationsRoute: AppOrganizationsRoute,
+  AppPayrollRoute: AppPayrollRoute,
+  AppPerformanceRoute: AppPerformanceRoute,
+  AppRecruitmentRoute: AppRecruitmentRoute,
+  AppReportsRoute: AppReportsRoute,
   AppRolesRoute: AppRolesRoute,
+  AppSettingsRoute: AppSettingsRoute,
+  AppTasksRoute: AppTasksRoute,
   AppIndexRoute: AppIndexRoute,
 }
 

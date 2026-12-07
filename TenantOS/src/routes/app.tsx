@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { Bell, Building2, LayoutGrid, LogOut, Search, Settings, ShieldCheck, Users, UserPlus } from "lucide-react";
+import { Bell, Building2, CalendarDays, ChartNoAxesCombined, ClipboardCheck, LayoutGrid, LogOut, Megaphone, Search, Settings, ShieldCheck, UserPlus, Users, WalletCards, BriefcaseBusiness } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/tenant/Logo";
 import { useTenant } from "@/lib/tenant-store";
@@ -10,13 +10,27 @@ const nav = [
   { to: "/app", label: "Overview", icon: LayoutGrid, roles: ["Super Admin", "Organization Admin", "Employee"] },
   { to: "/app/organizations", label: "Organizations", icon: Building2, roles: ["Super Admin"] },
   { to: "/app/employees", label: "Employees", icon: Users, roles: ["Super Admin", "Organization Admin", "Employee"] },
+  { to: "/app/departments", label: "Departments", icon: Building2, roles: ["Organization Admin"] },
+  { to: "/app/attendance", label: "Attendance", icon: CalendarDays, roles: ["Organization Admin"] },
+  { to: "/app/leaves", label: "Leave Management", icon: BriefcaseBusiness, roles: ["Organization Admin"] },
+  { to: "/app/tasks", label: "Tasks & Projects", icon: ClipboardCheck, roles: ["Organization Admin"] },
+  { to: "/app/payroll", label: "Payroll", icon: WalletCards, roles: ["Organization Admin"] },
+  { to: "/app/recruitment", label: "Recruitment", icon: UserPlus, roles: ["Organization Admin"] },
+  { to: "/app/performance", label: "Performance", icon: ChartNoAxesCombined, roles: ["Organization Admin"] },
+  { to: "/app/reports", label: "Reports & Analytics", icon: ChartNoAxesCombined, roles: ["Organization Admin"] },
+  { to: "/app/notifications", label: "Notifications", icon: Megaphone, roles: ["Organization Admin"] },
+  { to: "/app/settings", label: "Organization Settings", icon: Settings, roles: ["Organization Admin"] },
   { to: "/app/members", label: "Members & Invites", icon: UserPlus, roles: ["Super Admin", "Organization Admin"] },
   { to: "/app/roles", label: "Roles & Permissions", icon: ShieldCheck, roles: ["Super Admin", "Organization Admin", "Employee"] },
 ] as const;
 
+
 function AppLayout() {
   const { role } = useTenant();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  if (role === "Employee" && (path === "/app" || path === "/app/")) {
+    return <Outlet />;
+  }
   const initials = role.split(" ").map((w) => w[0]).join("");
   return (
     <div className="flex min-h-screen">
@@ -31,7 +45,7 @@ function AppLayout() {
             const active = n.to === "/app" ? path === "/app" || path === "/app/" : path.startsWith(n.to);
             return (
               <Link key={n.to} to={n.to} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60"}`}>
-                <n.icon className="h-4 w-4" />{n.label}
+                <n.icon className="h-4 w-4" />{role === "Employee" && n.to === "/app" ? "My Workspace" : n.label}
               </Link>
             );
           })}

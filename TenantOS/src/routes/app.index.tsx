@@ -3,6 +3,8 @@ import { Building2, Users, UserCheck, ShieldCheck } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "@/components/tenant/StatusBadge";
 import { useTenant } from "@/lib/tenant-store";
+import { EmployeeWorkspace } from "@/pages/employee/EmployeeWorkspace";
+import { OrganizationDashboard } from "@/pages/organization/OrganizationDashboard";
 
 export const Route = createFileRoute("/app/")({
   head: () => ({ meta: [{ title: "Overview — TenantOS" }, { name: "description", content: "Key metrics for your organizations and teams." }, { property: "og:title", content: "Overview — TenantOS" }, { property: "og:description", content: "Key metrics for your organizations and teams." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" }] }),
@@ -14,6 +16,8 @@ const dept = [{ d: "Engg", v: 18 }, { d: "Sales", v: 9 }, { d: "Design", v: 6 },
 
 function Overview() {
   const { role, employees, orgs } = useTenant();
+  if (role === "Employee") return <EmployeeWorkspace />;
+  if (role === "Organization Admin") return <OrganizationDashboard />;
   const active = employees.filter((e) => e.status === "Active").length;
   const admins = employees.filter((e) => e.role === "Organization Admin").length;
   const stats = role === "Super Admin"
