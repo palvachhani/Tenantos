@@ -16,21 +16,24 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SuperAdminRouteImport } from './routes/super-admin'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAnalyticsRouteImport } from './routes/app.analytics'
-import { Route as AppAnalyticscopyRouteImport } from './routes/app.analytics copy'
+import { Route as AppAttendanceRouteImport } from './routes/app.attendance'
 import { Route as AppAuditLogsRouteImport } from './routes/app.audit-logs'
-import { Route as AppAuditLogscopyRouteImport } from './routes/app.audit-logs copy'
+import { Route as AppDepartmentsRouteImport } from './routes/app.departments'
 import { Route as AppEmployeesRouteImport } from './routes/app.employees'
+import { Route as AppLeavesRouteImport } from './routes/app.leaves'
 import { Route as AppMembersRouteImport } from './routes/app.members'
+import { Route as AppNotificationsRouteImport } from './routes/app.notifications'
 import { Route as AppOrganizationsRouteImport } from './routes/app.organizations'
+import { Route as AppPayrollRouteImport } from './routes/app.payroll'
+import { Route as AppPerformanceRouteImport } from './routes/app.performance'
 import { Route as AppProfileRouteImport } from './routes/app.profile'
-import { Route as AppProfilecopyRouteImport } from './routes/app.profile copy'
+import { Route as AppRecruitmentRouteImport } from './routes/app.recruitment'
+import { Route as AppReportsRouteImport } from './routes/app.reports'
 import { Route as AppRolesRouteImport } from './routes/app.roles'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
-import { Route as AppSettingscopyRouteImport } from './routes/app.settings copy'
 import { Route as AppSupportRouteImport } from './routes/app.support'
-import { Route as AppSupportcopyRouteImport } from './routes/app.support copy'
+import { Route as AppTasksRouteImport } from './routes/app.tasks'
 import { Route as AppUsersRouteImport } from './routes/app.users'
-import { Route as AppUserscopyRouteImport } from './routes/app.users copy'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -67,9 +70,9 @@ const AppAnalyticsRoute = AppAnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => AppRoute,
 } as any)
-const AppAnalyticscopyRoute = AppAnalyticscopyRouteImport.update({
-  id: '/analytics copy',
-  path: '/analytics copy',
+const AppAttendanceRoute = AppAttendanceRouteImport.update({
+  id: '/attendance',
+  path: '/attendance',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAuditLogsRoute = AppAuditLogsRouteImport.update({
@@ -77,9 +80,9 @@ const AppAuditLogsRoute = AppAuditLogsRouteImport.update({
   path: '/audit-logs',
   getParentRoute: () => AppRoute,
 } as any)
-const AppAuditLogscopyRoute = AppAuditLogscopyRouteImport.update({
-  id: '/audit-logs copy',
-  path: '/audit-logs copy',
+const AppDepartmentsRoute = AppDepartmentsRouteImport.update({
+  id: '/departments',
+  path: '/departments',
   getParentRoute: () => AppRoute,
 } as any)
 const AppEmployeesRoute = AppEmployeesRouteImport.update({
@@ -87,9 +90,19 @@ const AppEmployeesRoute = AppEmployeesRouteImport.update({
   path: '/employees',
   getParentRoute: () => AppRoute,
 } as any)
+const AppLeavesRoute = AppLeavesRouteImport.update({
+  id: '/leaves',
+  path: '/leaves',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMembersRoute = AppMembersRouteImport.update({
   id: '/members',
   path: '/members',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNotificationsRoute = AppNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOrganizationsRoute = AppOrganizationsRouteImport.update({
@@ -97,14 +110,29 @@ const AppOrganizationsRoute = AppOrganizationsRouteImport.update({
   path: '/organizations',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPayrollRoute = AppPayrollRouteImport.update({
+  id: '/payroll',
+  path: '/payroll',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPerformanceRoute = AppPerformanceRouteImport.update({
+  id: '/performance',
+  path: '/performance',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
   getParentRoute: () => AppRoute,
 } as any)
-const AppProfilecopyRoute = AppProfilecopyRouteImport.update({
-  id: '/profile copy',
-  path: '/profile copy',
+const AppRecruitmentRoute = AppRecruitmentRouteImport.update({
+  id: '/recruitment',
+  path: '/recruitment',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReportsRoute = AppReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
   getParentRoute: () => AppRoute,
 } as any)
 const AppRolesRoute = AppRolesRouteImport.update({
@@ -117,29 +145,19 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSettingscopyRoute = AppSettingscopyRouteImport.update({
-  id: '/settings copy',
-  path: '/settings copy',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppSupportRoute = AppSupportRouteImport.update({
   id: '/support',
   path: '/support',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSupportcopyRoute = AppSupportcopyRouteImport.update({
-  id: '/support copy',
-  path: '/support copy',
+const AppTasksRoute = AppTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
   getParentRoute: () => AppRoute,
 } as any)
 const AppUsersRoute = AppUsersRouteImport.update({
   id: '/users',
   path: '/users',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppUserscopyRoute = AppUserscopyRouteImport.update({
-  id: '/users copy',
-  path: '/users copy',
   getParentRoute: () => AppRoute,
 } as any)
 
@@ -150,21 +168,24 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/super-admin': typeof SuperAdminRoute
   '/app/analytics': typeof AppAnalyticsRoute
-  '/app/analytics copy': typeof AppAnalyticscopyRoute
+  '/app/attendance': typeof AppAttendanceRoute
   '/app/audit-logs': typeof AppAuditLogsRoute
-  '/app/audit-logs copy': typeof AppAuditLogscopyRoute
+  '/app/departments': typeof AppDepartmentsRoute
   '/app/employees': typeof AppEmployeesRoute
+  '/app/leaves': typeof AppLeavesRoute
   '/app/members': typeof AppMembersRoute
+  '/app/notifications': typeof AppNotificationsRoute
   '/app/organizations': typeof AppOrganizationsRoute
+  '/app/payroll': typeof AppPayrollRoute
+  '/app/performance': typeof AppPerformanceRoute
   '/app/profile': typeof AppProfileRoute
-  '/app/profile copy': typeof AppProfilecopyRoute
+  '/app/recruitment': typeof AppRecruitmentRoute
+  '/app/reports': typeof AppReportsRoute
   '/app/roles': typeof AppRolesRoute
   '/app/settings': typeof AppSettingsRoute
-  '/app/settings copy': typeof AppSettingscopyRoute
   '/app/support': typeof AppSupportRoute
-  '/app/support copy': typeof AppSupportcopyRoute
+  '/app/tasks': typeof AppTasksRoute
   '/app/users': typeof AppUsersRoute
-  '/app/users copy': typeof AppUserscopyRoute
   '/app/': typeof AppIndexRoute
 }
 export interface FileRoutesByTo {
@@ -173,21 +194,24 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/super-admin': typeof SuperAdminRoute
   '/app/analytics': typeof AppAnalyticsRoute
-  '/app/analytics copy': typeof AppAnalyticscopyRoute
+  '/app/attendance': typeof AppAttendanceRoute
   '/app/audit-logs': typeof AppAuditLogsRoute
-  '/app/audit-logs copy': typeof AppAuditLogscopyRoute
+  '/app/departments': typeof AppDepartmentsRoute
   '/app/employees': typeof AppEmployeesRoute
+  '/app/leaves': typeof AppLeavesRoute
   '/app/members': typeof AppMembersRoute
+  '/app/notifications': typeof AppNotificationsRoute
   '/app/organizations': typeof AppOrganizationsRoute
+  '/app/payroll': typeof AppPayrollRoute
+  '/app/performance': typeof AppPerformanceRoute
   '/app/profile': typeof AppProfileRoute
-  '/app/profile copy': typeof AppProfilecopyRoute
+  '/app/recruitment': typeof AppRecruitmentRoute
+  '/app/reports': typeof AppReportsRoute
   '/app/roles': typeof AppRolesRoute
   '/app/settings': typeof AppSettingsRoute
-  '/app/settings copy': typeof AppSettingscopyRoute
   '/app/support': typeof AppSupportRoute
-  '/app/support copy': typeof AppSupportcopyRoute
+  '/app/tasks': typeof AppTasksRoute
   '/app/users': typeof AppUsersRoute
-  '/app/users copy': typeof AppUserscopyRoute
   '/app': typeof AppIndexRoute
 }
 export interface FileRoutesById {
@@ -198,21 +222,24 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/super-admin': typeof SuperAdminRoute
   '/app/analytics': typeof AppAnalyticsRoute
-  '/app/analytics copy': typeof AppAnalyticscopyRoute
+  '/app/attendance': typeof AppAttendanceRoute
   '/app/audit-logs': typeof AppAuditLogsRoute
-  '/app/audit-logs copy': typeof AppAuditLogscopyRoute
+  '/app/departments': typeof AppDepartmentsRoute
   '/app/employees': typeof AppEmployeesRoute
+  '/app/leaves': typeof AppLeavesRoute
   '/app/members': typeof AppMembersRoute
+  '/app/notifications': typeof AppNotificationsRoute
   '/app/organizations': typeof AppOrganizationsRoute
+  '/app/payroll': typeof AppPayrollRoute
+  '/app/performance': typeof AppPerformanceRoute
   '/app/profile': typeof AppProfileRoute
-  '/app/profile copy': typeof AppProfilecopyRoute
+  '/app/recruitment': typeof AppRecruitmentRoute
+  '/app/reports': typeof AppReportsRoute
   '/app/roles': typeof AppRolesRoute
   '/app/settings': typeof AppSettingsRoute
-  '/app/settings copy': typeof AppSettingscopyRoute
   '/app/support': typeof AppSupportRoute
-  '/app/support copy': typeof AppSupportcopyRoute
+  '/app/tasks': typeof AppTasksRoute
   '/app/users': typeof AppUsersRoute
-  '/app/users copy': typeof AppUserscopyRoute
   '/app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
@@ -224,21 +251,24 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/super-admin'
     | '/app/analytics'
-    | '/app/analytics copy'
+    | '/app/attendance'
     | '/app/audit-logs'
-    | '/app/audit-logs copy'
+    | '/app/departments'
     | '/app/employees'
+    | '/app/leaves'
     | '/app/members'
+    | '/app/notifications'
     | '/app/organizations'
+    | '/app/payroll'
+    | '/app/performance'
     | '/app/profile'
-    | '/app/profile copy'
+    | '/app/recruitment'
+    | '/app/reports'
     | '/app/roles'
     | '/app/settings'
-    | '/app/settings copy'
     | '/app/support'
-    | '/app/support copy'
+    | '/app/tasks'
     | '/app/users'
-    | '/app/users copy'
     | '/app/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -247,21 +277,24 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/super-admin'
     | '/app/analytics'
-    | '/app/analytics copy'
+    | '/app/attendance'
     | '/app/audit-logs'
-    | '/app/audit-logs copy'
+    | '/app/departments'
     | '/app/employees'
+    | '/app/leaves'
     | '/app/members'
+    | '/app/notifications'
     | '/app/organizations'
+    | '/app/payroll'
+    | '/app/performance'
     | '/app/profile'
-    | '/app/profile copy'
+    | '/app/recruitment'
+    | '/app/reports'
     | '/app/roles'
     | '/app/settings'
-    | '/app/settings copy'
     | '/app/support'
-    | '/app/support copy'
+    | '/app/tasks'
     | '/app/users'
-    | '/app/users copy'
     | '/app'
   id:
     | '__root__'
@@ -271,21 +304,24 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/super-admin'
     | '/app/analytics'
-    | '/app/analytics copy'
+    | '/app/attendance'
     | '/app/audit-logs'
-    | '/app/audit-logs copy'
+    | '/app/departments'
     | '/app/employees'
+    | '/app/leaves'
     | '/app/members'
+    | '/app/notifications'
     | '/app/organizations'
+    | '/app/payroll'
+    | '/app/performance'
     | '/app/profile'
-    | '/app/profile copy'
+    | '/app/recruitment'
+    | '/app/reports'
     | '/app/roles'
     | '/app/settings'
-    | '/app/settings copy'
     | '/app/support'
-    | '/app/support copy'
+    | '/app/tasks'
     | '/app/users'
-    | '/app/users copy'
     | '/app/'
   fileRoutesById: FileRoutesById
 }
@@ -348,11 +384,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAnalyticsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/analytics copy': {
-      id: '/app/analytics copy'
-      path: '/analytics copy'
-      fullPath: '/app/analytics copy'
-      preLoaderRoute: typeof AppAnalyticscopyRouteImport
+    '/app/attendance': {
+      id: '/app/attendance'
+      path: '/attendance'
+      fullPath: '/app/attendance'
+      preLoaderRoute: typeof AppAttendanceRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/audit-logs': {
@@ -362,11 +398,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAuditLogsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/audit-logs copy': {
-      id: '/app/audit-logs copy'
-      path: '/audit-logs copy'
-      fullPath: '/app/audit-logs copy'
-      preLoaderRoute: typeof AppAuditLogscopyRouteImport
+    '/app/departments': {
+      id: '/app/departments'
+      path: '/departments'
+      fullPath: '/app/departments'
+      preLoaderRoute: typeof AppDepartmentsRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/employees': {
@@ -376,11 +412,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEmployeesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/leaves': {
+      id: '/app/leaves'
+      path: '/leaves'
+      fullPath: '/app/leaves'
+      preLoaderRoute: typeof AppLeavesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/members': {
       id: '/app/members'
       path: '/members'
       fullPath: '/app/members'
       preLoaderRoute: typeof AppMembersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/notifications': {
+      id: '/app/notifications'
+      path: '/notifications'
+      fullPath: '/app/notifications'
+      preLoaderRoute: typeof AppNotificationsRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/organizations': {
@@ -390,6 +440,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrganizationsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/payroll': {
+      id: '/app/payroll'
+      path: '/payroll'
+      fullPath: '/app/payroll'
+      preLoaderRoute: typeof AppPayrollRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/performance': {
+      id: '/app/performance'
+      path: '/performance'
+      fullPath: '/app/performance'
+      preLoaderRoute: typeof AppPerformanceRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/profile': {
       id: '/app/profile'
       path: '/profile'
@@ -397,11 +461,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfileRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/profile copy': {
-      id: '/app/profile copy'
-      path: '/profile copy'
-      fullPath: '/app/profile copy'
-      preLoaderRoute: typeof AppProfilecopyRouteImport
+    '/app/recruitment': {
+      id: '/app/recruitment'
+      path: '/recruitment'
+      fullPath: '/app/recruitment'
+      preLoaderRoute: typeof AppRecruitmentRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/reports': {
+      id: '/app/reports'
+      path: '/reports'
+      fullPath: '/app/reports'
+      preLoaderRoute: typeof AppReportsRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/roles': {
@@ -418,13 +489,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/settings copy': {
-      id: '/app/settings copy'
-      path: '/settings copy'
-      fullPath: '/app/settings copy'
-      preLoaderRoute: typeof AppSettingscopyRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/app/support': {
       id: '/app/support'
       path: '/support'
@@ -432,11 +496,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSupportRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/support copy': {
-      id: '/app/support copy'
-      path: '/support copy'
-      fullPath: '/app/support copy'
-      preLoaderRoute: typeof AppSupportcopyRouteImport
+    '/app/tasks': {
+      id: '/app/tasks'
+      path: '/tasks'
+      fullPath: '/app/tasks'
+      preLoaderRoute: typeof AppTasksRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/users': {
@@ -446,53 +510,52 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUsersRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/users copy': {
-      id: '/app/users copy'
-      path: '/users copy'
-      fullPath: '/app/users copy'
-      preLoaderRoute: typeof AppUserscopyRouteImport
-      parentRoute: typeof AppRoute
-    }
   }
 }
 
 interface AppRouteChildren {
   AppAnalyticsRoute: typeof AppAnalyticsRoute
-  AppAnalyticscopyRoute: typeof AppAnalyticscopyRoute
+  AppAttendanceRoute: typeof AppAttendanceRoute
   AppAuditLogsRoute: typeof AppAuditLogsRoute
-  AppAuditLogscopyRoute: typeof AppAuditLogscopyRoute
+  AppDepartmentsRoute: typeof AppDepartmentsRoute
   AppEmployeesRoute: typeof AppEmployeesRoute
+  AppLeavesRoute: typeof AppLeavesRoute
   AppMembersRoute: typeof AppMembersRoute
+  AppNotificationsRoute: typeof AppNotificationsRoute
   AppOrganizationsRoute: typeof AppOrganizationsRoute
+  AppPayrollRoute: typeof AppPayrollRoute
+  AppPerformanceRoute: typeof AppPerformanceRoute
   AppProfileRoute: typeof AppProfileRoute
-  AppProfilecopyRoute: typeof AppProfilecopyRoute
+  AppRecruitmentRoute: typeof AppRecruitmentRoute
+  AppReportsRoute: typeof AppReportsRoute
   AppRolesRoute: typeof AppRolesRoute
   AppSettingsRoute: typeof AppSettingsRoute
-  AppSettingscopyRoute: typeof AppSettingscopyRoute
   AppSupportRoute: typeof AppSupportRoute
-  AppSupportcopyRoute: typeof AppSupportcopyRoute
+  AppTasksRoute: typeof AppTasksRoute
   AppUsersRoute: typeof AppUsersRoute
-  AppUserscopyRoute: typeof AppUserscopyRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAnalyticsRoute: AppAnalyticsRoute,
-  AppAnalyticscopyRoute: AppAnalyticscopyRoute,
+  AppAttendanceRoute: AppAttendanceRoute,
   AppAuditLogsRoute: AppAuditLogsRoute,
-  AppAuditLogscopyRoute: AppAuditLogscopyRoute,
+  AppDepartmentsRoute: AppDepartmentsRoute,
   AppEmployeesRoute: AppEmployeesRoute,
+  AppLeavesRoute: AppLeavesRoute,
   AppMembersRoute: AppMembersRoute,
+  AppNotificationsRoute: AppNotificationsRoute,
   AppOrganizationsRoute: AppOrganizationsRoute,
+  AppPayrollRoute: AppPayrollRoute,
+  AppPerformanceRoute: AppPerformanceRoute,
   AppProfileRoute: AppProfileRoute,
-  AppProfilecopyRoute: AppProfilecopyRoute,
+  AppRecruitmentRoute: AppRecruitmentRoute,
+  AppReportsRoute: AppReportsRoute,
   AppRolesRoute: AppRolesRoute,
   AppSettingsRoute: AppSettingsRoute,
-  AppSettingscopyRoute: AppSettingscopyRoute,
   AppSupportRoute: AppSupportRoute,
-  AppSupportcopyRoute: AppSupportcopyRoute,
+  AppTasksRoute: AppTasksRoute,
   AppUsersRoute: AppUsersRoute,
-  AppUserscopyRoute: AppUserscopyRoute,
   AppIndexRoute: AppIndexRoute,
 }
 

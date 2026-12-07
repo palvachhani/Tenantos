@@ -18,6 +18,8 @@ import {
 import { PageHeader } from "@/components/tenant/StatusBadge";
 import { supabase } from "@/lib/supabase";
 import { useTenant } from "@/lib/tenant-store";
+import { EmployeeWorkspace } from "@/pages/employee/EmployeeWorkspace";
+import { OrganizationDashboard } from "@/pages/organization/OrganizationDashboard";
 
 export const Route = createFileRoute("/app/")({
   head: () => ({
@@ -48,7 +50,8 @@ interface MemberSummary {
 }
 
 function Overview() {
-  const { role, employees } = useTenant();
+
+  const { role, employees, orgs } = useTenant();
   const [liveOrgs, setLiveOrgs] = useState<OrgSummary[]>([]);
   const [liveMembers, setLiveMembers] = useState<MemberSummary[]>([]);
 
@@ -67,6 +70,8 @@ function Overview() {
     load();
   }, [role]);
 
+  if (role === "Employee") return <EmployeeWorkspace />;
+  if (role === "Organization Admin") return <OrganizationDashboard />;
   const active = employees.filter((e) => e.status === "Active").length;
   const admins =
     role === "Super Admin"

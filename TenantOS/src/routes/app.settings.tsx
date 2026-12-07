@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Save } from "lucide-react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/tenant/StatusBadge";
+import { OrganizationSection } from "@/pages/organization/OrganizationSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,11 +10,11 @@ import { supabase } from "@/lib/supabase";
 import { useTenant } from "@/lib/tenant-store";
 
 export const Route = createFileRoute("/app/settings")({
-  head: () => ({ meta: [{ title: "System Settings — TenantOS" }] }),
-  component: SystemSettingsPage,
+  head: () => ({ meta: [{ title: "Settings — TenantOS" }] }),
+  component: SettingsPage,
 });
 
-function SystemSettingsPage() {
+function SettingsPage() {
   const { role } = useTenant();
   const [platformName, setPlatformName] = useState("TenantOS");
   const [supportEmail, setSupportEmail] = useState("support@tenantos.io");
@@ -43,10 +43,6 @@ function SystemSettingsPage() {
     load();
   }, [role]);
 
-  if (role !== "Super Admin") {
-    return <PageHeader title="System Settings" sub="Super Admin access required." />;
-  }
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -69,60 +65,122 @@ function SystemSettingsPage() {
   };
 
   return (
-    <div>
-      <PageHeader
-        title="System Settings"
-        sub="Configure global platform defaults and operational controls."
-      />
-
-      <form onSubmit={handleSave} className="max-w-2xl space-y-6 rounded-xl border bg-card p-6 shadow-sm">
-        <div className="space-y-2">
-          <Label htmlFor="platformName">Platform Name</Label>
-          <Input
-            id="platformName"
-            value={platformName}
-            onChange={(e) => setPlatformName(e.target.value)}
-          />
+    <div className="space-y-10">
+      <OrganizationSection
+        title="Organization Settings"
+        description="Configure organization profile, policies and preferences."
+        action="Save changes"
+      >
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <section className="rounded-xl border bg-card p-6">
+            <h2 className="text-lg font-semibold">Organization profile</h2>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <label className="text-sm">
+                Organization name
+                <input
+                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                  defaultValue="Fellow Technology"
+                />
+              </label>
+              <label className="text-sm">
+                Industry
+                <input
+                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                  defaultValue="Information Technology"
+                />
+              </label>
+              <label className="text-sm">
+                Admin email
+                <input
+                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                  defaultValue="admin@fellowtech.com"
+                />
+              </label>
+              <label className="text-sm">
+                Time zone
+                <select className="mt-2 w-full rounded-lg border bg-background px-3 py-2">
+                  <option>Asia/Kolkata (GMT+5:30)</option>
+                </select>
+              </label>
+            </div>
+          </section>
+          <aside className="space-y-4">
+            <section className="rounded-xl border bg-card p-5">
+              <h2 className="font-semibold">Organization</h2>
+              <p className="mt-2 text-sm text-muted-foreground">248 active employees</p>
+              <p className="mt-1 text-sm text-muted-foreground">Growth plan</p>
+            </section>
+            <section className="rounded-xl border bg-card p-5">
+              <h2 className="font-semibold">Security</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Two-factor authentication enabled
+              </p>
+            </section>
+          </aside>
         </div>
+      </OrganizationSection>
 
-        <div className="space-y-2">
-          <Label htmlFor="supportEmail">Global Support Email</Label>
-          <Input
-            id="supportEmail"
-            type="email"
-            value={supportEmail}
-            onChange={(e) => setSupportEmail(e.target.value)}
-          />
-        </div>
+      {role === "Super Admin" && (
+        <section>
+          <h2 className="mb-1 text-xl font-semibold">System Settings</h2>
+          <p className="mb-6 text-sm text-muted-foreground">
+            Configure global platform defaults and operational controls.
+          </p>
 
-        <div className="space-y-2">
-          <Label htmlFor="defaultPlan">Default New Tenant Plan</Label>
-          <Input
-            id="defaultPlan"
-            value={defaultPlan}
-            onChange={(e) => setDefaultPlan(e.target.value)}
-          />
-        </div>
+          <form
+            onSubmit={handleSave}
+            className="max-w-2xl space-y-6 rounded-xl border bg-card p-6 shadow-sm"
+          >
+            <div className="space-y-2">
+              <Label htmlFor="platformName">Platform Name</Label>
+              <Input
+                id="platformName"
+                value={platformName}
+                onChange={(e) => setPlatformName(e.target.value)}
+              />
+            </div>
 
-        <div className="flex items-center justify-between rounded-lg border p-4">
-          <div>
-            <p className="text-sm font-medium">Maintenance Mode</p>
-            <p className="text-xs text-muted-foreground">
-              Temporarily restrict non-admin logins during upgrades.
-            </p>
-          </div>
-          <input
-            type="checkbox"
-            checked={maintenanceMode}
-            onChange={(e) => setMaintenanceMode(e.target.checked)}
-            className="h-4 w-4 accent-primary"
-          />
-        </div>
+            <div className="space-y-2">
+              <Label htmlFor="supportEmail">Global Support Email</Label>
+              <Input
+                id="supportEmail"
+                type="email"
+                value={supportEmail}
+                onChange={(e) => setSupportEmail(e.target.value)}
+              />
+            </div>
 
-        <Button type="submit" disabled={saving}>
-          <Save className="mr-2 h-4 w-4" /> {saving ? "Saving…" : "Save Configuration"}
-        </Button>
-      </form>
+            <div className="space-y-2">
+              <Label htmlFor="defaultPlan">Default New Tenant Plan</Label>
+              <Input
+                id="defaultPlan"
+                value={defaultPlan}
+                onChange={(e) => setDefaultPlan(e.target.value)}
+              />
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border p-4">
+              <div>
+                <p className="text-sm font-medium">Maintenance Mode</p>
+                <p className="text-xs text-muted-foreground">
+                  Temporarily restrict non-admin logins during upgrades.
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={maintenanceMode}
+                onChange={(e) => setMaintenanceMode(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+            </div>
+
+            <Button type="submit" disabled={saving}>
+              <Save className="mr-2 h-4 w-4" />
+              {saving ? "Saving…" : "Save Configuration"}
+            </Button>
+          </form>
+        </section>
+      )}
     </div>
   );
 }

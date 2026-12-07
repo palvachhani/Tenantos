@@ -14,29 +14,65 @@ import {
   UserCog,
   Users,
   UserPlus,
+  CalendarDays,
+  ChartNoAxesCombined, 
+  ClipboardCheck,
+  Megaphone,
+  WalletCards, 
+  BriefcaseBusiness,
+  type LucideIcon,
 } from "lucide-react";
+
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/tenant/Logo";
-import { useTenant } from "@/lib/tenant-store";
+import { useTenant, type Role } from "@/lib/tenant-store";
 
 export const Route = createFileRoute("/app")({ component: AppLayout });
 
-const nav = [
-  { to: "/app", label: "Dashboard", icon: LayoutGrid, roles: ["Super Admin", "Organization Admin", "Employee"] },
-  { to: "/app/organizations", label: "Organizations & Users", icon: Building2, roles: ["Super Admin"] },
-  { to: "/app/analytics", label: "Usage Analytics", icon: Activity, roles: ["Super Admin"] },
-  { to: "/app/audit-logs", label: "Audit Logs", icon: FileText, roles: ["Super Admin"] },
-  { to: "/app/support", label: "Support", icon: LifeBuoy, roles: ["Super Admin"] },
-  { to: "/app/settings", label: "System Settings", icon: Sliders, roles: ["Super Admin"] },
-  { to: "/app/profile", label: "Profile & Settings", icon: UserCog, roles: ["Super Admin", "Organization Admin", "Employee"] },
-  { to: "/app/employees", label: "Employees", icon: Users, roles: ["Organization Admin", "Employee"] },
-  { to: "/app/members", label: "Members & Invites", icon: UserPlus, roles: ["Organization Admin"] },
-  { to: "/app/roles", label: "Roles & Permissions", icon: ShieldCheck, roles: ["Organization Admin", "Employee"] },
-] as const;
+type NavItem = { to: string; label: string; icon: LucideIcon };
+
+const navByRole: Record<Role, NavItem[]> = {
+  "Super Admin": [
+    { to: "/app", label: "Dashboard", icon: LayoutGrid },
+    { to: "/app/organizations", label: "Organizations & Users", icon: Building2 },
+    { to: "/app/analytics", label: "Usage Analytics", icon: Activity },
+    { to: "/app/audit-logs", label: "Audit Logs", icon: FileText },
+    { to: "/app/support", label: "Support", icon: LifeBuoy },
+    { to: "/app/settings", label: "System Settings", icon: Sliders },
+    { to: "/app/profile", label: "Profile & Settings", icon: UserCog },
+  ],
+  "Organization Admin": [
+    { to: "/app", label: "Overview", icon: LayoutGrid },
+    { to: "/app/employees", label: "Employees", icon: Users },
+    { to: "/app/members", label: "Members & Invites", icon: UserPlus },
+    { to: "/app/departments", label: "Departments", icon: Building2 },
+    { to: "/app/attendance", label: "Attendance", icon: CalendarDays },
+    { to: "/app/leaves", label: "Leave Management", icon: BriefcaseBusiness },
+    { to: "/app/tasks", label: "Tasks & Projects", icon: ClipboardCheck },
+    { to: "/app/payroll", label: "Payroll", icon: WalletCards },
+    { to: "/app/recruitment", label: "Recruitment", icon: UserPlus },
+    { to: "/app/performance", label: "Performance", icon: ChartNoAxesCombined },
+    { to: "/app/reports", label: "Reports & Analytics", icon: ChartNoAxesCombined },
+    { to: "/app/notifications", label: "Notifications", icon: Megaphone },
+    { to: "/app/settings", label: "Organization Settings", icon: Settings },
+    { to: "/app/roles", label: "Roles & Permissions", icon: ShieldCheck },
+    { to: "/app/profile", label: "Profile & Settings", icon: UserCog },
+  ],
+  Employee: [
+    { to: "/app", label: "My Workspace", icon: LayoutGrid },
+    { to: "/app/employees", label: "Employees", icon: Users },
+    { to: "/app/roles", label: "Roles & Permissions", icon: ShieldCheck },
+    { to: "/app/profile", label: "Profile & Settings", icon: UserCog },
+  ],
+};
+
 
 function AppLayout() {
   const { role } = useTenant();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  if (role === "Employee" && (path === "/app" || path === "/app/")) {
+    return <Outlet />;
+  }
   const initials = role.split(" ").map((w) => w[0]).join("");
   return (
     <div className="flex min-h-screen">
@@ -47,10 +83,13 @@ function AppLayout() {
           <p className="font-medium text-sidebar-accent-foreground">{role === "Super Admin" ? "Platform (all tenants)" : "Fellow Technology"}</p>
         </div>
         <nav className="mt-4 flex-1 space-y-1 px-3">
-          {nav.filter((n) => (n.roles as readonly string[]).includes(role)).map((n) => {
-            const active = n.to === "/app" ? path === "/app" || path === "/app/" : path.startsWith(n.to);
+          {navByRole[role].map((n) => {
+            const active =
+              n.to === "/app"
+                ? path === "/app" || path === "/app/"
+                : path === n.to || path.startsWith(`${n.to}/`);
             return (
-              <Link key={n.to} to={n.to} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60"}`}>
+              <Link key={n.to} to={n.to as never} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60"}`}>
                 <n.icon className="h-4 w-4" />{n.label}
               </Link>
             );
