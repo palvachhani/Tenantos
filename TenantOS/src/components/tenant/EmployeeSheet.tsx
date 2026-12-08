@@ -6,8 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ROLES, type Employee, type Role, type Status } from "@/lib/tenant-store";
 
-type Draft = Omit<Employee, "id" | "joined" | "org"> & { password?: string };
-const empty: Draft = { firstName: "", lastName: "", email: "", password: "", phone: "", department: "Engineering", title: "", role: "Employee", status: "Invited" };
+type Draft = Omit<Employee, "id" | "joined" | "org"> & { password?: string; salary?: string | number };
+const empty: Draft = { firstName: "", lastName: "", email: "", password: "", phone: "", department: "Engineering", title: "", salary: "", role: "Employee", status: "Invited" };
 export const DEPTS = ["Engineering", "Design", "Sales", "HR", "Finance", "Operations"];
 
 export function EmployeeSheet({ open, onOpenChange, initial, onSave }: { open: boolean; onOpenChange: (o: boolean) => void; initial?: Employee | undefined; onSave: (d: Draft) => void }) {
@@ -29,10 +29,10 @@ export function EmployeeSheet({ open, onOpenChange, initial, onSave }: { open: b
           )}
           <div className="space-y-1.5"><Label htmlFor="p">Phone</Label><Input id="p" value={d.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+91 98765 43210" /></div>
           <div className="space-y-1.5"><Label htmlFor="t">Job title</Label><Input id="t" value={d.title} onChange={(e) => set("title", e.target.value)} placeholder="Software Engineer" /></div>
+          <div className="space-y-1.5"><Label htmlFor="sal">Salary</Label><Input id="sal" type="number" min={0} value={d.salary ?? ""} onChange={(e) => set("salary", e.target.value)} placeholder="e.g. 60000" /></div>
           <div className="space-y-1.5"><Label>Department</Label>
             <Select value={d.department} onValueChange={(v) => set("department", v)}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent>{DEPTS.map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select></div>
-          <div className="space-y-1.5"><Label>Role</Label>
-            <Select value={d.role} onValueChange={(v) => set("role", v as Role)}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent>{ROLES.filter((r) => r.name !== "Super Admin").map((r) => <SelectItem key={r.name} value={r.name}>{r.name}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-1.5"><Label htmlFor="role">Role</Label><Input id="role" value={d.role} onChange={(e) => set("role", e.target.value as Role)} placeholder="e.g. Employee or Organization Admin" /></div>
           {initial && <div className="space-y-1.5"><Label>Status</Label>
             <Select value={d.status} onValueChange={(v) => set("status", v as Status)}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent>{["Active", "Invited", "Suspended"].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select></div>}
           <div className="flex gap-2 pt-2"><Button type="button" variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" className="flex-1">{initial ? "Save changes" : "Add Employee"}</Button></div>

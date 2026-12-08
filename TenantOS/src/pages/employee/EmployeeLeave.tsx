@@ -32,6 +32,17 @@ export function EmployeeLeave() {
 
     const [startYear, startMonth, startDay] = start.split("-").map(Number);
     const [endYear, endMonth, endDay] = end.split("-").map(Number);
+    if (
+      startYear === undefined ||
+      startMonth === undefined ||
+      startDay === undefined ||
+      endYear === undefined ||
+      endMonth === undefined ||
+      endDay === undefined
+    ) {
+      toast.error("Enter valid start and end dates.");
+      return;
+    }
     const startDate = Date.UTC(startYear, startMonth - 1, startDay);
     const endDate = Date.UTC(endYear, endMonth - 1, endDay);
     const days = Math.floor((endDate - startDate) / 86_400_000) + 1;

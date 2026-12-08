@@ -1,4 +1,4 @@
-import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
   Bell,
@@ -25,6 +25,8 @@ import {
 
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/tenant/Logo";
+import { useAuth } from "@/lib/auth-context";
+import { useEffect, useState } from "react";
 import { useTenant, type Role } from "@/lib/tenant-store";
 
 export const Route = createFileRoute("/app")({ component: AppLayout });
@@ -44,7 +46,6 @@ const navByRole: Record<Role, NavItem[]> = {
   "Organization Admin": [
     { to: "/app", label: "Overview", icon: LayoutGrid },
     { to: "/app/employees", label: "Employees", icon: Users },
-    { to: "/app/members", label: "Members & Invites", icon: UserPlus },
     { to: "/app/departments", label: "Departments", icon: Building2 },
     { to: "/app/attendance", label: "Attendance", icon: CalendarDays },
     { to: "/app/leaves", label: "Leave Management", icon: BriefcaseBusiness },
@@ -55,21 +56,41 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: "/app/reports", label: "Reports & Analytics", icon: ChartNoAxesCombined },
     { to: "/app/notifications", label: "Notifications", icon: Megaphone },
     { to: "/app/settings", label: "Organization Settings", icon: Settings },
-    { to: "/app/roles", label: "Roles & Permissions", icon: ShieldCheck },
     { to: "/app/profile", label: "Profile & Settings", icon: UserCog },
   ],
   Employee: [
     { to: "/app", label: "My Workspace", icon: LayoutGrid },
     { to: "/app/employees", label: "Employees", icon: Users },
-    { to: "/app/roles", label: "Roles & Permissions", icon: ShieldCheck },
     { to: "/app/profile", label: "Profile & Settings", icon: UserCog },
   ],
 };
 
 
 function AppLayout() {
+  const navigate = useNavigate();
+  const { signOut } = useAuth();
   const { role } = useTenant();
+
+  const [notifSeen, setNotifSeen] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("tenantos_notifications_seen") === "true";
+  });
+
+  const handleSignOut = async () => {
+    await signOut();
+    await navigate({ to: "/login" });
+  };
+
   const path = useRouterState({ select: (s) => s.location.pathname });
+
+  useEffect(() => {
+    if (path === "/app/notifications" && !notifSeen) {
+      setNotifSeen(true);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("tenantos_notifications_seen", "true");
+      }
+    }
+  }, [path, notifSeen]);
   if (role === "Employee" && (path === "/app" || path === "/app/")) {
     return <Outlet />;
   }
@@ -96,7 +117,6 @@ function AppLayout() {
           })}
         </nav>
         <div className="space-y-1 border-t border-sidebar-border p-3 text-sm">
-          <span className="flex items-center gap-3 px-3 py-2 opacity-70"><Settings className="h-4 w-4" />Settings</span>
           <Link to="/" className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-sidebar-accent/60"><LogOut className="h-4 w-4" />Sign out</Link>
         </div>
       </aside>
@@ -107,7 +127,23 @@ function AppLayout() {
             <Input placeholder="Search employees, organizations…" className="bg-card pl-9" />
           </div>
           <div className="ml-auto flex items-center gap-3">
-            <button aria-label="Notifications" className="relative rounded-lg p-2 hover:bg-muted"><Bell className="h-5 w-5" /><span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-warning" /></button>
+            <button
+              type="button"
+              aria-label="Notifications"
+              onClick={() => {
+                setNotifSeen(true);
+                if (typeof window !== "undefined") {
+                  window.localStorage.setItem("tenantos_notifications_seen", "true");
+                }
+                navigate({ to: "/app/notifications" });
+              }}
+              className="relative rounded-lg p-2 hover:bg-muted"
+            >
+              <Bell className="h-5 w-5" />
+              {!notifSeen && (
+                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-warning" />
+              )}
+            </button>
             <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-sm">
               <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{initials}</span>
               <span className="font-medium">{role}</span>

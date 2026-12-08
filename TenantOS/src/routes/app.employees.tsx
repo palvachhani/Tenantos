@@ -80,38 +80,88 @@ function Employees() {
             updateEmployee(sheet.emp.id, d);
             toast.success("Employee updated");
           } else {
-            if (d.password) {
-              const {
-                data: { user: currentUser },
-              } = await supabase.auth.getUser();
+            const {
+              data: { user: currentUser },
+            } = await supabase.auth.getUser();
 
-              const { data: membership } = currentUser
-                ? await supabase
-                    .from("organization_members")
-                    .select("organization_id")
-                    .eq("user_id", currentUser.id)
-                    .eq("status", "Active")
-                    .limit(1)
-                    .maybeSingle()
-                : { data: null };
+            const { data: membership } = currentUser
+              ? await supabase
+                  .from("organization_members")
+                  .select("organization_id")
+                  .eq("user_id", currentUser.id)
+                  .eq("status", "Active")
+                  .limit(1)
+                  .maybeSingle()
+              : { data: null };
 
-              const { error } = await supabase.functions.invoke("create-employee", {
-                body: {
+            const redirectTo = `${window.location.origin}/login`;
+            const authRes = d.password
+              ? await supabase.auth.signUp({
                   email: d.email,
                   password: d.password,
-                  firstName: d.firstName,
-                  lastName: d.lastName,
-                  organizationId: membership?.organization_id,
-                  role: d.role,
-                },
-              });
-              if (error) {
-                toast.error(error.message || "Failed to create employee account");
-                return;
+                  options: {
+                    emailRedirectTo: redirectTo,
+                    data: {
+                      first_name: d.firstName,
+                      last_name: d.lastName,
+                      organization_id: membership?.organization_id,
+                      role: d.role,
+                    },
+                  },
+                })
+              : await supabase.auth.signInWithOtp({
+                  email: d.email,
+                  options: {
+                    emailRedirectTo: redirectTo,
+                    data: {
+                      first_name: d.firstName,
+                      last_name: d.lastName,
+                      organization_id: membership?.organization_id,
+                      role: d.role,
+                    },
+                  },
+                });
+
+            if (authRes.error) {
+              toast.error(authRes.error.message || "Failed to send employee invitation");
+              return;
+            }
+
+            const { error: empError } = await supabase.from("employees").insert({
+              first_name: d.firstName,
+              last_name: d.lastName,
+              email: d.email,
+              phone: d.phone || null,
+              department: d.department,
+              title: d.title,
+              salary: d.salary ? Number(d.salary) : 0,
+              role: d.role,
+              status: "Invited",
+              organization_id: membership?.organization_id ?? null,
+            });
+            if (empError) {
+              toast.error(empError.message || "Failed to save employee record");
+              return;
+            }
+
+            if (d.department) {
+              const { data: deptRow } = await supabase
+                .from("departments")
+                .select("id, open_roles")
+                .ilike("name", d.department.trim())
+                .limit(1)
+                .maybeSingle();
+
+              if (deptRow && typeof deptRow.open_roles === "number" && deptRow.open_roles > 0) {
+                await supabase
+                  .from("departments")
+                  .update({ open_roles: deptRow.open_roles - 1 })
+                  .eq("id", deptRow.id);
               }
             }
+
             addEmployee(d);
-            toast.success(`${d.firstName} added`);
+            toast.success(`Confirmation email sent to ${d.email}`);
           }
           setSheet({ open: false });
         }} />
@@ -133,7 +183,29 @@ function Employees() {
       <AlertDialog open={!!del} onOpenChange={(o) => !o && setDel(null)}>
         <AlertDialogContent>
           <AlertDialogHeader><AlertDialogTitle>Remove {del?.firstName}?</AlertDialogTitle><AlertDialogDescription>They will lose access to Fellow Technology right away.</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => { if (del) { removeEmployee(del.id); toast.success("Employee removed"); } setDel(null); }}>Remove</AlertDialogAction></AlertDialogFooter>
+          <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={async () => {
+            if (del) {
+              removeEmployee(del.id);
+              if (del.department) {
+                const { data: deptRow } = await supabase
+                  .from("departments")
+                  .select("id, open_roles")
+                  .ilike("name", del.department.trim())
+                  .limit(1)
+                  .maybeSingle();
+
+                if (deptRow) {
+                  const current = typeof deptRow.open_roles === "number" ? deptRow.open_roles : 0;
+                  await supabase
+                    .from("departments")
+                    .update({ open_roles: current + 1 })
+                    .eq("id", deptRow.id);
+                }
+              }
+              toast.success("Employee removed");
+            }
+            setDel(null);
+          }}>Remove</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </div>

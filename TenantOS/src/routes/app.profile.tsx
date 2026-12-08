@@ -1,75 +1,253 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { Save } from "lucide-react";
+import { Building2, KeyRound, UserCog } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/tenant/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { supabase } from "@/lib/supabase";
+import { PageHeader } from "@/components/tenant/StatusBadge";
 import { useAuth } from "@/lib/auth-context";
-import { useTenant } from "@/lib/tenant-store";
+import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/app/profile")({
   head: () => ({ meta: [{ title: "Profile & Settings — TenantOS" }] }),
-  component: ProfilePage,
+  component: Profile,
 });
 
-function ProfilePage() {
-  const { user } = useAuth();
-  const { role } = useTenant();
-  const [displayName, setDisplayName] = useState(
-    user?.user_metadata?.["full_name"] || "Super Admin"
-  );
-  const [saving, setSaving] = useState(false);
+type OrgOption = {
+  id: string;
+  name: string;
+  slug: string;
+  industry: string;
+  plan: string;
+  status: string;
+};
 
-  const handleSave = async (e: React.FormEvent) => {
+function Profile() {
+  const { user } = useAuth();
+  const [fullName, setFullName] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [orgs, setOrgs] = useState<OrgOption[]>([]);
+  const [activeOrgId, setActiveOrgId] = useState("");
+  const [orgName, setOrgName] = useState("");
+  const [orgSlug, setOrgSlug] = useState("");
+  const [orgIndustry, setOrgIndustry] = useState("");
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingOrg, setSavingOrg] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    setFullName(
+      String(user.user_metadata?.full_name || user.user_metadata?.name || "")
+    );
+
+    const loadOrgs = async () => {
+      const { data: mems } = await supabase
+        .from("organization_members")
+        .select("organization_id")
+        .eq("user_id", user.id);
+
+      const orgIds = (mems ?? []).map((m) => m.organization_id).filter(Boolean);
+      if (orgIds.length === 0) return;
+
+      const { data: orgData } = await supabase
+        .from("organizations")
+        .select("id, name, slug, industry, plan, status")
+        .in("id", orgIds);
+
+      const list: OrgOption[] = (orgData ?? []).map((o) => ({
+        id: String(o.id),
+        name: o.name || "",
+        slug: o.slug || "",
+        industry: o.industry || "",
+        plan: o.plan || "Starter",
+        status: o.status || "Active",
+      }));
+      setOrgs(list);
+
+      const savedId =
+        typeof window !== "undefined"
+          ? window.localStorage.getItem("tenantos_active_org_id")
+          : null;
+      const current = list.find((o) => o.id === savedId) ?? list[0];
+      if (current) {
+        setActiveOrgId(current.id);
+        setOrgName(current.name);
+        setOrgSlug(current.slug);
+        setOrgIndustry(current.industry);
+      }
+    };
+
+    loadOrgs();
+  }, [user]);
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      setSaving(true);
-      const { error } = await supabase.auth.updateUser({
-        data: { full_name: displayName.trim() },
-      });
+      setSavingProfile(true);
+      const updates: { data?: { full_name: string }; password?: string } = {
+        data: { full_name: fullName.trim() },
+      };
+      if (newPassword.trim()) {
+        if (newPassword.trim().length < 6) {
+          toast.error("Password must be at least 6 characters.");
+          return;
+        }
+        updates.password = newPassword.trim();
+      }
+      const { error } = await supabase.auth.updateUser(updates);
       if (error) throw error;
+      setNewPassword("");
       toast.success("Profile updated.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to update profile.");
     } finally {
-      setSaving(false);
+      setSavingProfile(false);
+    }
+  };
+
+  const handleSwitchOrg = (id: string) => {
+    setActiveOrgId(id);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("tenantos_active_org_id", id);
+    }
+    const found = orgs.find((o) => o.id === id);
+    if (found) {
+      setOrgName(found.name);
+      setOrgSlug(found.slug);
+      setOrgIndustry(found.industry);
+      toast.success(`Switched to ${found.name}`);
+    }
+  };
+
+  const handleSaveOrg = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeOrgId || !orgName.trim()) return;
+    try {
+      setSavingOrg(true);
+      const { error } = await supabase
+        .from("organizations")
+        .update({
+          name: orgName.trim(),
+          slug: orgSlug.trim() || null,
+          industry: orgIndustry.trim() || null,
+        })
+        .eq("id", activeOrgId);
+      if (error) throw error;
+      setOrgs((prev) =>
+        prev.map((o) =>
+          o.id === activeOrgId
+            ? { ...o, name: orgName.trim(), slug: orgSlug.trim(), industry: orgIndustry.trim() }
+            : o
+        )
+      );
+      toast.success("Organization details updated.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to update organization.");
+    } finally {
+      setSavingOrg(false);
     }
   };
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
         title="Profile & Settings"
-        sub="Manage your personal account details and preferences."
+        sub="Manage your personal account, password, and organization details."
       />
 
-      <form onSubmit={handleSave} className="max-w-xl space-y-5 rounded-xl border bg-card p-6 shadow-sm">
-        <div className="space-y-2">
-          <Label>Email</Label>
-          <Input value={user?.email || ""} disabled />
-        </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <form
+          onSubmit={handleSaveProfile}
+          className="space-y-4 rounded-xl border bg-card p-6 shadow-sm"
+        >
+          <div className="flex items-center gap-2 border-b pb-3">
+            <UserCog className="h-5 w-5 text-primary" />
+            <h2 className="font-semibold">Personal Profile</h2>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium">Email</label>
+            <Input value={user?.email ?? ""} disabled />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium">Full Name</label>
+            <Input
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Your name"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium">
+              <KeyRound className="h-3.5 w-3.5" /> New Password (optional)
+            </label>
+            <Input
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Leave blank to keep current password"
+            />
+          </div>
+          <Button type="submit" disabled={savingProfile}>
+            {savingProfile ? "Saving..." : "Save Profile"}
+          </Button>
+        </form>
 
-        <div className="space-y-2">
-          <Label>Role</Label>
-          <Input value={role} disabled />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="displayName">Display Name</Label>
-          <Input
-            id="displayName"
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-          />
-        </div>
-
-        <Button type="submit" disabled={saving}>
-          <Save className="mr-2 h-4 w-4" /> {saving ? "Saving…" : "Save Profile"}
-        </Button>
-      </form>
+        <form
+          onSubmit={handleSaveOrg}
+          className="space-y-4 rounded-xl border bg-card p-6 shadow-sm"
+        >
+          <div className="flex items-center gap-2 border-b pb-3">
+            <Building2 className="h-5 w-5 text-primary" />
+            <h2 className="font-semibold">Organization Settings</h2>
+          </div>
+          {orgs.length > 1 && (
+            <div>
+              <label className="mb-1.5 block text-sm font-medium">
+                Switch Organization
+              </label>
+              <select
+                value={activeOrgId}
+                onChange={(e) => handleSwitchOrg(e.target.value)}
+                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+              >
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name} ({o.plan})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div>
+            <label className="mb-1.5 block text-sm font-medium">Company Name</label>
+            <Input
+              value={orgName}
+              onChange={(e) => setOrgName(e.target.value)}
+              placeholder="e.g. Fellow Technology"
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium">Slug / Workspace URL</label>
+            <Input
+              value={orgSlug}
+              onChange={(e) => setOrgSlug(e.target.value)}
+              placeholder="e.g. fellow-tech"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium">Industry</label>
+            <Input
+              value={orgIndustry}
+              onChange={(e) => setOrgIndustry(e.target.value)}
+              placeholder="e.g. Software & SaaS"
+            />
+          </div>
+          <Button type="submit" disabled={savingOrg || !activeOrgId}>
+            {savingOrg ? "Saving..." : "Save Organization"}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

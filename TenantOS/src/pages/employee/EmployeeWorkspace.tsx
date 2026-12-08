@@ -27,8 +27,8 @@ export function EmployeeWorkspace() {
   const name = employee
     ? `${employee.firstName} ${employee.lastName}`.trim()
     : String(
-        user?.user_metadata?.full_name ||
-          user?.user_metadata?.first_name ||
+        user?.user_metadata?.["full_name"] ||
+          user?.user_metadata?.["first_name"] ||
           user?.email ||
           "Employee",
       );
