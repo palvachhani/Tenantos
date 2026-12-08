@@ -12,17 +12,23 @@ import { EmployeeNotifications } from "@/pages/employee/EmployeeNotifications";
 import { EmployeeProfile } from "@/pages/employee/EmployeeProfile";
 import { EmployeeSalary } from "@/pages/employee/EmployeeSalary";
 import { EmployeeTasks } from "@/pages/employee/EmployeeTasks";
+import {
+  EmployeeResourcePage,
+  type EmployeeResourcePageKey,
+} from "@/pages/employee/EmployeeResourcePages";
 import { useAuth } from "@/lib/auth-context";
 import { useTenant } from "@/lib/tenant-store";
 import "@/styles/employee/employee.css";
 
 export function EmployeeWorkspace() {
   const { user } = useAuth();
-  const { employees, loading, error, updateEmployee } = useTenant();
+  const { employees, activeOrganizationId, loading, error, updateEmployee } = useTenant();
   const [activePage, setActivePage] = useState<EmployeePageKey>("dashboard");
   const employee =
     employees.find(
-      (item) => item.email.toLowerCase() === user?.email?.toLowerCase(),
+      (item) =>
+        item.email.toLowerCase() === user?.email?.toLowerCase() &&
+        item.organizationId === activeOrganizationId,
     ) ?? null;
   const name = employee
     ? `${employee.firstName} ${employee.lastName}`.trim()
@@ -81,8 +87,25 @@ export function EmployeeWorkspace() {
           <div className="emp-page-view" hidden={activePage !== "tasks"}>
             <EmployeeTasks />
           </div>
+          {(
+            [
+              "projects",
+              "team",
+              "announcements",
+              "calendar",
+              "support",
+              "settings",
+            ] as const
+          ).map((page: EmployeeResourcePageKey) => (
+            <div className="emp-page-view" hidden={activePage !== page} key={page}>
+              <EmployeeResourcePage page={page} />
+            </div>
+          ))}
           <div className="emp-page-view" hidden={activePage !== "leave"}>
-            <EmployeeLeave />
+            <EmployeeLeave
+              employeeId={employee?.id ?? null}
+              organizationId={activeOrganizationId}
+            />
           </div>
           <div className="emp-page-view" hidden={activePage !== "salary"}>
             <EmployeeSalary />

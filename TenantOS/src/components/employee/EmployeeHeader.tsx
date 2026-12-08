@@ -4,12 +4,18 @@ import type { EmployeePageKey } from "./EmployeeSidebar";
 const pageTitles: Record<EmployeePageKey, string> = {
   dashboard: "Dashboard",
   profile: "My Profile",
-  attendance: "Attendance",
   tasks: "My Tasks",
+  projects: "My Projects",
+  team: "My Team",
+  announcements: "Announcements",
+  calendar: "Calendar",
+  notifications: "Notifications",
+  documents: "Documents",
+  support: "Help & Support",
+  settings: "Settings",
+  attendance: "Attendance",
   leave: "Leave",
   salary: "Salary",
-  documents: "Documents",
-  notifications: "Notifications",
 };
 
 type EmployeeHeaderProps = {

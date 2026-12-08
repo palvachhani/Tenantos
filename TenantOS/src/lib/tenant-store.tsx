@@ -11,6 +11,11 @@ import {
 import { supabase } from "@/lib/supabase";
 import { isSuperAdminEmail } from "@/lib/super-admin";
 import { useAuth } from "@/lib/auth-context";
+import {
+  mapMembershipRole,
+  selectActiveMembership,
+  type OrganizationMembership,
+} from "@/lib/organization-membership";
 
 export type Role =
   | "Super Admin"
@@ -27,6 +32,7 @@ export type Status = "Active" | "Invited" | "Suspended";
 
 export type Employee = {
   id: string;
+  organizationId?: string;
   firstName: string;
   lastName: string;
   email: string;
@@ -57,6 +63,7 @@ type Ctx = {
 
   employees: Employee[];
   orgs: Org[];
+  activeOrganizationId: string | null;
 
   loading: boolean;
   error: string | null;
@@ -77,21 +84,6 @@ type Ctx = {
 
 const TenantCtx = createContext<Ctx | null>(null);
 
-function mapRole(value: string | null | undefined): Role {
-  const role = (value || "").toLowerCase();
-
-  if (role === "owner" || role === "admin" ||
-      role === "organization admin") {
-    return "Organization Admin";
-  }
-
-  if (role === "super admin") {
-    return "Super Admin";
-  }
-
-  return "Employee";
-}
-
 function mapStatus(value: string | null | undefined): Status {
   const status = (value || "active").toLowerCase();
 
@@ -107,13 +99,14 @@ function mapEmployee(
 ): Employee {
   return {
     id: row.id,
+    organizationId: row.organization_id,
     firstName: row.first_name,
     lastName: row.last_name,
     email: row.email,
     phone: row.phone || "",
     department: row.department || "",
     title: row.title || "",
-    role: mapRole(row.role),
+    role: mapMembershipRole(row.role),
     status: mapStatus(row.status),
     org: organizationName,
     joined: row.joined || "",
@@ -179,16 +172,16 @@ export function TenantProvider({
 
       if (membershipError) throw membershipError;
 
-      const activeMemberships = (memberships || []).filter(
-        (membership) =>
-          (membership.status || "").toLowerCase() === "active"
-      );
+      const activeMemberships: OrganizationMembership[] = memberships ?? [];
 
       const organizationIds = [
         ...new Set(
-          activeMemberships.map(
-            (membership) => membership.organization_id
-          )
+          activeMemberships
+            .filter(
+              (membership) =>
+                (membership.status || "").toLowerCase() === "active",
+            )
+            .map((membership) => membership.organization_id)
         ),
       ];
 
@@ -212,9 +205,17 @@ export function TenantProvider({
       if (organizationError) throw organizationError;
 
       const organizations = organizationRows || [];
+      const selectedMembership = selectActiveMembership(
+        activeMemberships,
+        getPreferredOrganizationId(),
+      );
 
-      // 3. Select the first available organization.
-      const selectedOrganization = organizations[0];
+      // Keep the loaded role aligned with the membership selected at login.
+      const selectedOrganization =
+        organizations.find(
+          (organization) =>
+            organization.id === selectedMembership?.organization_id,
+        ) ?? organizations[0];
 
       if (!selectedOrganization) {
         setEmployees([]);
@@ -224,13 +225,17 @@ export function TenantProvider({
         return;
       }
 
-      const selectedMembership = activeMemberships.find(
+      const selectedOrganizationMembership = activeMemberships.find(
         (membership) =>
-          membership.organization_id === selectedOrganization.id
+          membership.organization_id === selectedOrganization.id,
       );
-
       setActiveOrganizationId(selectedOrganization.id);
-      setRole(superAdmin ? "Super Admin" : mapRole(selectedMembership?.role));
+      setRole(
+        superAdmin
+          ? "Super Admin"
+          : getPreferredLoginRole() ??
+              mapMembershipRole(selectedOrganizationMembership?.role),
+      );
 
       // 4. Load employees belonging to accessible organizations.
       const { data: employeeRows, error: employeeError } =
@@ -397,6 +402,7 @@ export function TenantProvider({
     setRole,
     employees,
     orgs,
+    activeOrganizationId,
     loading,
     error,
     addEmployee,
@@ -420,6 +426,46 @@ export function useTenant() {
   }
 
   return context;
+}
+
+const PREFERRED_ORGANIZATION_ID_KEY = "tenantos.preferred-organization-id";
+const PREFERRED_LOGIN_ROLE_KEY = "tenantos.preferred-login-role";
+
+export function rememberPreferredOrganizationId(
+  organizationId: string | null,
+) {
+  if (typeof window === "undefined") return;
+
+  if (organizationId) {
+    window.sessionStorage.setItem(
+      PREFERRED_ORGANIZATION_ID_KEY,
+      organizationId,
+    );
+  } else {
+    window.sessionStorage.removeItem(PREFERRED_ORGANIZATION_ID_KEY);
+  }
+}
+
+export function rememberPreferredLoginRole(role: "Employee" | null) {
+  if (typeof window === "undefined") return;
+
+  if (role) {
+    window.sessionStorage.setItem(PREFERRED_LOGIN_ROLE_KEY, role);
+  } else {
+    window.sessionStorage.removeItem(PREFERRED_LOGIN_ROLE_KEY);
+  }
+}
+
+function getPreferredOrganizationId() {
+  if (typeof window === "undefined") return null;
+  return window.sessionStorage.getItem(PREFERRED_ORGANIZATION_ID_KEY);
+}
+
+function getPreferredLoginRole(): "Employee" | null {
+  if (typeof window === "undefined") return null;
+  return window.sessionStorage.getItem(PREFERRED_LOGIN_ROLE_KEY) === "Employee"
+    ? "Employee"
+    : null;
 }
 
 export const canManage = (role: Role) =>

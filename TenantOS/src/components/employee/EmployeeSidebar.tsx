@@ -2,34 +2,53 @@ import {
   Bell,
   BriefcaseBusiness,
   CalendarDays,
+  CalendarRange,
   ClipboardList,
   FileText,
+  FolderKanban,
+  LifeBuoy,
   LayoutDashboard,
+  Megaphone,
+  Settings,
+  Users,
   Wallet,
   UserRound,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
+import { TenantMark } from "@/components/tenant/TenantMark";
 
 export type EmployeePageKey =
   | "dashboard"
   | "profile"
-  | "attendance"
   | "tasks"
-  | "leave"
-  | "salary"
+  | "projects"
+  | "team"
+  | "announcements"
+  | "calendar"
+  | "notifications"
   | "documents"
-  | "notifications";
+  | "support"
+  | "settings"
+  | "attendance"
+  | "leave"
+  | "salary";
 
 const navigation: { id: EmployeePageKey; label: string; icon: LucideIcon }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "profile", label: "My Profile", icon: UserRound },
-  { id: "attendance", label: "Attendance", icon: CalendarDays },
   { id: "tasks", label: "My Tasks", icon: ClipboardList },
+  { id: "projects", label: "My Projects", icon: FolderKanban },
+  { id: "team", label: "My Team", icon: Users },
+  { id: "announcements", label: "Announcements", icon: Megaphone },
+  { id: "calendar", label: "Calendar", icon: CalendarRange },
+  { id: "notifications", label: "Notifications", icon: Bell },
+  { id: "documents", label: "Documents", icon: FileText },
+  { id: "support", label: "Help & Support", icon: LifeBuoy },
+  { id: "settings", label: "Settings", icon: Settings },
+  { id: "attendance", label: "Attendance", icon: CalendarDays },
   { id: "leave", label: "Leave", icon: BriefcaseBusiness },
   { id: "salary", label: "Salary", icon: Wallet },
-  { id: "documents", label: "Documents", icon: FileText },
-  { id: "notifications", label: "Notifications", icon: Bell },
 ];
 
 type EmployeeSidebarProps = {
@@ -60,7 +79,7 @@ export function EmployeeSidebar({
         to="/app"
         aria-label="TenantOS employee workspace"
       >
-        <span className="emp-logo">T</span>
+        <TenantMark className="h-16 w-20" />
         <span>TenantOS</span>
       </Link>
 

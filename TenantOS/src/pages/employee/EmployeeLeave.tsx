@@ -1,100 +1,493 @@
-import { useState, type FormEvent } from "react";
+
+import { useEffect, useState, type FormEvent } from "react";
 import { CalendarDays, Check, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { EmployeeDemoNotice } from "@/components/employee/EmployeeDemoNotice";
+import { supabase } from "@/lib/supabase";
 
 type LeaveRequest = {
-  id: number;
+  id: string;
   type: string;
   dates: string;
   days: number;
-  status: "Pending";
+  status: "Pending" | "Approved" | "Rejected";
   note?: string;
 };
 
-export function EmployeeLeave() {
-  const [requests, setRequests] = useState<LeaveRequest[]>([
-    { id: 1, type: "Annual leave", dates: "Dec 19 – Dec 20", days: 2, status: "Pending" },
-  ]);
-  const [formOpen, setFormOpen] = useState(false);
+type EmployeeLeaveProps = {
+  employeeId: string | null;
+  organizationId: string | null;
+};
 
-  function submitRequest(event: FormEvent<HTMLFormElement>) {
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+
+  if (typeof error === "string") return error;
+
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string"
+  ) {
+    return error.message;
+  }
+
+  return "Unexpected database error.";
+}
+
+function mapLeaveRequest(row: {
+  id: string;
+  leave_type: string;
+  start_date: string;
+  end_date: string;
+  days: number;
+  status: LeaveRequest["status"];
+  note: string | null;
+}): LeaveRequest {
+  const dateFormat = new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+  });
+
+  const formatDate = (date: string) =>
+    dateFormat.format(new Date(`${date}T12:00:00`));
+
+  return {
+    id: row.id,
+    type: row.leave_type,
+    dates:
+      row.start_date === row.end_date
+        ? formatDate(row.start_date)
+        : `${formatDate(row.start_date)} – ${formatDate(row.end_date)}`,
+    days: row.days,
+    status: row.status,
+    note: row.note || undefined,
+  };
+}
+
+export function EmployeeLeave({
+  organizationId,
+}: EmployeeLeaveProps) {
+  const [requests, setRequests] = useState<LeaveRequest[]>([]);
+  const [formOpen, setFormOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Load employee leave requests
+  useEffect(() => {
+    let active = true;
+
+    async function loadRequests() {
+      if (!organizationId) {
+        setRequests([]);
+        setLoadError("Your organization record could not be found.");
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setLoadError(null);
+
+      try {
+        // Get actual authenticated Supabase user
+        const {
+          data: { user },
+          error: authError,
+        } = await supabase.auth.getUser();
+
+        if (authError) throw authError;
+
+        if (!user) {
+          throw new Error("Please login to view your leave requests.");
+        }
+
+        // employee_id must match auth.uid()
+        const { data, error } = await supabase
+          .from("leave_requests")
+          .select(
+            "id, leave_type, start_date, end_date, days, status, note"
+          )
+          .eq("employee_id", user.id)
+          .eq("organization_id", organizationId)
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        if (!active) return;
+
+        setRequests((data ?? []).map(mapLeaveRequest));
+      } catch (error) {
+        if (!active) return;
+
+        setLoadError(
+          `Could not load leave requests: ${getErrorMessage(error)}`
+        );
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void loadRequests();
+
+    return () => {
+      active = false;
+    };
+  }, [organizationId]);
+
+  // Submit leave request
+  async function submitRequest(
+    event: FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const type = String(formData.get("type"));
-    const start = String(formData.get("start"));
-    const end = String(formData.get("end"));
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+
+    const type = String(formData.get("type") || "");
+    const start = String(formData.get("start") || "");
+    const end = String(formData.get("end") || "");
     const note = String(formData.get("note") || "").trim();
+
+    if (!organizationId) {
+      toast.error("Your organization record could not be found.");
+      return;
+    }
+
+    if (!type || !start || !end) {
+      toast.error("Please fill in all required fields.");
+      return;
+    }
+
     if (end < start) {
       toast.error("The end date must be on or after the start date.");
       return;
     }
 
-    const [startYear, startMonth, startDay] = start.split("-").map(Number);
-    const [endYear, endMonth, endDay] = end.split("-").map(Number);
-    const startDate = Date.UTC(startYear, startMonth - 1, startDay);
-    const endDate = Date.UTC(endYear, endMonth - 1, endDay);
-    const days = Math.floor((endDate - startDate) / 86_400_000) + 1;
-    const dateFormat = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
-    const range = start === end
-      ? dateFormat.format(new Date(`${start}T12:00:00`))
-      : `${dateFormat.format(new Date(`${start}T12:00:00`))} – ${dateFormat.format(new Date(`${end}T12:00:00`))}`;
+    // Calculate number of leave days
+    const [startYear, startMonth, startDay] = start
+      .split("-")
+      .map(Number);
 
-    setRequests((current) => [{ id: Date.now(), type, dates: range, days, status: "Pending", note }, ...current]);
-    event.currentTarget.reset();
-    setFormOpen(false);
-    toast.success("Added to the demo request list. This was not sent to your manager.");
+    const [endYear, endMonth, endDay] = end
+      .split("-")
+      .map(Number);
+
+    const startDate = Date.UTC(
+      startYear,
+      startMonth - 1,
+      startDay
+    );
+
+    const endDate = Date.UTC(
+      endYear,
+      endMonth - 1,
+      endDay
+    );
+
+    const days =
+      Math.floor((endDate - startDate) / 86400000) + 1;
+
+    setSubmitting(true);
+
+    try {
+      // IMPORTANT: Get authenticated Supabase user
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError) throw authError;
+
+      if (!user) {
+        throw new Error("Please login before submitting leave.");
+      }
+
+      // employee_id must equal auth.uid()
+      const { data, error } = await supabase
+        .from("leave_requests")
+        .insert({
+          employee_id: user.id,
+          organization_id: organizationId,
+          leave_type: type,
+          start_date: start,
+          end_date: end,
+          days: days,
+          note: note || null,
+          status: "Pending",
+        })
+        .select(
+          "id, leave_type, start_date, end_date, days, status, note"
+        )
+        .single();
+
+      if (error) throw error;
+
+      if (!data) {
+        throw new Error(
+          "The database did not return the saved request."
+        );
+      }
+
+      // Update request history immediately
+      setRequests((current) => [
+        mapLeaveRequest(data),
+        ...current,
+      ]);
+
+      form.reset();
+      setFormOpen(false);
+
+      toast.success(
+        "Leave request submitted to your manager."
+      );
+    } catch (error) {
+      console.error("Leave submission error:", error);
+
+      toast.error(
+        `Could not save your leave request: ${getErrorMessage(error)}`
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
     <>
       <div className="emp-page-heading">
-        <div><h1>Leave</h1><p>Review your balance, plan time away, and track requests.</p></div>
-        <button type="button" className="emp-primary-btn" onClick={() => setFormOpen((open) => !open)}>
-          <Plus size={17} /> {formOpen ? "Close form" : "New request"}
+        <div>
+          <h1>Leave</h1>
+          <p>
+            Review your balance, plan time away, and track requests.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="emp-primary-btn"
+          onClick={() => setFormOpen((open) => !open)}
+        >
+          <Plus size={17} />
+          {formOpen ? "Close form" : "New request"}
         </button>
       </div>
-      <EmployeeDemoNotice />
 
+      <p className="emp-demo-note" role="note">
+        Leave balances and company holidays shown here are sample data.
+      </p>
+
+      {/* Leave balances */}
       <div className="emp-leave-balances">
-        <article className="emp-leave-balance annual"><span>Annual leave</span><strong>12 <small>days left</small></strong><div className="emp-progress"><span style={{ width: "60%" }} /></div><small>18 days allowance · sample</small></article>
-        <article className="emp-leave-balance sick"><span>Sick leave</span><strong>7 <small>days left</small></strong><div className="emp-progress"><span style={{ width: "70%" }} /></div><small>10 days allowance · sample</small></article>
-        <article className="emp-leave-balance personal"><span>Personal days</span><strong>2 <small>days left</small></strong><div className="emp-progress"><span style={{ width: "66%" }} /></div><small>3 days allowance · sample</small></article>
+        <article className="emp-leave-balance annual">
+          <span>Annual leave</span>
+          <strong>
+            12 <small>days left</small>
+          </strong>
+          <div className="emp-progress">
+            <span style={{ width: "60%" }} />
+          </div>
+          <small>18 days allowance · sample</small>
+        </article>
+
+        <article className="emp-leave-balance sick">
+          <span>Sick leave</span>
+          <strong>
+            7 <small>days left</small>
+          </strong>
+          <div className="emp-progress">
+            <span style={{ width: "70%" }} />
+          </div>
+          <small>10 days allowance · sample</small>
+        </article>
+
+        <article className="emp-leave-balance personal">
+          <span>Personal days</span>
+          <strong>
+            2 <small>days left</small>
+          </strong>
+          <div className="emp-progress">
+            <span style={{ width: "66%" }} />
+          </div>
+          <small>3 days allowance · sample</small>
+        </article>
       </div>
 
+      {/* New leave request form */}
       {formOpen && (
         <section className="emp-card">
-          <div className="emp-section-heading"><div><h2>Request time off</h2><p>Provide the dates and a short note for your manager.</p></div></div>
-          <form className="emp-request-form" onSubmit={submitRequest}>
-            <label>Leave type<select name="type" required><option>Annual leave</option><option>Sick leave</option><option>Personal day</option></select></label>
-            <label>From<input type="date" name="start" min={new Date().toISOString().slice(0, 10)} required /></label>
-            <label>To<input type="date" name="end" min={new Date().toISOString().slice(0, 10)} required /></label>
-            <label className="emp-form-wide">Note for approver<textarea name="note" placeholder="Add context for your request (optional)" rows={3} /></label>
-            <div className="emp-form-wide emp-form-actions"><small>This demo request stays in this browser session and is not submitted for approval.</small><button type="submit" className="emp-primary-btn">Add request</button></div>
+          <div className="emp-section-heading">
+            <div>
+              <h2>Request time off</h2>
+              <p>
+                Provide the dates and a short note for your manager.
+              </p>
+            </div>
+          </div>
+
+          <form
+            className="emp-request-form"
+            onSubmit={submitRequest}
+          >
+            <label>
+              Leave type
+              <select name="type" required>
+                <option>Annual leave</option>
+                <option>Sick leave</option>
+                <option>Personal day</option>
+              </select>
+            </label>
+
+            <label>
+              From
+              <input
+                type="date"
+                name="start"
+                min={new Date().toISOString().slice(0, 10)}
+                required
+              />
+            </label>
+
+            <label>
+              To
+              <input
+                type="date"
+                name="end"
+                min={new Date().toISOString().slice(0, 10)}
+                required
+              />
+            </label>
+
+            <label className="emp-form-wide">
+              Note for approver
+              <textarea
+                name="note"
+                placeholder="Add context for your request (optional)"
+                rows={3}
+              />
+            </label>
+
+            <div className="emp-form-wide emp-form-actions">
+              <small>
+                Your request will be sent to your manager for approval.
+              </small>
+
+              <button
+                type="submit"
+                className="emp-primary-btn"
+                disabled={submitting}
+              >
+                {submitting
+                  ? "Submitting…"
+                  : "Submit request"}
+              </button>
+            </div>
           </form>
         </section>
       )}
 
+      {/* Request history */}
       <div className="emp-grid">
         <section className="emp-card">
-          <div className="emp-section-heading"><div><h2>Request history</h2><p>Recent and upcoming time off.</p></div></div>
+          <div className="emp-section-heading">
+            <div>
+              <h2>Request history</h2>
+              <p>Recent and upcoming time off.</p>
+            </div>
+          </div>
+
           <div className="emp-leave-request-list">
+            {loading && (
+              <p role="status">Loading leave requests…</p>
+            )}
+
+            {loadError && (
+              <p role="alert">{loadError}</p>
+            )}
+
+            {!loading &&
+              !loadError &&
+              requests.length === 0 && (
+                <p>No leave requests yet.</p>
+              )}
+
             {requests.map((request) => (
-              <div className="emp-leave-request" key={request.id}>
-                <span className="emp-leave-icon"><CalendarDays size={18} /></span>
-                <div><strong>{request.type}</strong><small>{request.dates} · {request.days} {request.days === 1 ? "day" : "days"}{request.note ? ` · ${request.note}` : ""}</small></div>
-                <span className="emp-status warning">{request.status}</span>
+              <div
+                className="emp-leave-request"
+                key={request.id}
+              >
+                <span className="emp-leave-icon">
+                  <CalendarDays size={18} />
+                </span>
+
+                <div>
+                  <strong>{request.type}</strong>
+                  <small>
+                    {request.dates} · {request.days}{" "}
+                    {request.days === 1 ? "day" : "days"}
+                    {request.note ? ` · ${request.note}` : ""}
+                  </small>
+                </div>
+
+                <span
+                  className={`emp-status ${
+                    request.status === "Approved"
+                      ? "success"
+                      : request.status === "Rejected"
+                      ? "danger"
+                      : "warning"
+                  }`}
+                >
+                  {request.status}
+                </span>
               </div>
             ))}
           </div>
         </section>
+
+        {/* Upcoming holidays */}
         <section className="emp-card">
-          <div className="emp-section-heading"><div><h2>Upcoming holidays</h2><p>Company calendar · sample</p></div></div>
-          <div className="emp-holiday"><span className="emp-holiday-date">DEC<strong>24</strong></span><div><strong>Winter break</strong><small>Thursday · Company holiday</small></div><Check size={17} /></div>
-          <div className="emp-holiday"><span className="emp-holiday-date">JAN<strong>01</strong></span><div><strong>New Year’s Day</strong><small>Friday · Company holiday</small></div><Check size={17} /></div>
-          <div className="emp-holiday"><span className="emp-holiday-date">JAN<strong>18</strong></span><div><strong>Community day</strong><small>Monday · Company holiday</small></div><Check size={17} /></div>
+          <div className="emp-section-heading">
+            <div>
+              <h2>Upcoming holidays</h2>
+              <p>Company calendar · sample</p>
+            </div>
+          </div>
+
+          <div className="emp-holiday">
+            <span className="emp-holiday-date">
+              DEC<strong>24</strong>
+            </span>
+            <div>
+              <strong>Winter break</strong>
+              <small>Thursday · Company holiday</small>
+            </div>
+            <Check size={17} />
+          </div>
+
+          <div className="emp-holiday">
+            <span className="emp-holiday-date">
+              JAN<strong>01</strong>
+            </span>
+            <div>
+              <strong>New Year’s Day</strong>
+              <small>Friday · Company holiday</small>
+            </div>
+            <Check size={17} />
+          </div>
+
+          <div className="emp-holiday">
+            <span className="emp-holiday-date">
+              JAN<strong>18</strong>
+            </span>
+            <div>
+              <strong>Community day</strong>
+              <small>Monday · Company holiday</small>
+            </div>
+            <Check size={17} />
+          </div>
         </section>
       </div>
     </>
   );
 }
+    

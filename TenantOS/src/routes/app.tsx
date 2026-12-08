@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
-import { Logo } from "@/components/tenant/Logo";
+import { TenantMark } from "@/components/tenant/TenantMark";
 import { useTenant, type Role } from "@/lib/tenant-store";
 
 export const Route = createFileRoute("/app")({ component: AppLayout });
@@ -77,7 +77,14 @@ function AppLayout() {
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
-        <div className="border-b border-sidebar-border px-5 py-5"><Logo light /></div>
+        <div className="border-b border-sidebar-border px-5 py-5">
+          <div className="flex items-center gap-2">
+            <TenantMark className="h-16 w-20" />
+            <span className="text-lg font-semibold tracking-tight text-sidebar-foreground">
+              TenantOS
+            </span>
+          </div>
+        </div>
         <div className="mx-3 mt-4 rounded-lg bg-sidebar-accent px-3 py-2 text-xs">
           <p className="opacity-70">Tenant</p>
           <p className="font-medium text-sidebar-accent-foreground">{role === "Super Admin" ? "Platform (all tenants)" : "Fellow Technology"}</p>

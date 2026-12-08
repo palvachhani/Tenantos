@@ -109,9 +109,9 @@ export function EmployeeDashboard({
             {(
               [
                 ["profile", "View your profile"],
-                ["attendance", "Check attendance"],
-                ["leave", "Request time off"],
-                ["documents", "Browse documents"],
+                ["tasks", "Review your tasks"],
+                ["projects", "View your projects"],
+                ["calendar", "Check your calendar"],
               ] as const
             ).map(([page, label]) => (
               <button

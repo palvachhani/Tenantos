@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 330" role="img" aria-labelledby="title">
+  <title id="title">TenantOS cloud building mark</title>
+  <defs>
+    <linearGradient id="cloud" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0788f5"/>
+      <stop offset=".55" stop-color="#1768ed"/>
+      <stop offset="1" stop-color="#8524ed"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(5 4) scale(.8 1)">
+    <path d="M66 278c-33-4-55-29-55-63 0-35 27-63 62-67 13-47 50-78 99-81 29-58 96-79 153-47 31 18 49 48 53 83 30 3 52 18 64 43" fill="none" stroke="url(#cloud)" stroke-linecap="round" stroke-linejoin="round" stroke-width="23"/>
+    <path d="M100 245v-84l55-31v100Zm66-7V95l68-42v169Zm78-169 68 39v107l-68 25Zm78 151v-99l64 36v43l-64 25Z" fill="#101d3b"/>
+    <path d="M242 69v169l-76 7V95Zm8 5 54 31v107l-54 20Z" fill="#0788f5"/>
+    <path d="m108 175 14-8v18l-14 8Zm0 28 14-8v18l-14 8Zm69-94 15-9v21l-15 9Zm0 34 15-9v21l-15 9Zm39-58 14-9v20l-14 9Zm0 33 14-9v20l-14 9Zm45 1 16 9v20l-16-9Zm0 34 16 9v20l-16-9Zm37-8 15 9v18l-15-9Zm0 29 15 9v18l-15-9Z" fill="#fff"/>
+    <path d="M22 281c83 25 218-1 331-61 72-38 117-78 121-112 3-24-14-40-45-44 34-10 61 3 66 29 8 39-39 85-112 126-119 67-273 104-357 82-15-4-26-11-33-20Z" fill="url(#cloud)"/>
+  </g>
+</svg>

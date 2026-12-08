@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Logo } from "@/components/tenant/Logo";
+import { AuthLogo } from "@/components/tenant/AuthLogo";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 
@@ -120,10 +120,7 @@ function SignUp() {
     <div className="min-h-screen bg-sky px-6 py-8">
       <header className="mx-auto flex max-w-6xl items-center justify-between">
         <div>
-          <Logo />
-          <p className="mt-1 text-xs text-muted-foreground">
-            Multi-Tenant B2B SaaS Architecture
-          </p>
+          <AuthLogo />
         </div>
 
         <Button variant="outline" className="rounded-xl bg-card/70">

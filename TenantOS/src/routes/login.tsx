@@ -7,12 +7,20 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Logo } from "@/components/tenant/Logo";
+import { AuthLogo } from "@/components/tenant/AuthLogo";
 
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { isSuperAdminEmail } from "@/lib/super-admin";
-import { useTenant } from "@/lib/tenant-store";
+import {
+  rememberPreferredOrganizationId,
+  rememberPreferredLoginRole,
+  useTenant,
+} from "@/lib/tenant-store";
+import {
+  mapMembershipRole,
+  selectMembershipForLogin,
+} from "@/lib/organization-membership";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -39,6 +47,9 @@ function Login() {
 
     try {
       setSubmitting(true);
+      rememberPreferredLoginRole(
+        loginAs === "Employee" ? "Employee" : null,
+      );
 
       await signIn(email.trim().toLowerCase(), password);
 
@@ -54,6 +65,8 @@ function Login() {
       }
 
       if (isSuperAdminEmail(user.email)) {
+        rememberPreferredOrganizationId(null);
+        rememberPreferredLoginRole(null);
         setRole("Super Admin");
         toast.success("Welcome, Super Admin!");
         await navigate({ to: "/app" });
@@ -63,53 +76,73 @@ function Login() {
       // Check whether this user already belongs to an organization.
       const { data: memberships, error: membershipError } = await supabase
         .from("organization_members")
-        .select("role, status")
+        .select("organization_id, role, status")
         .eq("user_id", user.id);
 
       if (membershipError) throw membershipError;
 
-      const membership = memberships?.find(
-        (item) => (item.status || "").toLowerCase() === "active"
+      const membershipList = memberships ?? [];
+      const activeMemberships = membershipList.filter(
+        (item) => (item.status || "").toLowerCase() === "active",
       );
+      const membership = selectMembershipForLogin(activeMemberships, loginAs);
 
-      if (memberships?.length && !membership) {
+      if (membershipList.length && !activeMemberships.length) {
         throw new Error(
           "Your organization membership is not active. Please contact your organization admin."
         );
       }
 
-      if (membership) {
-        const storedRole = (membership.role || "").toLowerCase();
-        const actualRole =
-          storedRole === "owner" ||
-            storedRole === "admin" ||
-            storedRole === "organization admin"
-            ? "Organization Admin"
-            : "Employee";
-
-        if (loginAs !== actualRole) {
+      if (activeMemberships.length && !membership) {
+        const availableRole = mapMembershipRole(activeMemberships[0].role);
+        if (loginAs !== availableRole) {
           throw new Error(
-            `This account is assigned the ${actualRole} role. Select ${actualRole} to log in.`
+            `This account is assigned the ${availableRole} role. Select ${availableRole} to log in.`
           );
         }
-
-        setRole(actualRole);
       }
 
       toast.success("Login successful!");
 
       if (membership) {
+        rememberPreferredOrganizationId(membership.organization_id);
+        rememberPreferredLoginRole(
+          loginAs === "Employee" ? "Employee" : null,
+        );
+        setRole(
+          loginAs === "Employee"
+            ? "Employee"
+            : mapMembershipRole(membership.role),
+        );
         await navigate({ to: "/app" });
       } else {
+        rememberPreferredOrganizationId(null);
+        rememberPreferredLoginRole(null);
         await navigate({ to: "/onboarding" });
       }
     } catch (error) {
+      rememberPreferredLoginRole(null);
       console.error("Login error:", error);
 
-      toast.error(
+      const errorMessage =
         error instanceof Error
           ? error.message
-          : "Login failed. Please check your details."
+          : "Login failed. Please check your details.";
+      const errorCode =
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        typeof error.code === "string"
+          ? error.code
+          : "";
+      const needsEmailConfirmation =
+        errorCode === "email_not_confirmed" ||
+        errorMessage.toLowerCase().includes("email not confirmed");
+
+      toast.error(
+        needsEmailConfirmation
+          ? "Email confirmation is enabled for this project. Disable Confirm email in Supabase Auth settings to sign in without verification."
+          : errorMessage,
       );
     } finally {
       setSubmitting(false);
@@ -119,7 +152,7 @@ function Login() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-sky px-5 py-10">
       <div className="w-full max-w-md rounded-3xl border bg-card p-8 shadow-sm">
-        <Logo />
+        <AuthLogo />
 
         <div className="mt-8 grid h-12 w-12 place-items-center rounded-xl bg-muted">
           <LogIn className="h-6 w-6" />
