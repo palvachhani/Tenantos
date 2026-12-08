@@ -6,10 +6,17 @@ type SectionProps = {
   title: string;
   description: string;
   action?: string;
+  onAction?: () => void;
   children: ReactNode;
 };
 
-export function OrganizationSection({ title, description, action = "Add new", children }: SectionProps) {
+export function OrganizationSection({
+  title,
+  description,
+  action = "Add new",
+  onAction,
+  children,
+}: SectionProps) {
   return (
     <div>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -20,7 +27,12 @@ export function OrganizationSection({ title, description, action = "Add new", ch
           <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         </div>
-        <button className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm">
+        <button
+          type="button"
+          onClick={onAction}
+          disabled={!onAction}
+          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+        >
           <Plus className="h-4 w-4" /> {action}
         </button>
       </header>

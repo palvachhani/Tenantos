@@ -19,7 +19,7 @@ export const Route = createFileRoute("/app/employees")({
 });
 
 function Employees() {
-  const { employees, role, addEmployee, updateEmployee, removeEmployee } = useTenant();
+  const { employees, role, activeOrganizationId, addEmployee, updateEmployee, removeEmployee } = useTenant();
   const manage = canManage(role);
   const [q, setQ] = useState("");
   const [dept, setDept] = useState("all");
@@ -81,19 +81,10 @@ function Employees() {
             toast.success("Employee updated");
           } else {
             if (d.password) {
-              const {
-                data: { user: currentUser },
-              } = await supabase.auth.getUser();
-
-              const { data: membership } = currentUser
-                ? await supabase
-                    .from("organization_members")
-                    .select("organization_id")
-                    .eq("user_id", currentUser.id)
-                    .eq("status", "Active")
-                    .limit(1)
-                    .maybeSingle()
-                : { data: null };
+              if (!activeOrganizationId) {
+                toast.error("No active organization was selected. Please sign in again.");
+                return;
+              }
 
               const { error } = await supabase.functions.invoke("create-employee", {
                 body: {
@@ -101,12 +92,20 @@ function Employees() {
                   password: d.password,
                   firstName: d.firstName,
                   lastName: d.lastName,
-                  organizationId: membership?.organization_id,
+                  organizationId: activeOrganizationId,
                   role: d.role,
                 },
               });
               if (error) {
-                toast.error(error.message || "Failed to create employee account");
+                const errorBody =
+                  error.context instanceof Response
+                    ? await error.context.clone().text()
+                    : "";
+                toast.error(
+                  errorBody
+                    ? `Employee account creation failed: ${errorBody}`
+                    : error.message || "Failed to create employee account",
+                );
                 return;
               }
             }

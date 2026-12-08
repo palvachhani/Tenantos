@@ -82,7 +82,10 @@ export function EmployeeWorkspace() {
             />
           </div>
           <div className="emp-page-view" hidden={activePage !== "attendance"}>
-            <EmployeeAttendance />
+            <EmployeeAttendance
+              employeeId={employee?.id ?? null}
+              organizationId={activeOrganizationId}
+            />
           </div>
           <div className="emp-page-view" hidden={activePage !== "tasks"}>
             <EmployeeTasks />

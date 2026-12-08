@@ -11,6 +11,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { toast } from "sonner";
 import { useTenant } from "@/lib/tenant-store";
 
 const trend = [
@@ -38,6 +39,35 @@ export function OrganizationDashboard() {
   const active = employees.filter((employee) => employee.status === "Active").length;
   const invited = employees.filter((employee) => employee.status === "Invited").length;
 
+  function downloadEmployeeReport() {
+    if (employees.length === 0) {
+      toast.info("There are no employee records to export.");
+      return;
+    }
+
+    const csvCell = (value: string) => `"${value.replace(/"/g, '""')}"`;
+    const rows = [
+      ["First name", "Last name", "Email", "Department", "Role", "Status", "Joined"],
+      ...employees.map((employee) => [
+        employee.firstName,
+        employee.lastName,
+        employee.email,
+        employee.department,
+        employee.role,
+        employee.status,
+        employee.joined,
+      ]),
+    ];
+    const csv = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `organization-employees-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success("Employee report downloaded.");
+  }
+
   return (
     <div>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -46,7 +76,11 @@ export function OrganizationDashboard() {
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">Organization Dashboard</h1>
           <p className="mt-1 text-sm text-muted-foreground">Here is what is happening across your organization today.</p>
         </div>
-        <button className="rounded-lg border bg-card px-4 py-2 text-sm font-medium shadow-sm hover:bg-muted">
+        <button
+          type="button"
+          onClick={downloadEmployeeReport}
+          className="rounded-lg border bg-card px-4 py-2 text-sm font-medium shadow-sm hover:bg-muted"
+        >
           Download report
         </button>
       </header>
