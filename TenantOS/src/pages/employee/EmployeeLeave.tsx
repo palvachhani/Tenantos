@@ -272,45 +272,73 @@ export function EmployeeLeave({
         </button>
       </div>
 
-      <p className="emp-demo-note" role="note">
-        Leave balances and company holidays shown here are sample data.
-      </p>
-
       {/* Leave balances */}
-      <div className="emp-leave-balances">
-        <article className="emp-leave-balance annual">
-          <span>Annual leave</span>
-          <strong>
-            12 <small>days left</small>
-          </strong>
-          <div className="emp-progress">
-            <span style={{ width: "60%" }} />
-          </div>
-          <small>18 days allowance · sample</small>
-        </article>
+      {(() => {
+        let policy = { annual: 15, sick: 8, personal: 5 };
+        if (typeof window !== "undefined") {
+          try {
+            const saved = window.localStorage.getItem("tenantos_leave_policy");
+            if (saved) policy = { ...policy, ...JSON.parse(saved) };
+          } catch {
+            // ignore
+          }
+        }
+        const usedByType = (keyword: string) =>
+          requests
+            .filter(
+              (r) =>
+                r.status === "Approved" &&
+                r.type.toLowerCase().includes(keyword)
+            )
+            .reduce((sum, r) => sum + (Number(r.days) || 0), 0);
 
-        <article className="emp-leave-balance sick">
-          <span>Sick leave</span>
-          <strong>
-            7 <small>days left</small>
-          </strong>
-          <div className="emp-progress">
-            <span style={{ width: "70%" }} />
-          </div>
-          <small>10 days allowance · sample</small>
-        </article>
+        const annualLeft = Math.max(0, policy.annual - usedByType("annual"));
+        const sickLeft = Math.max(0, policy.sick - usedByType("sick"));
+        const personalLeft = Math.max(
+          0,
+          policy.personal - (usedByType("personal") + usedByType("casual"))
+        );
 
-        <article className="emp-leave-balance personal">
-          <span>Personal days</span>
-          <strong>
-            2 <small>days left</small>
-          </strong>
-          <div className="emp-progress">
-            <span style={{ width: "66%" }} />
+        const pct = (left: number, total: number) =>
+          total > 0 ? `${Math.min(100, Math.round((left / total) * 100))}%` : "0%";
+
+        return (
+          <div className="emp-leave-balances">
+            <article className="emp-leave-balance annual">
+              <span>Annual leave</span>
+              <strong>
+                {annualLeft} <small>days left</small>
+              </strong>
+              <div className="emp-progress">
+                <span style={{ width: pct(annualLeft, policy.annual) }} />
+              </div>
+              <small>{policy.annual} days allowance</small>
+            </article>
+
+            <article className="emp-leave-balance sick">
+              <span>Sick leave</span>
+              <strong>
+                {sickLeft} <small>days left</small>
+              </strong>
+              <div className="emp-progress">
+                <span style={{ width: pct(sickLeft, policy.sick) }} />
+              </div>
+              <small>{policy.sick} days allowance</small>
+            </article>
+
+            <article className="emp-leave-balance personal">
+              <span>Personal leave</span>
+              <strong>
+                {personalLeft} <small>days left</small>
+              </strong>
+              <div className="emp-progress">
+                <span style={{ width: pct(personalLeft, policy.personal) }} />
+              </div>
+              <small>{policy.personal} days allowance</small>
+            </article>
           </div>
-          <small>3 days allowance · sample</small>
-        </article>
-      </div>
+        );
+      })()}
 
       {/* New leave request form */}
       {formOpen && (

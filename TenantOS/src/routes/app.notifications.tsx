@@ -1,163 +1,255 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { AlertTriangle, CalendarClock, Megaphone, Palmtree } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { OrganizationSection } from "@/pages/organization/OrganizationSection";
+import { Input } from "@/components/ui/input";
+import {
+  createNotification,
+  fetchEmployeeNameMap,
+  fetchLeaveRequests,
+  fetchNotifications,
+  fetchPayroll,
+  fetchProjects,
+} from "@/lib/org-api";
 import { supabase } from "@/lib/supabase";
-import { useTenant } from "@/lib/tenant-store";
+import { OrganizationSection } from "@/pages/organization/OrganizationSection";
 
 export const Route = createFileRoute("/app/notifications")({ component: Notifications });
 
-type LeaveNotification = {
+type AlertItem = {
   id: string;
-  leave_type: string;
-  start_date: string;
-  status: string;
-  created_at: string;
+  kind: "leave" | "payroll" | "project" | "announcement";
+  title: string;
+  message: string;
+  badge: string;
 };
 
-const demoNotifications: LeaveNotification[] = [
-  { id: "demo-notification-1", leave_type: "Annual leave", start_date: "2026-12-12", status: "Pending", created_at: "2026-12-08T08:30:00Z" },
-  { id: "demo-notification-2", leave_type: "Sick leave", start_date: "2026-12-05", status: "Approved", created_at: "2026-12-04T10:15:00Z" },
-  { id: "demo-notification-3", leave_type: "Casual leave", start_date: "2026-12-18", status: "Pending", created_at: "2026-12-03T13:45:00Z" },
-];
-
 function Notifications() {
-  const { activeOrganizationId } = useTenant();
-  const [items, setItems] = useState<LeaveNotification[]>([]);
-  const [emailLeaveRequests, setEmailLeaveRequests] = useState(true);
-  const [emailAttendanceAlerts, setEmailAttendanceAlerts] = useState(true);
-  const [emailPayrollUpdates, setEmailPayrollUpdates] = useState(true);
+  const [items, setItems] = useState<AlertItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [message, setMessage] = useState("");
+  const [audience, setAudience] = useState("All Employees");
   const [saving, setSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    async function loadNotifications() {
-      if (!activeOrganizationId) {
-        setItems([]);
-        setErrorMessage("No active organization is selected.");
-        setLoading(false);
-        return;
-      }
-
+  const loadAllNotifications = async () => {
+    try {
       setLoading(true);
-      setErrorMessage(null);
-      const [requestsResult, settingsResult] = await Promise.all([
-        supabase
-          .from("leave_requests")
-          .select("id, leave_type, start_date, status, created_at")
-          .eq("organization_id", activeOrganizationId)
-          .order("created_at", { ascending: false })
-          .limit(20),
-        supabase
-          .from("organization_notification_settings")
-          .select("email_leave_requests, email_attendance_alerts, email_payroll_updates")
-          .eq("organization_id", activeOrganizationId)
-          .maybeSingle(),
-      ]);
+      const [notifData, leaveData, projData, payData, empMap, empRes] =
+        await Promise.all([
+          fetchNotifications().catch(() => []),
+          fetchLeaveRequests().catch(() => []),
+          fetchProjects().catch(() => []),
+          fetchPayroll().catch(() => []),
+          fetchEmployeeNameMap().catch(() => new Map<string, string>()),
+          supabase.from("employees").select("id, first_name, last_name, email, department"),
+        ]);
 
-      if (!active) return;
-      if (requestsResult.error || settingsResult.error) {
-        setErrorMessage(requestsResult.error?.message ?? settingsResult.error?.message ?? "Could not load notifications.");
-      } else {
-        setItems(requestsResult.data ?? []);
-        if (settingsResult.data) {
-          setEmailLeaveRequests(settingsResult.data.email_leave_requests);
-          setEmailAttendanceAlerts(settingsResult.data.email_attendance_alerts);
-          setEmailPayrollUpdates(settingsResult.data.email_payroll_updates);
+      const alerts: AlertItem[] = [];
+
+      for (const r of leaveData) {
+        if (String(r.status || "Pending").toLowerCase() === "pending") {
+          const empKey = r.employee_id || r.user_id;
+          const empName =
+            (empKey && empMap.get(empKey)) || r.employee_name || empKey || "An employee";
+          alerts.push({
+            id: `leave-${r.id}`,
+            kind: "leave",
+            title: `Pending leave request — ${empName}`,
+            message: `${r.leave_type || r.type || "Leave"} requested${
+              r.start_date ? ` from ${new Date(r.start_date).toLocaleDateString()}` : ""
+            }.`,
+            badge: "Leave",
+          });
         }
       }
+
+      const payDay =
+        typeof window !== "undefined"
+          ? Number(window.localStorage.getItem("tenantos_pay_day") || 1)
+          : 1;
+      const today = new Date();
+      if (today.getDate() > payDay) {
+        const paidEmpIds = new Set(
+          payData
+            .filter((p) => String(p.status || "").toLowerCase() === "paid")
+            .map((p) => String(p.employee_id || p.user_id || ""))
+        );
+        for (const emp of empRes.data ?? []) {
+          if (!paidEmpIds.has(String(emp.id))) {
+            const name =
+              [emp.first_name, emp.last_name].filter(Boolean).join(" ").trim() ||
+              emp.email ||
+              "Employee";
+            alerts.push({
+              id: `pay-${emp.id}`,
+              kind: "payroll",
+              title: `Delayed payment — ${name}`,
+              message: `Monthly pay day (${payDay}) has passed and salary is still unpaid (${emp.department || "General"}).`,
+              badge: "Payroll",
+            });
+          }
+        }
+      }
+
+      const nowMs = today.getTime();
+      const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+      for (const p of projData) {
+        if (!p.due_date || String(p.status || "").toLowerCase() === "completed") continue;
+        const dueMs = new Date(p.due_date).getTime();
+        const diff = dueMs - nowMs;
+        if (diff <= sevenDaysMs) {
+          alerts.push({
+            id: `proj-${p.id}`,
+            kind: "project",
+            title:
+              diff < 0
+                ? `Project overdue — ${p.name}`
+                : `Project due soon — ${p.name}`,
+            message: `Due date: ${new Date(p.due_date).toLocaleDateString()}`,
+            badge: diff < 0 ? "Overdue" : "Due soon",
+          });
+        }
+      }
+
+      for (const n of notifData) {
+        alerts.push({
+          id: `notif-${n.id}`,
+          kind: "announcement",
+          title: n.title || "Announcement",
+          message: n.message || "",
+          badge: n.audience || "All",
+        });
+      }
+
+      setItems(alerts);
+    } catch (err) {
+      console.error("Failed to load notifications:", err);
+      toast.error(err instanceof Error ? err.message : "Failed to load notifications.");
+    } finally {
       setLoading(false);
     }
+  };
 
-    void loadNotifications();
-    return () => {
-      active = false;
-    };
-  }, [activeOrganizationId]);
+  useEffect(() => {
+    loadAllNotifications();
+  }, []);
 
-  const demoPreview = !loading && items.length === 0;
-  const displayedItems = demoPreview ? demoNotifications : items;
-
-  async function saveSettings(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!activeOrganizationId) {
-      toast.error("No active organization is selected.");
-      return;
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !message.trim()) return;
+    try {
+      setSaving(true);
+      await createNotification({
+        title: title.trim(),
+        message: message.trim(),
+        audience,
+      });
+      toast.success(`Announcement sent to ${audience}.`);
+      setTitle("");
+      setMessage("");
+      setAudience("All Employees");
+      setOpen(false);
+      await loadAllNotifications();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to send announcement.");
+    } finally {
+      setSaving(false);
     }
+  };
 
-    setSaving(true);
-    const { error } = await supabase
-      .from("organization_notification_settings")
-      .upsert(
-        {
-          organization_id: activeOrganizationId,
-          email_leave_requests: emailLeaveRequests,
-          email_attendance_alerts: emailAttendanceAlerts,
-          email_payroll_updates: emailPayrollUpdates,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "organization_id" },
-      );
-    setSaving(false);
-
-    if (error) {
-      toast.error(`Could not save notification settings: ${error.message}`);
-      return;
-    }
-    setSettingsOpen(false);
-    toast.success("Notification settings saved.");
-  }
+  const renderIcon = (kind: AlertItem["kind"]) => {
+    if (kind === "leave") return <Palmtree className="h-4 w-4 text-warning" />;
+    if (kind === "payroll") return <AlertTriangle className="h-4 w-4 text-destructive" />;
+    if (kind === "project") return <CalendarClock className="h-4 w-4 text-info" />;
+    return <Megaphone className="h-4 w-4 text-primary" />;
+  };
 
   return (
-    <>
-      <OrganizationSection
-        title="Notifications"
-        description="Review organization leave activity and manage notification preferences."
-        action="Notification settings"
-        onAction={() => setSettingsOpen(true)}
-      >
-        {errorMessage && <p role="alert" className="mb-4 text-sm text-destructive">{errorMessage}</p>}
-        <div className="overflow-hidden rounded-xl border bg-card">
-          {loading ? (
-            <p role="status" className="p-6 text-sm text-muted-foreground">Loading notifications…</p>
-          ) : displayedItems.map((item, index) => (
-            <div key={item.id} className={`flex gap-4 p-5 ${index ? "border-t" : ""}`}>
-              <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />
-              <div className="flex-1">
-                <p className="font-medium">Leave request {item.status.toLowerCase()}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{item.leave_type} · starts {item.start_date}</p>
+    <OrganizationSection
+      title="Notifications"
+      description="Live alerts for pending leaves, delayed payroll, upcoming project due dates, and announcements."
+      action="Send announcement"
+      onAction={() => setOpen(true)}
+    >
+      {loading ? (
+        <div className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">
+          Loading notifications...
+        </div>
+      ) : items.length === 0 ? (
+        <div className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">
+          All caught up! No pending leaves, delayed payments, or upcoming project deadlines.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {items.map((n) => (
+            <div key={n.id} className="rounded-xl border bg-card p-5 shadow-sm">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 rounded-lg bg-muted p-2">{renderIcon(n.kind)}</div>
+                  <div>
+                    <h2 className="font-semibold">{n.title}</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">{n.message}</p>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-medium">
+                  {n.badge}
+                </span>
               </div>
-              <span className="shrink-0 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</span>
             </div>
           ))}
         </div>
-      </OrganizationSection>
+      )}
 
-      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+      <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Notification settings</DialogTitle></DialogHeader>
-          <form onSubmit={saveSettings} className="space-y-4">
-            <label className="flex items-center justify-between gap-4 text-sm">
-              <span>Leave request email notifications</span>
-              <input type="checkbox" checked={emailLeaveRequests} onChange={(event) => setEmailLeaveRequests(event.target.checked)} />
-            </label>
-            <label className="flex items-center justify-between gap-4 text-sm">
-              <span>Attendance alert emails</span>
-              <input type="checkbox" checked={emailAttendanceAlerts} onChange={(event) => setEmailAttendanceAlerts(event.target.checked)} />
-            </label>
-            <label className="flex items-center justify-between gap-4 text-sm">
-              <span>Payroll update emails</span>
-              <input type="checkbox" checked={emailPayrollUpdates} onChange={(event) => setEmailPayrollUpdates(event.target.checked)} />
-            </label>
-            <Button type="submit" disabled={saving} className="w-full">{saving ? "Saving…" : "Save preferences"}</Button>
+          <DialogHeader>
+            <DialogTitle>Send announcement</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleCreate} className="space-y-4">
+            <div>
+              <label className="mb-1.5 block text-sm font-medium">Title</label>
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Office closed Friday"
+                required
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium">Message</label>
+              <Input
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Write your announcement..."
+                required
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium">Send to</label>
+              <select
+                value={audience}
+                onChange={(e) => setAudience(e.target.value)}
+                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+              >
+                <option value="All Employees">All Employees</option>
+                <option value="Organization Admins">Organization Admins</option>
+              </select>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? "Sending..." : "Send"}
+              </Button>
+            </div>
           </form>
         </DialogContent>
       </Dialog>
-    </>
+    </OrganizationSection>
   );
 }

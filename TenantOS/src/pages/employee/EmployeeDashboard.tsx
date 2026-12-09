@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   CalendarCheck2,
@@ -5,8 +6,9 @@ import {
   ListTodo,
   Palmtree,
 } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { supabase } from "@/lib/supabase";
 import type { Employee } from "@/lib/tenant-store";
-import { EmployeeDemoNotice } from "@/components/employee/EmployeeDemoNotice";
 import { EmployeeStatCard } from "@/components/employee/EmployeeStatCard";
 import type { EmployeePageKey } from "@/components/employee/EmployeeSidebar";
 
@@ -19,6 +21,53 @@ export function EmployeeDashboard({
   employee,
   onNavigate,
 }: EmployeeDashboardProps) {
+  const { user } = useAuth();
+  const [taskStats, setTaskStats] = useState({ done: 0, total: 0 });
+  const [priorityTasks, setPriorityTasks] = useState<
+    { id: string; title: string; priority: string; due_date?: string | null }[]
+  >([]);
+
+  useEffect(() => {
+    if (!user?.email) return;
+    const loadStats = async () => {
+      const { data: emp } = await supabase
+        .from("employees")
+        .select("id")
+        .eq("email", user.email)
+        .limit(1)
+        .maybeSingle();
+      if (!emp?.id) return;
+      const { data: tasks } = await supabase
+        .from("employee_tasks")
+        .select("id, title, priority, due_date, status")
+        .eq("employee_id", emp.id);
+      const total = (tasks ?? []).length;
+      const done = (tasks ?? []).filter((t) =>
+        ["done", "completed"].includes(String(t.status || "").toLowerCase())
+      ).length;
+      setTaskStats({ done, total });
+
+      const rank = (p: unknown) => {
+        const s = String(p || "Medium").toLowerCase();
+        if (s === "high") return 0;
+        if (s === "medium") return 1;
+        return 2;
+      };
+      const sorted = [...(tasks ?? [])]
+        .filter((t) => !["done", "completed"].includes(String(t.status || "").toLowerCase()))
+        .sort((a, b) => rank(a.priority) - rank(b.priority))
+        .slice(0, 5)
+        .map((t) => ({
+          id: String(t.id),
+          title: String(t.title || "Untitled task"),
+          priority: String(t.priority || "Medium"),
+          due_date: t.due_date ?? null,
+        }));
+      setPriorityTasks(sorted);
+    };
+    loadStats();
+  }, [user?.email]);
+
   const firstName = employee?.firstName || "there";
   const payDate = new Intl.DateTimeFormat("en", {
     month: "short",
@@ -35,19 +84,11 @@ export function EmployeeDashboard({
         <span>{employee?.department || "Your workspace"}</span>
       </section>
 
-      <EmployeeDemoNotice />
-
       <div className="emp-stats">
         <EmployeeStatCard
-          label="Attendance"
-          value="96%"
-          helper="On-time this month · sample"
-          icon={CalendarCheck2}
-        />
-        <EmployeeStatCard
           label="Tasks"
-          value="1 / 5"
-          helper="Tasks completed · sample"
+          value={`${taskStats.done} / ${taskStats.total}`}
+          helper="Tasks completed"
           icon={ListTodo}
         />
         <EmployeeStatCard
@@ -73,21 +114,41 @@ export function EmployeeDashboard({
             </div>
           </div>
           <div className="emp-priority-list">
-            <div className="emp-priority-item">
-              <span className="emp-priority-dot purple" />
-              <div><strong>Product sprint planning</strong><small>Team meeting · 10:00 AM</small></div>
-              <span className="emp-status info">Today</span>
-            </div>
-            <div className="emp-priority-item">
-              <span className="emp-priority-dot orange" />
-              <div><strong>Review onboarding flow</strong><small>Due today · High priority</small></div>
-              <span className="emp-status warning">Task</span>
-            </div>
-            <div className="emp-priority-item">
-              <span className="emp-priority-dot green" />
-              <div><strong>Submit weekly update</strong><small>Due tomorrow</small></div>
-              <span className="emp-status success">Task</span>
-            </div>
+            {priorityTasks.length === 0 ? (
+              <p className="py-4 text-sm text-muted-foreground">
+                No active tasks assigned yet.
+              </p>
+            ) : (
+              priorityTasks.map((t) => {
+                const pLower = t.priority.toLowerCase();
+                const dotClass =
+                  pLower === "high"
+                    ? "orange"
+                    : pLower === "medium"
+                      ? "purple"
+                      : "green";
+                const badgeClass =
+                  pLower === "high"
+                    ? "warning"
+                    : pLower === "medium"
+                      ? "info"
+                      : "success";
+                return (
+                  <div className="emp-priority-item" key={t.id}>
+                    <span className={`emp-priority-dot ${dotClass}`} />
+                    <div>
+                      <strong>{t.title}</strong>
+                      <small>
+                        {t.due_date
+                          ? `Due ${new Date(t.due_date).toLocaleDateString()}`
+                          : "No due date"}
+                      </small>
+                    </div>
+                    <span className={`emp-status ${badgeClass}`}>{t.priority}</span>
+                  </div>
+                );
+              })
+            )}
           </div>
           <button
             type="button"

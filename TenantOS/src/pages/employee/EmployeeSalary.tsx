@@ -1,8 +1,18 @@
 import { Download, FileText, Wallet } from "lucide-react";
 import { toast } from "sonner";
-import { EmployeeDemoNotice } from "@/components/employee/EmployeeDemoNotice";
+import { useAuth } from "@/lib/auth-context";
 
 export function EmployeeSalary() {
+  const { user } = useAuth();
+  const employeeName =
+    String(
+      user?.user_metadata?.full_name ||
+        [user?.user_metadata?.first_name, user?.user_metadata?.last_name]
+          .filter(Boolean)
+          .join(" ") ||
+        user?.email ||
+        "Employee"
+    );
   const today = new Date();
   const payDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
   const payDateLabel = new Intl.DateTimeFormat("en", {
@@ -31,24 +41,12 @@ export function EmployeeSalary() {
         <div><h1>Salary &amp; payroll</h1><p>Compensation overview and payslip history.</p></div>
         <span className="emp-status info"><Wallet size={14} /> Sample payroll</span>
       </div>
-      <EmployeeDemoNotice />
-
       <section className="emp-salary-box emp-payroll-hero">
         <div><span>Estimated monthly take-home</span><h1>$4,850.00</h1><p>Sample payroll data · USD</p></div>
         <div className="emp-pay-date"><span>Next pay date</span><strong>{payDateLabel}</strong><small>Monthly · Last business day</small></div>
       </section>
 
       <div className="emp-grid emp-salary-grid">
-        <section className="emp-card">
-          <div className="emp-section-heading"><div><h2>Monthly breakdown</h2><p>Illustrative figures · sample</p></div></div>
-          <div className="emp-salary-row"><span>Base salary</span><strong>$6,200.00</strong></div>
-          <div className="emp-salary-row"><span>Performance bonus</span><strong>$450.00</strong></div>
-          <div className="emp-salary-row"><span>Benefits allowance</span><strong>$250.00</strong></div>
-          <div className="emp-salary-row deduction"><span>Estimated deductions</span><strong>−$2,050.00</strong></div>
-          <div className="emp-salary-row total"><span>Estimated take-home</span><strong>$4,850.00</strong></div>
-          <p className="emp-payroll-disclaimer">These example amounts are not your actual compensation or tax calculation.</p>
-        </section>
-
         <section className="emp-card">
           <div className="emp-section-heading"><div><h2>Pay details</h2><p>Sample employee payroll profile</p></div></div>
           <dl className="emp-pay-details">
@@ -72,7 +70,59 @@ export function EmployeeSalary() {
                 ["$6,650.00", "$4,710.00"],
                 ["$6,800.00", "$4,790.00"],
               ][index] ?? ["$0.00", "$0.00"];
-              return <tr key={monthYear}><td><strong>{monthYear}</strong></td><td>{dateLabel}</td><td>{amounts[0]}</td><td>{amounts[1]}</td><td><span className="emp-status success">Paid</span></td><td><button className="emp-icon-btn" type="button" aria-label={`Download ${monthYear} payslip`} onClick={() => toast.info("Payslip downloads are not connected in this demo.")}><Download size={16} /></button></td></tr>;
+              return <tr key={monthYear}><td><strong>{monthYear}</strong></td><td>{dateLabel}</td><td>{amounts[0]}</td><td>{amounts[1]}</td><td><span className="emp-status success">Paid</span></td><td><button className="emp-icon-btn" type="button" aria-label={`Download ${monthYear} payslip`} onClick={() => {
+                const win = window.open("", "_blank", "width=760,height=680");
+                if (!win) {
+                  toast.error("Please allow pop-ups to download the PDF payslip.");
+                  return;
+                }
+                win.document.write(`<!doctype html>
+<html>
+<head>
+  <title>Payslip - ${monthYear}</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; color: #111827; padding: 40px; max-width: 700px; margin: auto; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #e5e7eb; padding-bottom: 20px; margin-bottom: 24px; }
+    .brand { font-size: 20px; font-weight: 700; color: #111827; }
+    .badge { background: #dcfce7; color: #166534; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 28px; font-size: 14px; }
+    .meta div { background: #f9fafb; padding: 12px; border-radius: 8px; }
+    .meta span { display: block; font-size: 12px; color: #6b7280; margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 14px; }
+    th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e5e7eb; }
+    th { color: #6b7280; font-size: 12px; text-transform: uppercase; }
+    .total { font-weight: 700; font-size: 16px; background: #f9fafb; }
+    .footer { font-size: 12px; color: #6b7280; border-top: 1px solid #e5e7eb; padding-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">TenantOS · Official Payslip</div>
+      <div style="color:#6b7280;font-size:13px;margin-top:4px;">Pay Period: ${monthYear}</div>
+    </div>
+    <span class="badge">PAID</span>
+  </div>
+  <div class="meta">
+    <div><span>Employee Name</span><strong>${employeeName}</strong></div>
+    <div><span>Pay Date</span><strong>${dateLabel}</strong></div>
+    <div><span>Payment Method</span><strong>Bank Transfer (USD)</strong></div>
+    <div><span>Pay Period</span><strong>${monthYear}</strong></div>
+  </div>
+  <table>
+    <thead><tr><th>Description</th><th style="text-align:right;">Amount</th></tr></thead>
+    <tbody>
+      <tr><td>Gross Pay</td><td style="text-align:right;">${amounts[0]}</td></tr>
+      <tr class="total"><td>Net Pay</td><td style="text-align:right;">${amounts[1]}</td></tr>
+    </tbody>
+  </table>
+  <div class="footer">Generated by TenantOS Payroll · Save as PDF from the print dialog.</div>
+</body>
+</html>`);
+                win.document.close();
+                win.focus();
+                win.print();
+              }}><Download size={16} /></button></td></tr>;
             })}</tbody>
           </table>
         </div>

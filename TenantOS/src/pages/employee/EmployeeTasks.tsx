@@ -1,24 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, CircleDashed, Clock3, ListTodo, Search } from "lucide-react";
-import { EmployeeDemoNotice } from "@/components/employee/EmployeeDemoNotice";
+import { useAuth } from "@/lib/auth-context";
+import { supabase } from "@/lib/supabase";
 
 type TaskStatus = "To do" | "In progress" | "Done";
 type Task = {
-  id: number;
+  id: string | number;
   title: string;
   project: string;
   dueIn: number;
   priority: "High" | "Medium" | "Low";
   status: TaskStatus;
 };
-
-const initialTasks: Task[] = [
-  { id: 1, title: "Review onboarding flow", project: "Employee experience", dueIn: 0, priority: "High", status: "In progress" },
-  { id: 2, title: "Prepare sprint planning notes", project: "Platform redesign", dueIn: 1, priority: "Medium", status: "To do" },
-  { id: 3, title: "Share weekly team update", project: "Team operations", dueIn: 1, priority: "Low", status: "To do" },
-  { id: 4, title: "Validate dashboard metrics", project: "Analytics", dueIn: 3, priority: "Medium", status: "In progress" },
-  { id: 5, title: "Update component documentation", project: "Design system", dueIn: -1, priority: "Low", status: "Done" },
-];
 
 function dueLabel(days: number) {
   if (days < 0) return "Completed";
@@ -28,9 +21,64 @@ function dueLabel(days: number) {
 }
 
 export function EmployeeTasks() {
-  const [tasks, setTasks] = useState(initialTasks);
+  const { user } = useAuth();
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [filter, setFilter] = useState<"All" | TaskStatus>("All");
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    if (!user?.email) return;
+    const loadMyTasks = async () => {
+      const { data: emp } = await supabase
+        .from("employees")
+        .select("id")
+        .eq("email", user.email)
+        .limit(1)
+        .maybeSingle();
+
+      if (!emp?.id) return;
+
+      const [{ data: taskData }, { data: projData }] = await Promise.all([
+        supabase
+          .from("employee_tasks")
+          .select("*")
+          .eq("employee_id", emp.id)
+          .order("created_at", { ascending: false }),
+        supabase.from("projects").select("id, name"),
+      ]);
+
+      const projMap = new Map<string, string>();
+      for (const p of projData ?? []) {
+        projMap.set(String(p.id), String(p.name || "Project"));
+      }
+
+      const mapStatus = (s: unknown): TaskStatus => {
+        const lower = String(s || "").toLowerCase();
+        if (lower === "done" || lower === "completed") return "Done";
+        if (lower === "in progress" || lower === "in_progress") return "In progress";
+        return "To do";
+      };
+
+      setTasks(
+        (taskData ?? []).map((t) => {
+          const dueMs = t.due_date ? new Date(t.due_date).getTime() : null;
+          const dueIn =
+            dueMs != null
+              ? Math.ceil((dueMs - Date.now()) / (1000 * 60 * 60 * 24))
+              : 7;
+          return {
+            id: String(t.id),
+            title: String(t.title || t.name || "Untitled task"),
+            project: (t.project_id && projMap.get(String(t.project_id))) || "General",
+            dueIn,
+            priority: (t.priority as Task["priority"]) || "Medium",
+            status: mapStatus(t.status),
+          };
+        })
+      );
+    };
+    loadMyTasks();
+  }, [user?.email]);
   const visibleTasks = useMemo(
     () =>
       tasks.filter((task) => {
@@ -49,14 +97,28 @@ export function EmployeeTasks() {
         <span className="emp-status info"><ListTodo size={14} /> {tasks.length - completed} active</span>
       </div>
 
-      <EmployeeDemoNotice />
-
       <div className="emp-task-summary">
-        <div><span>Assigned to you</span><strong>{tasks.length}</strong><small>Across 4 projects</small></div>
+        <div><span>Assigned to you</span><strong>{tasks.length}</strong><small>Across {new Set(tasks.map((t) => t.project)).size} projects</small></div>
         <div><span>In progress</span><strong>{tasks.filter((task) => task.status === "In progress").length}</strong><small>Keep the momentum</small></div>
         <div><span>Completed</span><strong>{completed}</strong><small>Nice work this week</small></div>
         <div><span>Due today</span><strong>{tasks.filter((task) => task.dueIn === 0 && task.status !== "Done").length}</strong><small>Prioritize these first</small></div>
       </div>
+
+      {tasks.length > 0 && (
+        <div className="mb-4 rounded-xl border bg-card p-4">
+          <h2 className="mb-2 text-sm font-semibold">My Assigned Projects</h2>
+          <div className="flex flex-wrap gap-2">
+            {Array.from(new Set(tasks.map((t) => t.project))).map((projName) => (
+              <span
+                key={projName}
+                className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
+              >
+                {projName} ({tasks.filter((t) => t.project === projName).length})
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       <section className="emp-card emp-table-card">
         <div className="emp-task-toolbar">

@@ -21,7 +21,10 @@ export function OrganizationSection({
     <div>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link to="/app" className="mb-2 flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-primary">
+          <Link
+            to="/app"
+            className="mb-2 flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-primary"
+          >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to dashboard
           </Link>
           <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
@@ -30,10 +33,12 @@ export function OrganizationSection({
         <button
           type="button"
           onClick={onAction}
-          disabled={!onAction}
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90"
         >
-          <Plus className="h-4 w-4" /> {action}
+          {!["refresh", "save changes"].includes(action.toLowerCase()) && (
+            <Plus className="h-4 w-4" />
+          )}{" "}
+          {action}
         </button>
       </header>
       {children}

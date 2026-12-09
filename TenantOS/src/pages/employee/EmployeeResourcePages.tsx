@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, Mail } from "lucide-react";
 import { EmployeeDemoNotice } from "@/components/employee/EmployeeDemoNotice";
+import { useAuth } from "@/lib/auth-context";
+import { supabase } from "@/lib/supabase";
 
 export type EmployeeResourcePageKey =
   | "projects"
@@ -96,10 +98,213 @@ export function EmployeeResourcePage({
 }: {
   page: EmployeeResourcePageKey;
 }) {
+  const { user } = useAuth();
+  const [liveItems, setLiveItems] = useState<ResourceItem[] | null>(null);
+
+  useEffect(() => {
+    if (
+      page !== "projects" &&
+      page !== "team" &&
+      page !== "announcements" &&
+      page !== "calendar"
+    ) {
+      setLiveItems(null);
+      return;
+    }
+
+    if (page === "announcements") {
+      const loadAnnouncements = async () => {
+        const [{ data: notifData }, empRes] = await Promise.all([
+          supabase
+            .from("notifications")
+            .select("*")
+            .order("created_at", { ascending: false }),
+          user?.email
+            ? supabase
+                .from("employees")
+                .select("id")
+                .eq("email", user.email)
+                .limit(1)
+                .maybeSingle()
+            : Promise.resolve({ data: null }),
+        ]);
+
+        const feed: ResourceItem[] = [];
+
+        if (empRes.data?.id) {
+          const { data: myTasks } = await supabase
+            .from("employee_tasks")
+            .select("id, title, project_id, priority, created_at")
+            .eq("employee_id", empRes.data.id)
+            .order("created_at", { ascending: false })
+            .limit(10);
+
+          const pIds = Array.from(
+            new Set((myTasks ?? []).map((t) => t.project_id).filter(Boolean))
+          );
+          if (pIds.length > 0) {
+            const { data: projData } = await supabase
+              .from("projects")
+              .select("id, name, status")
+              .in("id", pIds);
+            for (const p of projData ?? []) {
+              feed.push({
+                title: `Project assigned: ${p.name || "Untitled"}`,
+                detail: `Status: ${p.status || "Active"}`,
+                status: "Project",
+              });
+            }
+          }
+
+          for (const t of myTasks ?? []) {
+            feed.push({
+              title: `New task: ${t.title || "Untitled"}`,
+              detail: `Priority: ${t.priority || "Medium"}`,
+              status: "Task",
+            });
+          }
+        }
+
+        for (const n of notifData ?? []) {
+          feed.push({
+            title: String(n.title || "Announcement"),
+            detail: String(n.message || ""),
+            status: n.audience ? String(n.audience) : "All",
+          });
+        }
+
+        setLiveItems(feed);
+      };
+      loadAnnouncements();
+      return;
+    }
+
+    if (!user?.email) return;
+
+    const loadLive = async () => {
+      const { data: emp } = await supabase
+        .from("employees")
+        .select("id")
+        .eq("email", user.email)
+        .limit(1)
+        .maybeSingle();
+
+      if (!emp?.id) {
+        setLiveItems([]);
+        return;
+      }
+
+      const { data: myTasks } = await supabase
+        .from("employee_tasks")
+        .select("project_id")
+        .eq("employee_id", emp.id);
+
+      const projectIds = Array.from(
+        new Set((myTasks ?? []).map((t) => t.project_id).filter(Boolean))
+      );
+
+      if (projectIds.length === 0) {
+        setLiveItems([]);
+        return;
+      }
+
+      if (page === "calendar") {
+        const { data: myFullTasks } = await supabase
+          .from("employee_tasks")
+          .select("id, title, due_date, priority, status, project_id")
+          .eq("employee_id", emp.id);
+
+        const { data: projData } = projectIds.length
+          ? await supabase
+              .from("projects")
+              .select("id, name, due_date, status")
+              .in("id", projectIds)
+          : { data: [] };
+
+        const calItems: ResourceItem[] = [];
+        for (const p of projData ?? []) {
+          if (p.due_date) {
+            calItems.push({
+              title: `Project: ${p.name || "Untitled"}`,
+              detail: `Due ${new Date(p.due_date).toLocaleDateString()}`,
+              status: String(p.status || "Active"),
+            });
+          }
+        }
+        for (const t of myFullTasks ?? []) {
+          if (t.due_date) {
+            calItems.push({
+              title: `Task: ${t.title || "Untitled"}`,
+              detail: `Due ${new Date(t.due_date).toLocaleDateString()} · ${t.priority || "Medium"} priority`,
+              status: String(t.status || "Pending"),
+            });
+          }
+        }
+        setLiveItems(calItems);
+        return;
+      }
+
+      if (page === "projects") {
+        const { data: projData } = await supabase
+          .from("projects")
+          .select("id, name, status, due_date")
+          .in("id", projectIds);
+
+        setLiveItems(
+          (projData ?? []).map((p) => ({
+            title: String(p.name || "Untitled project"),
+            detail: p.due_date
+              ? `Due ${new Date(p.due_date).toLocaleDateString()}`
+              : "No due date",
+            status: String(p.status || "Active"),
+          }))
+        );
+        return;
+      }
+
+      // page === "team": find all employees assigned to the same projectIds
+      const { data: sharedTasks } = await supabase
+        .from("employee_tasks")
+        .select("employee_id, project_id")
+        .in("project_id", projectIds);
+
+      const teammateIds = Array.from(
+        new Set(
+          (sharedTasks ?? [])
+            .map((t) => t.employee_id)
+            .filter((id): id is string => Boolean(id) && id !== emp.id)
+        )
+      );
+
+      if (teammateIds.length === 0) {
+        setLiveItems([]);
+        return;
+      }
+
+      const { data: teammates } = await supabase
+        .from("employees")
+        .select("id, first_name, last_name, email, title, department")
+        .in("id", teammateIds);
+
+      setLiveItems(
+        (teammates ?? []).map((m) => ({
+          title:
+            [m.first_name, m.last_name].filter(Boolean).join(" ").trim() ||
+            m.email ||
+            "Teammate",
+          detail: `${m.title || "Employee"} · ${m.department || "General"}`,
+        }))
+      );
+    };
+
+    loadLive();
+  }, [page, user?.email]);
+
   if (page === "support") return <EmployeeSupportPage />;
   if (page === "settings") return <EmployeeSettingsPage />;
 
   const content = resourcePages[page];
+  const items = liveItems ?? content.items;
 
   return (
     <>
@@ -109,10 +314,24 @@ export function EmployeeResourcePage({
           <p>{content.description}</p>
         </div>
       </div>
-      <EmployeeDemoNotice />
+      {page !== "projects" &&
+        page !== "team" &&
+        page !== "announcements" &&
+        page !== "calendar" && <EmployeeDemoNotice />}
       <section className="emp-card emp-notifications-card">
         <div className="emp-notification-list">
-          {content.items.map((item) => (
+          {items.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              {page === "team"
+                ? "No teammates on your assigned projects yet."
+                : page === "announcements"
+                  ? "No announcements yet."
+                  : page === "calendar"
+                    ? "No upcoming project or task deadlines."
+                    : "No assigned projects yet."}
+            </p>
+          ) : (
+            items.map((item) => (
             <article className="emp-notification-row" key={item.title}>
               <div className="emp-notification-copy">
                 <strong>{item.title}</strong>
@@ -122,7 +341,7 @@ export function EmployeeResourcePage({
                 <span className="emp-status info">{item.status}</span>
               )}
             </article>
-          ))}
+          )))}
         </div>
       </section>
     </>

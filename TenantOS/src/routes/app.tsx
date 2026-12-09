@@ -1,4 +1,4 @@
-import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
   Bell,
@@ -25,6 +25,9 @@ import {
 
 import { Input } from "@/components/ui/input";
 import { TenantMark } from "@/components/tenant/TenantMark";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { supabase } from "@/lib/supabase";
 import { useTenant, type Role } from "@/lib/tenant-store";
 
 export const Route = createFileRoute("/app")({ component: AppLayout });
@@ -44,7 +47,6 @@ const navByRole: Record<Role, NavItem[]> = {
   "Organization Admin": [
     { to: "/app", label: "Overview", icon: LayoutGrid },
     { to: "/app/employees", label: "Employees", icon: Users },
-    { to: "/app/members", label: "Members & Invites", icon: UserPlus },
     { to: "/app/departments", label: "Departments", icon: Building2 },
     { to: "/app/attendance", label: "Attendance", icon: CalendarDays },
     { to: "/app/leaves", label: "Leave Management", icon: BriefcaseBusiness },
@@ -53,23 +55,57 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: "/app/recruitment", label: "Recruitment", icon: UserPlus },
     { to: "/app/performance", label: "Performance", icon: ChartNoAxesCombined },
     { to: "/app/reports", label: "Reports & Analytics", icon: ChartNoAxesCombined },
+    { to: "/app/documents", label: "Documents", icon: FileText },
     { to: "/app/notifications", label: "Notifications", icon: Megaphone },
     { to: "/app/settings", label: "Organization Settings", icon: Settings },
-    { to: "/app/roles", label: "Roles & Permissions", icon: ShieldCheck },
     { to: "/app/profile", label: "Profile & Settings", icon: UserCog },
   ],
   Employee: [
     { to: "/app", label: "My Workspace", icon: LayoutGrid },
     { to: "/app/employees", label: "Employees", icon: Users },
-    { to: "/app/roles", label: "Roles & Permissions", icon: ShieldCheck },
     { to: "/app/profile", label: "Profile & Settings", icon: UserCog },
   ],
 };
 
 
 function AppLayout() {
+  const navigate = useNavigate();
+  const { signOut } = useAuth();
   const { role } = useTenant();
+
+  const handleSignOut = async () => {
+    await signOut();
+    await navigate({ to: "/login" });
+  };
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const [hasNewNotif, setHasNewNotif] = useState(false);
+
+  useEffect(() => {
+    if (path === "/app/notifications") {
+      setHasNewNotif(false);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("tenantos_last_seen_notif_at", new Date().toISOString());
+      }
+      return;
+    }
+    const checkNew = async () => {
+      const { data } = await supabase
+        .from("notifications")
+        .select("created_at")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!data?.created_at) return;
+      const lastSeen =
+        typeof window !== "undefined"
+          ? window.localStorage.getItem("tenantos_last_seen_notif_at")
+          : null;
+      if (!lastSeen || new Date(data.created_at).getTime() > new Date(lastSeen).getTime()) {
+        setHasNewNotif(true);
+      }
+    };
+    checkNew();
+  }, [path]);
   if (role === "Employee" && (path === "/app" || path === "/app/")) {
     return <Outlet />;
   }
@@ -97,14 +133,26 @@ function AppLayout() {
                 : path === n.to || path.startsWith(`${n.to}/`);
             return (
               <Link key={n.to} to={n.to as never} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60"}`}>
-                <n.icon className="h-4 w-4" />{n.label}
+                <n.icon className="h-4 w-4" />
+                <span className="flex-1">{n.label}</span>
+                {n.to === "/app/notifications" && hasNewNotif && (
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: "#f59e0b" }}
+                  />
+                )}
               </Link>
             );
           })}
         </nav>
         <div className="space-y-1 border-t border-sidebar-border p-3 text-sm">
-          <span className="flex items-center gap-3 px-3 py-2 opacity-70"><Settings className="h-4 w-4" />Settings</span>
-          <Link to="/" className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-sidebar-accent/60"><LogOut className="h-4 w-4" />Sign out</Link>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-sidebar-accent/60"
+          >
+            <LogOut className="h-4 w-4" />Sign out
+          </button>
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -114,11 +162,38 @@ function AppLayout() {
             <Input placeholder="Search employees, organizations…" className="bg-card pl-9" />
           </div>
           <div className="ml-auto flex items-center gap-3">
-            <button aria-label="Notifications" className="relative rounded-lg p-2 hover:bg-muted"><Bell className="h-5 w-5" /><span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-warning" /></button>
+            <button
+              type="button"
+              aria-label="Notifications"
+              onClick={() => {
+                setHasNewNotif(false);
+                if (typeof window !== "undefined") {
+                  window.localStorage.setItem("tenantos_last_seen_notif_at", new Date().toISOString());
+                }
+                navigate({ to: "/app/notifications" });
+              }}
+              className="relative rounded-lg p-2 hover:bg-muted"
+            >
+              <Bell className="h-5 w-5" />
+              {hasNewNotif && (
+                <span
+                  className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: "#f59e0b" }}
+                />
+              )}
+            </button>
             <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-sm">
               <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{initials}</span>
               <span className="font-medium">{role}</span>
             </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 text-sm font-medium hover:bg-muted"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Sign out</span>
+            </button>
           </div>
         </header>
         <main className="flex-1 p-6 lg:p-8"><Outlet /></main>

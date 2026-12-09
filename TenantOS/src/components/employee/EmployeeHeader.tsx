@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Bell, ChevronLeft } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 import type { EmployeePageKey } from "./EmployeeSidebar";
 
 const pageTitles: Record<EmployeePageKey, string> = {
@@ -29,6 +31,35 @@ export function EmployeeHeader({
   name,
   onNavigate,
 }: EmployeeHeaderProps) {
+  const [hasNewNotif, setHasNewNotif] = useState(false);
+
+  useEffect(() => {
+    if (activePage === "notifications") {
+      setHasNewNotif(false);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("tenantos_emp_last_seen_notif_at", new Date().toISOString());
+      }
+      return;
+    }
+    const checkNew = async () => {
+      const { data } = await supabase
+        .from("notifications")
+        .select("created_at")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!data?.created_at) return;
+      const lastSeen =
+        typeof window !== "undefined"
+          ? window.localStorage.getItem("tenantos_emp_last_seen_notif_at")
+          : null;
+      if (!lastSeen || new Date(data.created_at).getTime() > new Date(lastSeen).getTime()) {
+        setHasNewNotif(true);
+      }
+    };
+    checkNew();
+  }, [activePage]);
+
   const date = new Intl.DateTimeFormat("en", {
     weekday: "long",
     month: "long",
@@ -52,11 +83,23 @@ export function EmployeeHeader({
       <div className="emp-header-right">
         <button
           type="button"
-          className="emp-notification"
+          className="emp-notification relative"
           aria-label="View notifications"
-          onClick={() => onNavigate("notifications")}
+          onClick={() => {
+            setHasNewNotif(false);
+            if (typeof window !== "undefined") {
+              window.localStorage.setItem("tenantos_emp_last_seen_notif_at", new Date().toISOString());
+            }
+            onNavigate("notifications");
+          }}
         >
           <Bell size={18} />
+          {hasNewNotif && (
+            <span
+              className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full"
+              style={{ backgroundColor: "#f59e0b" }}
+            />
+          )}
         </button>
         <div className="emp-header-user">
           <strong>{name}</strong>

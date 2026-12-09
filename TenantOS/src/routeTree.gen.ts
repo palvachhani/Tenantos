@@ -19,6 +19,7 @@ import { Route as AppAnalyticsRouteImport } from './routes/app.analytics'
 import { Route as AppAttendanceRouteImport } from './routes/app.attendance'
 import { Route as AppAuditLogsRouteImport } from './routes/app.audit-logs'
 import { Route as AppDepartmentsRouteImport } from './routes/app.departments'
+import { Route as AppDocumentsRouteImport } from './routes/app.documents'
 import { Route as AppEmployeesRouteImport } from './routes/app.employees'
 import { Route as AppLeavesRouteImport } from './routes/app.leaves'
 import { Route as AppMembersRouteImport } from './routes/app.members'
@@ -83,6 +84,11 @@ const AppAuditLogsRoute = AppAuditLogsRouteImport.update({
 const AppDepartmentsRoute = AppDepartmentsRouteImport.update({
   id: '/departments',
   path: '/departments',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDocumentsRoute = AppDocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
   getParentRoute: () => AppRoute,
 } as any)
 const AppEmployeesRoute = AppEmployeesRouteImport.update({
@@ -171,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/app/attendance': typeof AppAttendanceRoute
   '/app/audit-logs': typeof AppAuditLogsRoute
   '/app/departments': typeof AppDepartmentsRoute
+  '/app/documents': typeof AppDocumentsRoute
   '/app/employees': typeof AppEmployeesRoute
   '/app/leaves': typeof AppLeavesRoute
   '/app/members': typeof AppMembersRoute
@@ -197,6 +204,7 @@ export interface FileRoutesByTo {
   '/app/attendance': typeof AppAttendanceRoute
   '/app/audit-logs': typeof AppAuditLogsRoute
   '/app/departments': typeof AppDepartmentsRoute
+  '/app/documents': typeof AppDocumentsRoute
   '/app/employees': typeof AppEmployeesRoute
   '/app/leaves': typeof AppLeavesRoute
   '/app/members': typeof AppMembersRoute
@@ -225,6 +233,7 @@ export interface FileRoutesById {
   '/app/attendance': typeof AppAttendanceRoute
   '/app/audit-logs': typeof AppAuditLogsRoute
   '/app/departments': typeof AppDepartmentsRoute
+  '/app/documents': typeof AppDocumentsRoute
   '/app/employees': typeof AppEmployeesRoute
   '/app/leaves': typeof AppLeavesRoute
   '/app/members': typeof AppMembersRoute
@@ -254,6 +263,7 @@ export interface FileRouteTypes {
     | '/app/attendance'
     | '/app/audit-logs'
     | '/app/departments'
+    | '/app/documents'
     | '/app/employees'
     | '/app/leaves'
     | '/app/members'
@@ -280,6 +290,7 @@ export interface FileRouteTypes {
     | '/app/attendance'
     | '/app/audit-logs'
     | '/app/departments'
+    | '/app/documents'
     | '/app/employees'
     | '/app/leaves'
     | '/app/members'
@@ -307,6 +318,7 @@ export interface FileRouteTypes {
     | '/app/attendance'
     | '/app/audit-logs'
     | '/app/departments'
+    | '/app/documents'
     | '/app/employees'
     | '/app/leaves'
     | '/app/members'
@@ -403,6 +415,13 @@ declare module '@tanstack/react-router' {
       path: '/departments'
       fullPath: '/app/departments'
       preLoaderRoute: typeof AppDepartmentsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/documents': {
+      id: '/app/documents'
+      path: '/documents'
+      fullPath: '/app/documents'
+      preLoaderRoute: typeof AppDocumentsRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/employees': {
@@ -518,6 +537,7 @@ interface AppRouteChildren {
   AppAttendanceRoute: typeof AppAttendanceRoute
   AppAuditLogsRoute: typeof AppAuditLogsRoute
   AppDepartmentsRoute: typeof AppDepartmentsRoute
+  AppDocumentsRoute: typeof AppDocumentsRoute
   AppEmployeesRoute: typeof AppEmployeesRoute
   AppLeavesRoute: typeof AppLeavesRoute
   AppMembersRoute: typeof AppMembersRoute
@@ -541,6 +561,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAttendanceRoute: AppAttendanceRoute,
   AppAuditLogsRoute: AppAuditLogsRoute,
   AppDepartmentsRoute: AppDepartmentsRoute,
+  AppDocumentsRoute: AppDocumentsRoute,
   AppEmployeesRoute: AppEmployeesRoute,
   AppLeavesRoute: AppLeavesRoute,
   AppMembersRoute: AppMembersRoute,
