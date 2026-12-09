@@ -210,6 +210,7 @@ function Leaves() {
               rows.map((r) => {
                 const isPending = r.status.toLowerCase() === "pending";
                 const isApproved = r.status.toLowerCase() === "approved";
+                const isRejected = r.status.toLowerCase() === "rejected";
                 return (
                   <tr key={r.id} className="border-b last:border-0">
                     <td className="px-5 py-4 font-medium">{r.employee_name}</td>
@@ -225,7 +226,9 @@ function Leaves() {
                         className={`rounded-full px-2.5 py-1 text-xs ${
                           isApproved
                             ? "bg-success/10 text-success"
-                            : "bg-warning/10 text-warning"
+                            : isRejected
+                              ? "bg-destructive/10 text-destructive"
+                              : "bg-warning/10 text-warning"
                         }`}
                       >
                         {r.status}

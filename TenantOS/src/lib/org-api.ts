@@ -1,12 +1,54 @@
 import { supabase } from "@/lib/supabase";
 
 export async function fetchEmployeeNameMap(): Promise<Map<string, string>> {
-  const [{ data: empData }, { data: profileData }] = await Promise.all([
+  const [
+    { data: empData },
+    { data: profileData },
+    { data: authData },
+    { data: rpcNames },
+  ] = await Promise.all([
     supabase.from("employees").select("*"),
     supabase.from("profiles").select("*"),
+    supabase.auth.getUser(),
+    supabase.rpc("get_organization_user_names"),
   ]);
 
   const map = new Map<string, string>();
+
+  const rpcRows = Array.isArray(rpcNames)
+    ? (rpcNames as {
+        user_id?: string | null;
+        full_name?: string | null;
+        email?: string | null;
+      }[])
+    : [];
+
+  for (const row of rpcRows) {
+    const label = (row.full_name || row.email || "").trim();
+    if (row.user_id && label) {
+      map.set(String(row.user_id), label);
+    }
+  }
+
+  const currentUser = authData?.user;
+  if (currentUser) {
+    const meta = currentUser.user_metadata as Record<string, unknown> | undefined;
+    const metaFullName =
+      typeof meta?.["full_name"] === "string" ? meta["full_name"].trim() : "";
+    const metaFirst =
+      typeof meta?.["first_name"] === "string" ? meta["first_name"].trim() : "";
+    const metaLast =
+      typeof meta?.["last_name"] === "string" ? meta["last_name"].trim() : "";
+    const selfName =
+      metaFullName ||
+      [metaFirst, metaLast].filter(Boolean).join(" ").trim() ||
+      currentUser.email ||
+      "";
+    if (selfName) {
+      map.set(String(currentUser.id), selfName);
+    }
+  }
+
   for (const p of profileData ?? []) {
     const name =
       [p.first_name, p.last_name].filter(Boolean).join(" ").trim() ||
@@ -19,6 +61,7 @@ export async function fetchEmployeeNameMap(): Promise<Map<string, string>> {
       if (p.user_id) map.set(String(p.user_id), name);
     }
   }
+
   for (const emp of empData ?? []) {
     const name =
       [emp.first_name, emp.last_name].filter(Boolean).join(" ").trim() ||
@@ -29,8 +72,10 @@ export async function fetchEmployeeNameMap(): Promise<Map<string, string>> {
     if (name) {
       if (emp.id) map.set(String(emp.id), name);
       if (emp.user_id) map.set(String(emp.user_id), name);
+      if (emp.auth_user_id) map.set(String(emp.auth_user_id), name);
     }
   }
+
   return map;
 }
 
