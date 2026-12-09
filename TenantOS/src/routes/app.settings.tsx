@@ -8,6 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
 import { useTenant } from "@/lib/tenant-store";
+import {
+  ORGANIZATION_COUNTRIES,
+  ORGANIZATION_TEAM_SIZES,
+  ORGANIZATION_TIMEZONES,
+  saveExtendedOrganizationDetails,
+  slugifyOrganizationName,
+} from "@/lib/organization-details";
 
 export const Route = createFileRoute("/app/settings")({
   head: () => ({ meta: [{ title: "Settings — TenantOS" }] }),
@@ -22,16 +29,34 @@ function SettingsPage() {
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const [organizationName, setOrganizationName] = useState("");
+  const [slug, setSlug] = useState("");
   const [industry, setIndustry] = useState("");
+  const [ownerName, setOwnerName] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
+  const [orgPhone, setOrgPhone] = useState("");
+  const [teamSize, setTeamSize] = useState("");
+  const [country, setCountry] = useState("");
+  const [timezone, setTimezone] = useState("");
+  const [website, setWebsite] = useState("");
+  const [address, setAddress] = useState("");
+  const [taxId, setTaxId] = useState("");
   const [savingOrganization, setSavingOrganization] = useState(false);
 
   useEffect(() => {
     const organization = orgs.find((item) => item.id === activeOrganizationId);
     if (!organization) return;
     setOrganizationName(organization.name);
+    setSlug(organization.slug);
     setIndustry(organization.industry);
+    setOwnerName(organization.owner);
     setAdminEmail(organization.email);
+    setOrgPhone(organization.phone);
+    setTeamSize(organization.teamSize);
+    setCountry(organization.country);
+    setTimezone(organization.timezone);
+    setWebsite(organization.website);
+    setAddress(organization.address);
+    setTaxId(organization.taxId);
   }, [activeOrganizationId, orgs]);
 
   useEffect(() => {
@@ -82,18 +107,36 @@ function SettingsPage() {
       return;
     }
 
+    if (!organizationName.trim() || !adminEmail.trim()) {
+      toast.error("Organization name and admin email are required.");
+      return;
+    }
+
     try {
       setSavingOrganization(true);
       const { error } = await supabase
         .from("organizations")
         .update({
           name: organizationName.trim(),
+          slug: slugifyOrganizationName(slug || organizationName) || null,
           industry: industry.trim() || null,
+          owner: ownerName.trim() || null,
           email: adminEmail.trim(),
         })
         .eq("id", activeOrganizationId);
 
       if (error) throw error;
+
+      await saveExtendedOrganizationDetails(activeOrganizationId, {
+        teamSize,
+        phone: orgPhone,
+        website,
+        country,
+        timezone,
+        address,
+        taxId,
+      });
+
       await refresh();
       toast.success("Organization profile saved.");
     } catch (error) {
@@ -125,11 +168,30 @@ function SettingsPage() {
                 />
               </label>
               <label className="text-sm">
+                Workspace slug
+                <input
+                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                  value={slug}
+                  onChange={(event) =>
+                    setSlug(slugifyOrganizationName(event.target.value))
+                  }
+                  placeholder="company-slug"
+                />
+              </label>
+              <label className="text-sm">
                 Industry
                 <input
                   className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
                   value={industry}
                   onChange={(event) => setIndustry(event.target.value)}
+                />
+              </label>
+              <label className="text-sm">
+                Owner / Primary Admin
+                <input
+                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                  value={ownerName}
+                  onChange={(event) => setOwnerName(event.target.value)}
                 />
               </label>
               <label className="text-sm">
@@ -140,6 +202,88 @@ function SettingsPage() {
                   value={adminEmail}
                   onChange={(event) => setAdminEmail(event.target.value)}
                   required
+                />
+              </label>
+              <label className="text-sm">
+                Organization phone
+                <input
+                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                  type="tel"
+                  value={orgPhone}
+                  onChange={(event) => setOrgPhone(event.target.value)}
+                  placeholder="+91 98765 43210"
+                />
+              </label>
+              <label className="text-sm">
+                Team size
+                <select
+                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                  value={teamSize}
+                  onChange={(event) => setTeamSize(event.target.value)}
+                >
+                  <option value="">Select team size</option>
+                  {ORGANIZATION_TEAM_SIZES.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm">
+                Country / Region
+                <select
+                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                  value={country}
+                  onChange={(event) => setCountry(event.target.value)}
+                >
+                  <option value="">Select country</option>
+                  {ORGANIZATION_COUNTRIES.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm">
+                Timezone
+                <select
+                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                  value={timezone}
+                  onChange={(event) => setTimezone(event.target.value)}
+                >
+                  <option value="">Select timezone</option>
+                  {ORGANIZATION_TIMEZONES.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm">
+                Company website
+                <input
+                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                  type="url"
+                  value={website}
+                  onChange={(event) => setWebsite(event.target.value)}
+                  placeholder="https://company.com"
+                />
+              </label>
+              <label className="text-sm sm:col-span-2">
+                Business address
+                <input
+                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                  value={address}
+                  onChange={(event) => setAddress(event.target.value)}
+                  placeholder="123 Business Park, City, State"
+                />
+              </label>
+              <label className="text-sm">
+                GST / Tax Registration ID
+                <input
+                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                  value={taxId}
+                  onChange={(event) => setTaxId(event.target.value)}
                 />
               </label>
             </div>

@@ -28,7 +28,12 @@ import { TenantMark } from "@/components/tenant/TenantMark";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
-import { useTenant, type Role } from "@/lib/tenant-store";
+import {
+  rememberPreferredLoginRole,
+  rememberPreferredOrganizationId,
+  useTenant,
+  type Role,
+} from "@/lib/tenant-store";
 
 export const Route = createFileRoute("/app")({ component: AppLayout });
 
@@ -72,10 +77,21 @@ function AppLayout() {
   const navigate = useNavigate();
   const { signOut } = useAuth();
   const { role } = useTenant();
+  const [signingOut, setSigningOut] = useState(false);
 
   const handleSignOut = async () => {
-    await signOut();
-    await navigate({ to: "/login" });
+    if (signingOut) return;
+    try {
+      setSigningOut(true);
+      rememberPreferredOrganizationId(null);
+      rememberPreferredLoginRole(null);
+      await signOut();
+    } catch (err) {
+      console.error("Sign out error:", err);
+    } finally {
+      setSigningOut(false);
+      await navigate({ to: "/login" });
+    }
   };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [hasNewNotif, setHasNewNotif] = useState(false);
@@ -145,15 +161,6 @@ function AppLayout() {
             );
           })}
         </nav>
-        <div className="space-y-1 border-t border-sidebar-border p-3 text-sm">
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-sidebar-accent/60"
-          >
-            <LogOut className="h-4 w-4" />Sign out
-          </button>
-        </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex items-center gap-4 border-b bg-background/90 px-6 py-3 backdrop-blur">
@@ -161,7 +168,7 @@ function AppLayout() {
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Search employees, organizations…" className="bg-card pl-9" />
           </div>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-3">
             <button
               type="button"
               aria-label="Notifications"
@@ -172,7 +179,7 @@ function AppLayout() {
                 }
                 navigate({ to: "/app/notifications" });
               }}
-              className="relative rounded-lg p-2 hover:bg-muted"
+              className="relative shrink-0 rounded-lg p-2 hover:bg-muted"
             >
               <Bell className="h-5 w-5" />
               {hasNewNotif && (
@@ -182,17 +189,18 @@ function AppLayout() {
                 />
               )}
             </button>
-            <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-sm">
+            <div className="hidden items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-sm sm:flex">
               <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{initials}</span>
-              <span className="font-medium">{role}</span>
+              <span className="whitespace-nowrap font-medium">{role}</span>
             </div>
             <button
               type="button"
               onClick={handleSignOut}
-              className="flex items-center gap-1.5 rounded-lg border bg-card px-3 py-1.5 text-sm font-medium hover:bg-muted"
+              disabled={signingOut}
+              className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border bg-card px-3 py-1.5 text-sm font-medium transition hover:bg-muted disabled:opacity-60"
             >
               <LogOut className="h-4 w-4" />
-              <span>Sign out</span>
+              <span>{signingOut ? "Signing out..." : "Sign out"}</span>
             </button>
           </div>
         </header>

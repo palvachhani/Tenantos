@@ -48,6 +48,7 @@ export type Employee = {
 export type Org = {
   id: string;
   name: string;
+  slug: string;
   industry: string;
   owner: string;
   email: string;
@@ -55,6 +56,13 @@ export type Org = {
   status: "Active" | "Trial" | "Past Due" | "Suspended";
   members: number;
   mrr: number;
+  teamSize: string;
+  phone: string;
+  website: string;
+  country: string;
+  timezone: string;
+  address: string;
+  taxId: string;
 };
 
 type Ctx = {
@@ -115,11 +123,25 @@ function mapEmployee(
 
 function mapOrganization(
   row: any,
-  memberCount: number
+  memberCount: number,
+  metadataFallback?: Record<string, unknown> | null
 ): Org {
+  const fallback =
+    metadataFallback &&
+    metadataFallback["organization_id"] === row.id
+      ? metadataFallback
+      : null;
+
+  const pick = (rowVal: unknown, fallbackKey: string): string => {
+    if (typeof rowVal === "string" && rowVal.trim()) return rowVal;
+    const fb = fallback?.[fallbackKey];
+    return typeof fb === "string" ? fb : "";
+  };
+
   return {
     id: row.id,
     name: row.name,
+    slug: row.slug || "",
     industry: row.industry || "",
     owner: row.owner || "",
     email: row.email,
@@ -127,6 +149,13 @@ function mapOrganization(
     status: row.status,
     members: memberCount,
     mrr: Number(row.mrr || 0),
+    teamSize: pick(row.team_size, "team_size"),
+    phone: pick(row.phone, "phone"),
+    website: pick(row.website, "website"),
+    country: pick(row.country, "country"),
+    timezone: pick(row.timezone, "timezone"),
+    address: pick(row.address, "address"),
+    taxId: pick(row.tax_id, "tax_id"),
   };
 }
 
@@ -280,11 +309,20 @@ export function TenantProvider({
         );
       });
 
+      const rawMetaOrgDetails = user.user_metadata?.["organization_details"];
+      const metaOrgDetails =
+        rawMetaOrgDetails &&
+        typeof rawMetaOrgDetails === "object" &&
+        !Array.isArray(rawMetaOrgDetails)
+          ? (rawMetaOrgDetails as Record<string, unknown>)
+          : null;
+
       setOrgs(
         organizations.map((organization) =>
           mapOrganization(
             organization,
-            counts.get(organization.id) || 0
+            counts.get(organization.id) || 0,
+            metaOrgDetails
           )
         )
       );

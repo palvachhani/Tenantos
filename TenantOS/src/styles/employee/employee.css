@@ -179,6 +179,31 @@
   cursor: pointer;
 }
 
+.emp-signout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #e1e6f0;
+  background: #ffffff;
+  color: #202b43;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.emp-signout:hover {
+  background: #f3f5fa;
+}
+
+.emp-signout:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .emp-main {
   margin-left: 255px;
   min-width: 0;
@@ -1554,7 +1579,7 @@
     overflow-x: auto;
   }
 
-  .emp-header-right > div:last-child {
+  .emp-header-user {
     display: none;
   }
 }

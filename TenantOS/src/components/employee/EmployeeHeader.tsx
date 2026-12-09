@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
-import { Bell, ChevronLeft } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { Bell, ChevronLeft, LogOut } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
+import {
+  rememberPreferredLoginRole,
+  rememberPreferredOrganizationId,
+} from "@/lib/tenant-store";
 import type { EmployeePageKey } from "./EmployeeSidebar";
 
 const pageTitles: Record<EmployeePageKey, string> = {
@@ -31,7 +37,25 @@ export function EmployeeHeader({
   name,
   onNavigate,
 }: EmployeeHeaderProps) {
+  const navigate = useNavigate();
+  const { signOut } = useAuth();
   const [hasNewNotif, setHasNewNotif] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    try {
+      setSigningOut(true);
+      rememberPreferredOrganizationId(null);
+      rememberPreferredLoginRole(null);
+      await signOut();
+    } catch (err) {
+      console.error("Sign out error:", err);
+    } finally {
+      setSigningOut(false);
+      await navigate({ to: "/login" });
+    }
+  };
 
   useEffect(() => {
     if (activePage === "notifications") {
@@ -105,6 +129,15 @@ export function EmployeeHeader({
           <strong>{name}</strong>
           <small>Employee</small>
         </div>
+        <button
+          type="button"
+          className="emp-signout"
+          onClick={handleSignOut}
+          disabled={signingOut}
+        >
+          <LogOut size={16} aria-hidden="true" />
+          <span>{signingOut ? "Signing out..." : "Sign out"}</span>
+        </button>
       </div>
     </header>
   );

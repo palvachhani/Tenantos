@@ -9,6 +9,7 @@ import {
 
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { clearSignupStep1Draft } from "@/lib/organization-details";
 
 type AuthContextType = {
   user: User | null;
@@ -19,7 +20,8 @@ type AuthContextType = {
     email: string,
     password: string,
     firstName: string,
-    lastName: string
+    lastName: string,
+    phone?: string
   ) => Promise<void>;
 
   signIn: (email: string, password: string) => Promise<void>;
@@ -77,7 +79,8 @@ export function AuthProvider({
     session,
     loading,
 
-    signUp: async (email, password, firstName, lastName) => {
+    signUp: async (email, password, firstName, lastName, phone) => {
+      const cleanPhone = phone?.trim() || "";
       const { error } = await supabase.auth.signUp({
         email,
         password,
@@ -86,6 +89,7 @@ export function AuthProvider({
             first_name: firstName,
             last_name: lastName,
             full_name: `${firstName} ${lastName}`,
+            ...(cleanPhone ? { phone: cleanPhone } : {}),
           },
           emailRedirectTo: `${window.location.origin}/login`,
         },
@@ -105,6 +109,7 @@ export function AuthProvider({
     },
 
     signOut: async () => {
+      clearSignupStep1Draft();
       const { error } = await supabase.auth.signOut();
 
       if (error) throw error;

@@ -1,10 +1,17 @@
 
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Eye, EyeOff, LogIn } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, KeyRound, LogIn } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthLogo } from "@/components/tenant/AuthLogo";
@@ -31,7 +38,7 @@ export const Route = createFileRoute("/login")({
 
 function Login() {
   const navigate = useNavigate();
-  const { signIn } = useAuth();
+  const { signIn, resetPassword } = useAuth();
   const { setRole } = useTenant();
 
   const [email, setEmail] = useState("");
@@ -41,6 +48,43 @@ function Login() {
   );
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetSending, setResetSending] = useState(false);
+  const [resetSentTo, setResetSentTo] = useState<string | null>(null);
+
+  const openForgotPassword = () => {
+    setResetEmail(email.trim());
+    setResetSentTo(null);
+    setForgotOpen(true);
+  };
+
+  const handleForgotSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const cleanResetEmail = resetEmail.trim().toLowerCase();
+
+    if (!cleanResetEmail) {
+      toast.error("Please enter your email address.");
+      return;
+    }
+
+    try {
+      setResetSending(true);
+      await resetPassword(cleanResetEmail);
+      setResetSentTo(cleanResetEmail);
+      toast.success("Password reset link sent! Check your email.");
+    } catch (error) {
+      console.error("Password reset request error:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Unable to send password reset email."
+      );
+    } finally {
+      setResetSending(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -248,9 +292,96 @@ function Login() {
           <Link to="/" className="font-medium text-primary">
             Create account
           </Link>
+        </p>
 
+        <p className="mt-2 text-center text-sm text-muted-foreground">
+          <button
+            type="button"
+            onClick={openForgotPassword}
+            className="font-medium text-primary hover:underline"
+          >
+            Forgot password?
+          </button>
         </p>
       </div>
+
+      <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+        <DialogContent className="sm:max-w-md rounded-2xl">
+          <DialogHeader>
+            <div className="mb-2 grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
+              {resetSentTo ? (
+                <CheckCircle2 className="h-5 w-5" />
+              ) : (
+                <KeyRound className="h-5 w-5" />
+              )}
+            </div>
+            <DialogTitle>
+              {resetSentTo ? "Check your email" : "Forgot your password?"}
+            </DialogTitle>
+            <DialogDescription>
+              {resetSentTo
+                ? `We sent a password reset link to ${resetSentTo}. Open the link in your email to create a new password.`
+                : "Enter your account email and we'll send you a link to set a new password."}
+            </DialogDescription>
+          </DialogHeader>
+
+          {resetSentTo ? (
+            <div className="mt-2 space-y-3">
+              <Button
+                type="button"
+                className="h-10 w-full rounded-xl"
+                onClick={() => setForgotOpen(false)}
+              >
+                Back to Sign In
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 w-full rounded-xl"
+                disabled={resetSending}
+                onClick={() => setResetSentTo(null)}
+              >
+                Use a different email
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={handleForgotSubmit} className="mt-2 space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="forgot-email">Email Address</Label>
+                <Input
+                  id="forgot-email"
+                  type="email"
+                  required
+                  autoFocus
+                  placeholder="you@company.com"
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                  className="h-11 rounded-xl"
+                />
+              </div>
+
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-10 flex-1 rounded-xl"
+                  onClick={() => setForgotOpen(false)}
+                  disabled={resetSending}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  className="h-10 flex-1 rounded-xl"
+                  disabled={resetSending}
+                >
+                  {resetSending ? "Sending..." : "Send reset link"}
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
