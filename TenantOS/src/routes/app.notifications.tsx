@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertTriangle, CalendarClock, Megaphone, Palmtree } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useTenant } from "@/lib/tenant-store";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   createNotification,
-  fetchEmployeeNamesById,
+  fetchEmployeeNameMap,
   fetchLeaveRequests,
   fetchNotifications,
   fetchPayroll,
@@ -27,24 +28,32 @@ type AlertItem = {
 };
 
 function Notifications() {
+  const { role, loading: tenantLoading } = useTenant();
   const [items, setItems] = useState<AlertItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
-  const [audience, setAudience] = useState("All Employees");
+  const [audience, setAudience] = useState(
+    role === "Super Admin" ? "Organizations" : "All Employees"
+  );
   const [saving, setSaving] = useState(false);
 
   const loadAllNotifications = async () => {
     try {
       setLoading(true);
+      if (role === "Super Admin") {
+        setItems([]);
+        return;
+      }
+
       const [notifData, leaveData, projData, payData, empMap, empRes] =
         await Promise.all([
           fetchNotifications().catch(() => []),
-          fetchLeaveRequests(),
+          fetchLeaveRequests().catch(() => []),
           fetchProjects().catch(() => []),
           fetchPayroll().catch(() => []),
-          fetchEmployeeNamesById().catch(() => new Map<string, string>()),
+          fetchEmployeeNameMap().catch(() => new Map<string, string>()),
           supabase.from("employees").select("id, first_name, last_name, email, department"),
         ]);
 
@@ -52,13 +61,9 @@ function Notifications() {
 
       for (const r of leaveData) {
         if (String(r.status || "Pending").toLowerCase() === "pending") {
-          const employeeRecordId = r.employee_record_id;
+          const empKey = r.employee_id || r.user_id;
           const empName =
-            (employeeRecordId && empMap.get(employeeRecordId)) ||
-            r.employee_name ||
-            r.employee_id ||
-            r.user_id ||
-            "An employee";
+            (empKey && empMap.get(empKey)) || r.employee_name || empKey || "An employee";
           alerts.push({
             id: `leave-${r.id}`,
             kind: "leave",
@@ -139,14 +144,9 @@ function Notifications() {
   };
 
   useEffect(() => {
-    const refreshOnFocus = () => {
-      void loadAllNotifications();
-    };
-
-    refreshOnFocus();
-    window.addEventListener("focus", refreshOnFocus);
-    return () => window.removeEventListener("focus", refreshOnFocus);
-  }, []);
+    if (tenantLoading) return;
+    loadAllNotifications();
+  }, [role, tenantLoading]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();

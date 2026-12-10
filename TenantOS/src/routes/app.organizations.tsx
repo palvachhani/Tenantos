@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { Fragment, useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Search, Shield, UserCheck, UserX } from "lucide-react";
 import { toast } from "sonner";
@@ -59,7 +59,18 @@ function Orgs() {
   const [members, setMembers] = useState<OrgMemberRow[]>([]);
   const [expandedOrgId, setExpandedOrgId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(() =>
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("q") || ""
+      : ""
+  );
+  const urlQuery = useRouterState({
+    select: (s) => (s.location.search as Record<string, unknown>)?.["q"],
+  });
+
+  useEffect(() => {
+    setQ(typeof urlQuery === "string" ? urlQuery : "");
+  }, [urlQuery]);
   const [status, setStatus] = useState("all");
 
   useEffect(() => {

@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Building2, Users, UserCheck, ShieldCheck } from "lucide-react";
+import { Building2, Megaphone, Users, UserCheck, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Area,
   AreaChart,
@@ -54,6 +58,9 @@ function Overview() {
   const { role, employees, orgs } = useTenant();
   const [liveOrgs, setLiveOrgs] = useState<OrgSummary[]>([]);
   const [liveMembers, setLiveMembers] = useState<MemberSummary[]>([]);
+  const [announcementTitle, setAnnouncementTitle] = useState("");
+  const [announcementMessage, setAnnouncementMessage] = useState("");
+  const [sendingAnnouncement, setSendingAnnouncement] = useState(false);
 
   useEffect(() => {
     if (role !== "Super Admin") return;
@@ -118,6 +125,33 @@ function Overview() {
     d: o.name,
     v: liveMembers.filter((m) => m.organization_id === o.id).length,
   }));
+
+  const handleSendAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!announcementTitle.trim() || !announcementMessage.trim()) {
+      toast.error("Please enter both a title and message.");
+      return;
+    }
+
+    try {
+      setSendingAnnouncement(true);
+      const { error } = await supabase.from("notifications").insert({
+        title: announcementTitle.trim(),
+        message: announcementMessage.trim(),
+        audience: "Organizations",
+      });
+      if (error) throw error;
+      toast.success("Announcement sent to organizations.");
+      setAnnouncementTitle("");
+      setAnnouncementMessage("");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to send announcement."
+      );
+    } finally {
+      setSendingAnnouncement(false);
+    }
+  };
 
   return (
     <div>
@@ -213,6 +247,41 @@ function Overview() {
           )}
         </div>
       </div>
+      {role === "Super Admin" && (
+        <div className="mt-6 rounded-xl border bg-card p-6 shadow-sm">
+          <div className="flex items-center gap-2">
+            <Megaphone className="h-5 w-5 text-primary" />
+            <h2 className="text-lg font-medium">Send Announcement to Organizations</h2>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Only Super Admin can send announcements to organizations.
+          </p>
+          <form onSubmit={handleSendAnnouncement} className="mt-4 space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="ann-title">Title</Label>
+              <Input
+                id="ann-title"
+                value={announcementTitle}
+                onChange={(e) => setAnnouncementTitle(e.target.value)}
+                placeholder="Announcement title"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ann-msg">Message</Label>
+              <Input
+                id="ann-msg"
+                value={announcementMessage}
+                onChange={(e) => setAnnouncementMessage(e.target.value)}
+                placeholder="Write your announcement for organizations…"
+              />
+            </div>
+            <Button type="submit" disabled={sendingAnnouncement}>
+              <Megaphone className="mr-2 h-4 w-4" />
+              {sendingAnnouncement ? "Sending…" : "Send Announcement"}
+            </Button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
