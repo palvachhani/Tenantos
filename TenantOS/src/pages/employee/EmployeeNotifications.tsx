@@ -65,7 +65,7 @@ export function EmployeeNotifications() {
               supabase
                 .from("leave_requests")
                 .select("id, leave_type, status, start_date, end_date")
-                .eq("employee_id", emp.id),
+                .eq("employee_id", user.id),
               supabase
                 .from("employee_payroll")
                 .select("id, status")
@@ -115,7 +115,7 @@ export function EmployeeNotifications() {
               }`,
               time: "Leave",
               category: "Leave",
-              unread: status.toLowerCase() !== "pending",
+              unread: true,
               icon: CalendarDays,
             });
           }
@@ -162,7 +162,13 @@ export function EmployeeNotifications() {
       );
     };
 
-    loadNotifications();
+    const refreshOnFocus = () => {
+      void loadNotifications();
+    };
+
+    refreshOnFocus();
+    window.addEventListener("focus", refreshOnFocus);
+    return () => window.removeEventListener("focus", refreshOnFocus);
   }, [user?.email]);
 
   const unreadCount = notifications.filter((notification) => notification.unread).length;

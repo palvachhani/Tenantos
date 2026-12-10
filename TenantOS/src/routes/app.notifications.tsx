@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import {
   createNotification,
-  fetchEmployeeNameMap,
+  fetchEmployeeNamesById,
   fetchLeaveRequests,
   fetchNotifications,
   fetchPayroll,
@@ -41,10 +41,10 @@ function Notifications() {
       const [notifData, leaveData, projData, payData, empMap, empRes] =
         await Promise.all([
           fetchNotifications().catch(() => []),
-          fetchLeaveRequests().catch(() => []),
+          fetchLeaveRequests(),
           fetchProjects().catch(() => []),
           fetchPayroll().catch(() => []),
-          fetchEmployeeNameMap().catch(() => new Map<string, string>()),
+          fetchEmployeeNamesById().catch(() => new Map<string, string>()),
           supabase.from("employees").select("id, first_name, last_name, email, department"),
         ]);
 
@@ -52,9 +52,13 @@ function Notifications() {
 
       for (const r of leaveData) {
         if (String(r.status || "Pending").toLowerCase() === "pending") {
-          const empKey = r.employee_id || r.user_id;
+          const employeeRecordId = r.employee_record_id;
           const empName =
-            (empKey && empMap.get(empKey)) || r.employee_name || empKey || "An employee";
+            (employeeRecordId && empMap.get(employeeRecordId)) ||
+            r.employee_name ||
+            r.employee_id ||
+            r.user_id ||
+            "An employee";
           alerts.push({
             id: `leave-${r.id}`,
             kind: "leave",
@@ -135,7 +139,13 @@ function Notifications() {
   };
 
   useEffect(() => {
-    loadAllNotifications();
+    const refreshOnFocus = () => {
+      void loadAllNotifications();
+    };
+
+    refreshOnFocus();
+    window.addEventListener("focus", refreshOnFocus);
+    return () => window.removeEventListener("focus", refreshOnFocus);
   }, []);
 
   const handleCreate = async (e: React.FormEvent) => {

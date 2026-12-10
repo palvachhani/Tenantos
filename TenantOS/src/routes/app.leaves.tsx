@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  fetchEmployeeNameMap,
+  fetchEmployeeNamesById,
   fetchLeaveRequests,
   updateLeaveRequestStatus,
 } from "@/lib/org-api";
@@ -50,18 +50,22 @@ function Leaves() {
   const loadLeaves = async () => {
     try {
       setLoading(true);
-      const [leaveData, empMap] = await Promise.all([
+      const [leaveData, employeeNames] = await Promise.all([
         fetchLeaveRequests(),
-        fetchEmployeeNameMap(),
+        fetchEmployeeNamesById(),
       ]);
 
       setRows(
         leaveData.map((r) => {
-          const empKey = r.employee_id || r.user_id;
+          const employeeRecordId = r.employee_record_id;
           return {
             id: String(r.id),
             employee_name:
-              (empKey && empMap.get(empKey)) || r.employee_name || empKey || "Unknown",
+              (employeeRecordId && employeeNames.get(employeeRecordId)) ||
+              r.employee_name ||
+              r.employee_id ||
+              r.user_id ||
+              "Unknown",
             leave_type: r.leave_type || r.type || "Leave",
             start_date: r.start_date ? new Date(r.start_date).toLocaleDateString() : "—",
             end_date: r.end_date ? new Date(r.end_date).toLocaleDateString() : "—",
@@ -138,10 +142,15 @@ function Leaves() {
         className="mb-6 flex flex-wrap items-end gap-4 rounded-xl border bg-card p-5"
       >
         <div>
-          <label className="mb-1 block text-xs font-medium text-muted-foreground">
+          <label
+            htmlFor="leave-policy-annual"
+            className="mb-1 block text-xs font-medium text-muted-foreground"
+          >
             Annual Days
           </label>
           <Input
+            id="leave-policy-annual"
+            name="annual"
             type="number"
             min={0}
             value={policy.annual}
@@ -152,10 +161,15 @@ function Leaves() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-muted-foreground">
+          <label
+            htmlFor="leave-policy-sick"
+            className="mb-1 block text-xs font-medium text-muted-foreground"
+          >
             Sick Days
           </label>
           <Input
+            id="leave-policy-sick"
+            name="sick"
             type="number"
             min={0}
             value={policy.sick}
@@ -166,10 +180,15 @@ function Leaves() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-muted-foreground">
+          <label
+            htmlFor="leave-policy-personal"
+            className="mb-1 block text-xs font-medium text-muted-foreground"
+          >
             Personal Days
           </label>
           <Input
+            id="leave-policy-personal"
+            name="personal"
             type="number"
             min={0}
             value={policy.personal}

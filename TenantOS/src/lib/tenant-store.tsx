@@ -32,6 +32,7 @@ export type Status = "Active" | "Invited" | "Suspended";
 
 export type Employee = {
   id: string;
+  authUserId?: string | null;
   organizationId?: string;
   firstName: string;
   lastName: string;
@@ -107,6 +108,7 @@ function mapEmployee(
 ): Employee {
   return {
     id: row.id,
+    authUserId: row.auth_user_id || row.user_id || null,
     organizationId: row.organization_id,
     firstName: row.first_name,
     lastName: row.last_name,

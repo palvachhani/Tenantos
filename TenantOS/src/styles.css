@@ -167,3 +167,12 @@
 @utility bg-sky {
   background-image: var(--gradient-sky);
 }
+
+.admin-sidebar-nav {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.admin-sidebar-nav::-webkit-scrollbar {
+  display: none;
+}

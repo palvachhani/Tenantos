@@ -38,7 +38,8 @@ export function EmployeeHeader({
   onNavigate,
 }: EmployeeHeaderProps) {
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
+  const userId = user?.id;
   const [hasNewNotif, setHasNewNotif] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -66,23 +67,38 @@ export function EmployeeHeader({
       return;
     }
     const checkNew = async () => {
-      const { data } = await supabase
-        .from("notifications")
-        .select("created_at")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (!data?.created_at) return;
+      const [notificationResult, leaveResult] = await Promise.all([
+        supabase
+          .from("notifications")
+          .select("created_at")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        userId
+          ? supabase
+              .from("leave_requests")
+              .select("created_at")
+              .eq("employee_id", userId)
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+      ]);
       const lastSeen =
         typeof window !== "undefined"
           ? window.localStorage.getItem("tenantos_emp_last_seen_notif_at")
           : null;
-      if (!lastSeen || new Date(data.created_at).getTime() > new Date(lastSeen).getTime()) {
-        setHasNewNotif(true);
-      }
+      const lastSeenMs = lastSeen ? new Date(lastSeen).getTime() : 0;
+      const newAnnouncement =
+        notificationResult.data?.created_at &&
+        new Date(notificationResult.data.created_at).getTime() > lastSeenMs;
+      const newLeaveRequest =
+        leaveResult.data?.created_at &&
+        new Date(leaveResult.data.created_at).getTime() > lastSeenMs;
+      setHasNewNotif(Boolean(newAnnouncement || newLeaveRequest));
     };
-    checkNew();
-  }, [activePage]);
+    void checkNew();
+  }, [activePage, userId]);
 
   const date = new Intl.DateTimeFormat("en", {
     weekday: "long",

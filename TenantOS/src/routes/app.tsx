@@ -15,10 +15,10 @@ import {
   Users,
   UserPlus,
   CalendarDays,
-  ChartNoAxesCombined, 
+  ChartNoAxesCombined,
   ClipboardCheck,
   Megaphone,
-  WalletCards, 
+  WalletCards,
   BriefcaseBusiness,
   type LucideIcon,
 } from "lucide-react";
@@ -72,12 +72,29 @@ const navByRole: Record<Role, NavItem[]> = {
   ],
 };
 
-
 function AppLayout() {
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
   const { role } = useTenant();
+  const notificationLastSeenKey = `tenantos_last_seen_notif_at:${user?.id ?? "anonymous"}`;
   const [signingOut, setSigningOut] = useState(false);
+  const metadataFullName = user?.user_metadata?.["full_name"];
+  const metadataFirstName = user?.user_metadata?.["first_name"];
+  const metadataLastName = user?.user_metadata?.["last_name"];
+  const profileName =
+    (typeof metadataFullName === "string" && metadataFullName.trim()) ||
+    [metadataFirstName, metadataLastName]
+      .filter((part): part is string => typeof part === "string" && Boolean(part.trim()))
+      .join(" ") ||
+    user?.email?.split("@")[0] ||
+    role;
+  const profileInitials = profileName
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -95,73 +112,144 @@ function AppLayout() {
   };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [hasNewNotif, setHasNewNotif] = useState(false);
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+
+  useEffect(() => {
+    setSidebarExpanded(false);
+  }, [path]);
 
   useEffect(() => {
     if (path === "/app/notifications") {
       setHasNewNotif(false);
       if (typeof window !== "undefined") {
-        window.localStorage.setItem("tenantos_last_seen_notif_at", new Date().toISOString());
+        window.localStorage.setItem(notificationLastSeenKey, new Date().toISOString());
       }
       return;
     }
     const checkNew = async () => {
-      const { data } = await supabase
-        .from("notifications")
-        .select("created_at")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (!data?.created_at) return;
+      const [notificationResult, leaveResult] = await Promise.all([
+        supabase
+          .from("notifications")
+          .select("created_at")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        role === "Organization Admin"
+          ? supabase
+              .from("leave_requests")
+              .select("created_at, status")
+              .ilike("status", "pending")
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+      ]);
       const lastSeen =
-        typeof window !== "undefined"
-          ? window.localStorage.getItem("tenantos_last_seen_notif_at")
-          : null;
-      if (!lastSeen || new Date(data.created_at).getTime() > new Date(lastSeen).getTime()) {
-        setHasNewNotif(true);
-      }
+        typeof window !== "undefined" ? window.localStorage.getItem(notificationLastSeenKey) : null;
+      const lastSeenMs = lastSeen ? new Date(lastSeen).getTime() : 0;
+      const newAnnouncement =
+        notificationResult.data?.created_at &&
+        new Date(notificationResult.data.created_at).getTime() > lastSeenMs;
+      const newLeaveRequest =
+        leaveResult.data?.created_at &&
+        new Date(leaveResult.data.created_at).getTime() > lastSeenMs;
+      setHasNewNotif(Boolean(newAnnouncement || newLeaveRequest));
     };
-    checkNew();
-  }, [path]);
+    void checkNew();
+  }, [path, role, notificationLastSeenKey]);
   if (role === "Employee" && (path === "/app" || path === "/app/")) {
     return <Outlet />;
   }
-  const initials = role.split(" ").map((w) => w[0]).join("");
+  const initials = role
+    .split(" ")
+    .map((w) => w[0])
+    .join("");
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
-        <div className="border-b border-sidebar-border px-5 py-5">
-          <div className="flex items-center gap-2">
-            <TenantMark className="h-16 w-20" />
-            <span className="text-lg font-semibold tracking-tight text-sidebar-foreground">
+      <div className="sticky top-0 z-20 hidden h-screen w-20 shrink-0 md:block">
+        <aside
+          data-expanded={sidebarExpanded}
+          onMouseEnter={() => setSidebarExpanded(true)}
+          onMouseLeave={() => setSidebarExpanded(false)}
+          onFocusCapture={() => setSidebarExpanded(true)}
+          onBlurCapture={(event) => {
+            const nextTarget = event.relatedTarget;
+            if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+              setSidebarExpanded(false);
+            }
+          }}
+          className={`group absolute inset-y-0 left-0 z-20 flex h-full flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
+            sidebarExpanded ? "w-64 border-primary/20 shadow-2xl" : "w-20 shadow-sm"
+          }`}
+        >
+          <div className="flex items-center gap-3 border-b border-sidebar-border px-4 py-5">
+            <TenantMark className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105 group-focus-within:scale-105" />
+            <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap text-lg font-semibold tracking-tight opacity-0 transition-[opacity,transform] duration-200 group-data-[expanded=true]:w-auto group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
               TenantOS
             </span>
           </div>
-        </div>
-        <div className="mx-3 mt-4 rounded-lg bg-sidebar-accent px-3 py-2 text-xs">
-          <p className="opacity-70">Tenant</p>
-          <p className="font-medium text-sidebar-accent-foreground">{role === "Super Admin" ? "Platform (all tenants)" : "Fellow Technology"}</p>
-        </div>
-        <nav className="mt-4 flex-1 space-y-1 px-3">
-          {navByRole[role].map((n) => {
-            const active =
-              n.to === "/app"
-                ? path === "/app" || path === "/app/"
-                : path === n.to || path.startsWith(`${n.to}/`);
-            return (
-              <Link key={n.to} to={n.to as never} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60"}`}>
-                <n.icon className="h-4 w-4" />
-                <span className="flex-1">{n.label}</span>
-                {n.to === "/app/notifications" && hasNewNotif && (
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: "#f59e0b" }}
-                  />
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-      </aside>
+          <nav className="admin-sidebar-nav mt-4 min-h-0 flex-1 space-y-1 overflow-y-auto px-4">
+            {navByRole[role].map((n) => {
+              const active =
+                n.to === "/app"
+                  ? path === "/app" || path === "/app/"
+                  : path === n.to || path.startsWith(`${n.to}/`);
+              return (
+                <Link
+                  key={n.to}
+                  to={n.to as never}
+                  aria-label={n.label}
+                  className={`group/nav-item relative flex w-full items-center justify-start gap-3 rounded-xl px-3 py-3 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+                    active
+                      ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-sm"
+                      : "hover:bg-sidebar-accent/70"
+                  }`}
+                >
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary"
+                    />
+                  )}
+                  <n.icon className="h-6 w-6 shrink-0 transition-transform duration-200 group-hover/nav-item:scale-110 group-hover/nav-item:-rotate-3 motion-reduce:transition-none" />
+                  <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap opacity-0 transition-[opacity,transform] duration-200 group-data-[expanded=true]:w-auto group-data-[expanded=true]:flex-1 group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
+                    {n.label}
+                  </span>
+                  {n.to === "/app/notifications" && hasNewNotif && (
+                    <span
+                      className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full shadow-[0_0_0_3px_var(--sidebar)] group-data-[expanded=true]:static group-data-[expanded=true]:ml-auto"
+                      style={{ backgroundColor: "#f59e0b" }}
+                    />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="mt-auto border-t border-sidebar-border px-3 py-4">
+            <Link
+              to="/app/profile"
+              aria-label="Profile & Settings"
+              title="Profile & Settings"
+              className="flex items-center justify-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 group-data-[expanded=true]:justify-start"
+            >
+              <span
+                aria-hidden="true"
+                className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-[#e9e6ff] text-sm font-bold text-[#6558e8]"
+              >
+                {profileInitials || "A"}
+              </span>
+              <div className="w-0 flex-none overflow-hidden whitespace-nowrap opacity-0 transition-[opacity,transform] duration-200 group-data-[expanded=true]:w-auto group-data-[expanded=true]:flex-1 group-data-[expanded=true]:opacity-100">
+                <strong className="block overflow-hidden text-ellipsis text-sm font-semibold">
+                  {profileName}
+                </strong>
+                <small className="block overflow-hidden text-ellipsis text-xs text-sidebar-foreground/70">
+                  {user?.email || role}
+                </small>
+              </div>
+            </Link>
+          </div>
+        </aside>
+      </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex items-center gap-4 border-b bg-background/90 px-6 py-3 backdrop-blur">
           <div className="relative w-full max-w-md">
@@ -175,7 +263,7 @@ function AppLayout() {
               onClick={() => {
                 setHasNewNotif(false);
                 if (typeof window !== "undefined") {
-                  window.localStorage.setItem("tenantos_last_seen_notif_at", new Date().toISOString());
+                  window.localStorage.setItem(notificationLastSeenKey, new Date().toISOString());
                 }
                 navigate({ to: "/app/notifications" });
               }}
@@ -190,7 +278,9 @@ function AppLayout() {
               )}
             </button>
             <div className="hidden items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-sm sm:flex">
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{initials}</span>
+              <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
+                {initials}
+              </span>
               <span className="whitespace-nowrap font-medium">{role}</span>
             </div>
             <button
@@ -204,7 +294,9 @@ function AppLayout() {
             </button>
           </div>
         </header>
-        <main className="flex-1 p-6 lg:p-8"><Outlet /></main>
+        <main className="flex-1 p-6 lg:p-8">
+          <Outlet />
+        </main>
       </div>
     </div>
   );

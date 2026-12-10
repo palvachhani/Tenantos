@@ -27,6 +27,11 @@ export function EmployeeWorkspace() {
   const employee =
     employees.find(
       (item) =>
+        item.authUserId === user?.id &&
+        item.organizationId === activeOrganizationId,
+    ) ??
+    employees.find(
+      (item) =>
         item.email.toLowerCase() === user?.email?.toLowerCase() &&
         item.organizationId === activeOrganizationId,
     ) ?? null;

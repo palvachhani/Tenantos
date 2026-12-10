@@ -19,6 +19,7 @@ import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { TenantMark } from "@/components/tenant/TenantMark";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth-context";
 
 export type EmployeePageKey =
   | "dashboard"
@@ -60,13 +61,15 @@ type EmployeeSidebarProps = {
   email: string;
 };
 
-export function EmployeeSidebar({
-  activePage,
-  onNavigate,
-  name,
-  email,
-}: EmployeeSidebarProps) {
+export function EmployeeSidebar({ activePage, onNavigate, name, email }: EmployeeSidebarProps) {
   const [hasNewNotif, setHasNewNotif] = useState(false);
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const { user } = useAuth();
+  const userId = user?.id;
+
+  useEffect(() => {
+    setSidebarExpanded(false);
+  }, [activePage]);
 
   useEffect(() => {
     if (activePage === "notifications") {
@@ -77,23 +80,38 @@ export function EmployeeSidebar({
       return;
     }
     const checkNew = async () => {
-      const { data } = await supabase
-        .from("notifications")
-        .select("created_at")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (!data?.created_at) return;
+      const [notificationResult, leaveResult] = await Promise.all([
+        supabase
+          .from("notifications")
+          .select("created_at")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        userId
+          ? supabase
+              .from("leave_requests")
+              .select("created_at")
+              .eq("employee_id", userId)
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+      ]);
       const lastSeen =
         typeof window !== "undefined"
           ? window.localStorage.getItem("tenantos_emp_last_seen_notif_at")
           : null;
-      if (!lastSeen || new Date(data.created_at).getTime() > new Date(lastSeen).getTime()) {
-        setHasNewNotif(true);
-      }
+      const lastSeenMs = lastSeen ? new Date(lastSeen).getTime() : 0;
+      const newAnnouncement =
+        notificationResult.data?.created_at &&
+        new Date(notificationResult.data.created_at).getTime() > lastSeenMs;
+      const newLeaveRequest =
+        leaveResult.data?.created_at &&
+        new Date(leaveResult.data.created_at).getTime() > lastSeenMs;
+      setHasNewNotif(Boolean(newAnnouncement || newLeaveRequest));
     };
-    checkNew();
-  }, [activePage]);
+    void checkNew();
+  }, [activePage, userId]);
 
   const initials = name
     .split(/\s+/)
@@ -104,13 +122,20 @@ export function EmployeeSidebar({
     .toUpperCase();
 
   return (
-    <aside className="emp-sidebar">
-      <Link
-        className="emp-brand"
-        to="/app"
-        aria-label="TenantOS employee workspace"
-      >
-        <TenantMark className="h-16 w-20" />
+    <aside
+      className={`emp-sidebar${sidebarExpanded ? " expanded" : ""}`}
+      onMouseEnter={() => setSidebarExpanded(true)}
+      onMouseLeave={() => setSidebarExpanded(false)}
+      onFocusCapture={() => setSidebarExpanded(true)}
+      onBlurCapture={(event) => {
+        const nextTarget = event.relatedTarget;
+        if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+          setSidebarExpanded(false);
+        }
+      }}
+    >
+      <Link className="emp-brand" to="/app" aria-label="TenantOS employee workspace">
+        <TenantMark className="h-10 w-10" />
         <span>TenantOS</span>
       </Link>
 
@@ -120,23 +145,27 @@ export function EmployeeSidebar({
           <button
             key={id}
             type="button"
+            aria-label={label}
             className={`emp-menu-item${activePage === id ? " active" : ""}`}
             aria-current={activePage === id ? "page" : undefined}
             onClick={() => onNavigate(id)}
           >
-            <Icon className="emp-menu-icon" size={18} aria-hidden="true" />
-            <span className="flex-1 text-left">{label}</span>
+            <Icon className="emp-menu-icon" size={24} aria-hidden="true" />
+            <span className="emp-menu-label">{label}</span>
             {id === "notifications" && hasNewNotif && (
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: "#f59e0b" }}
-              />
+              <span className="emp-notification-dot" style={{ backgroundColor: "#f59e0b" }} />
             )}
           </button>
         ))}
       </nav>
 
-      <div className="emp-sidebar-footer">
+      <button
+        type="button"
+        className="emp-sidebar-footer"
+        aria-label="My Profile"
+        title="My Profile"
+        onClick={() => onNavigate("profile")}
+      >
         <div className="emp-avatar" aria-hidden="true">
           {initials || "E"}
         </div>
@@ -144,7 +173,7 @@ export function EmployeeSidebar({
           <strong>{name}</strong>
           <small>{email || "Employee account"}</small>
         </div>
-      </div>
+      </button>
     </aside>
   );
 }
