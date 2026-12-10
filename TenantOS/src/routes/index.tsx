@@ -1,25 +1,39 @@
-
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
 import {
-  Eye,
-  EyeOff,
-  UserCircle2,
+  ArrowRight,
+  ArrowUpRight,
   Building2,
-  Users,
-  ShieldCheck,
-  Headphones,
-  Mail,
-  Copy,
-  Clock,
-  Send,
+  CalendarDays,
+  ChartNoAxesCombined,
   Check,
-  Circle,
+  ClipboardCheck,
+  Clock,
+  Copy,
+  Headphones,
+  Info,
+  Layers,
+  LockKeyhole,
+  LogIn,
+  Mail,
+  Menu,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  UserPlus,
+  Users,
+  WalletCards,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -29,592 +43,573 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { AuthLogo } from "@/components/tenant/AuthLogo";
-import { useAuth } from "@/lib/auth-context";
-import { supabase } from "@/lib/supabase";
-import {
-  loadSignupStep1Draft,
-  saveSignupStep1Draft,
-} from "@/lib/organization-details";
+import { ORGANIZATION_PLANS } from "@/lib/organization-details";
+import { ROLES } from "@/lib/tenant-store";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Create your account — TenantOS" },
+      { title: "Welcome to TenantOS — Multi-Tenant B2B Workspace" },
       {
         name: "description",
         content:
-          "Sign up for TenantOS, the multi-tenant workspace for organizations and their teams.",
+          "Manage organizations, employees, attendance, payroll, and role-based access in one secure TenantOS workspace.",
       },
-      { property: "og:title", content: "Create your account — TenantOS" },
-      {
-        property: "og:description",
-        content: "Multi-tenant B2B SaaS for organizations, employees and roles.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: SignUp,
+  component: WelcomePage,
 });
 
-function SignUp() {
-  const navigate = useNavigate();
-  const { signUp } = useAuth();
+const supportEmail = "support@tenantos.io";
 
-  const [show, setShow] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [legalDialog, setLegalDialog] = useState<"terms" | "privacy" | null>(
-    null
-  );
-  const [submitting, setSubmitting] = useState(false);
+const modules = [
+  {
+    icon: Users,
+    title: "Employees & Departments",
+    description:
+      "Maintain a team directory, assign departments, and manage member statuses.",
+  },
+  {
+    icon: CalendarDays,
+    title: "Attendance & Leaves",
+    description: "Track check-ins, leave requests, and team availability in one place.",
+  },
+  {
+    icon: ClipboardCheck,
+    title: "Tasks & Performance",
+    description: "Coordinate projects, track execution, and review team performance goals.",
+  },
+  {
+    icon: WalletCards,
+    title: "Payroll & Documents",
+    description: "Centralize payroll summaries, company policies, and employee records.",
+  },
+  {
+    icon: UserPlus,
+    title: "Recruitment & Onboarding",
+    description: "Streamline hiring and bring new teammates into your workspace.",
+  },
+  {
+    icon: ChartNoAxesCombined,
+    title: "Reports & Audit Logs",
+    description:
+      "Monitor organization analytics, platform usage, and security activity.",
+  },
+];
 
-  const passwordRules = [
-    { label: "At least 8 characters (min 6)", met: password.length >= 8 },
-    {
-      label: "Uppercase & lowercase letters",
-      met: /[a-z]/.test(password) && /[A-Z]/.test(password),
-    },
-    { label: "At least one number", met: /\d/.test(password) },
-    {
-      label: "Special character (!@#$...)",
-      met: /[^A-Za-z0-9]/.test(password),
-    },
-  ];
-  const metRuleCount = passwordRules.filter((rule) => rule.met).length;
-  const passwordStrength =
-    password.length < 6 || metRuleCount <= 1
-      ? {
-          label: "Weak",
-          bars: 1,
-          textClass: "text-destructive",
-          barClass: "bg-destructive",
-        }
-      : metRuleCount <= 3
-        ? {
-            label: "Medium",
-            bars: 2,
-            textClass: "text-warning",
-            barClass: "bg-warning",
-          }
-        : {
-            label: "Strong",
-            bars: 3,
-            textClass: "text-success",
-            barClass: "bg-success",
-          };
+const faqs = [
+  {
+    question: "How is each organization's data kept separate?",
+    answer:
+      "Each organization has its own workspace and records, protected by tenant-aware access controls.",
+  },
+  {
+    question: "Which roles can use TenantOS?",
+    answer:
+      "Super Admins manage the platform, Organization Admins manage their organization, and Employees access permitted team features.",
+  },
+  {
+    question: "How do I set up a workspace?",
+    answer:
+      "Create your account, then complete your organization profile during onboarding.",
+  },
+];
 
+function WelcomePage() {
   const [supportOpen, setSupportOpen] = useState(false);
-  const [supportEmailInput, setSupportEmailInput] = useState("");
-  const [supportSubject, setSupportSubject] = useState("");
-  const [supportMessage, setSupportMessage] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
 
-  const SUPPORT_EMAIL = "support@tenantos.io";
-
-  const openSupportDialog = () => {
-    setSupportEmailInput((prev) => prev || email.trim());
+  const openSupport = () => {
     setSupportOpen(true);
+    setMobileMenuOpen(false);
   };
 
-  const handleCopySupportEmail = async () => {
+  const copySupportEmail = async () => {
     try {
-      await navigator.clipboard.writeText(SUPPORT_EMAIL);
-      toast.success("Support email copied to clipboard.");
+      await navigator.clipboard.writeText(supportEmail);
+      toast.success("Support email copied.");
     } catch {
-      toast.info(`Contact us at ${SUPPORT_EMAIL}`);
+      toast.info(`Contact us at ${supportEmail}`);
     }
   };
 
-  const handleSupportSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const sender = supportEmailInput.trim();
-    const subject = supportSubject.trim() || "TenantOS Sign Up Support Request";
-    const bodyText = [
-      sender ? `From: ${sender}` : "",
-      firstName || lastName ? `Name: ${`${firstName} ${lastName}`.trim()}` : "",
+  const sendSupportMessage = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const body = [
+      email.trim() ? `From: ${email.trim()}` : "",
       "",
-      supportMessage.trim(),
+      message.trim(),
     ]
       .filter(Boolean)
       .join("\n");
-
-    const mailtoUrl = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(bodyText)}`;
-
-    window.location.href = mailtoUrl;
-    toast.success("Opening your email app to send the support message.");
-    setSupportSubject("");
-    setSupportMessage("");
+    const mailto = `mailto:${supportEmail}?subject=${encodeURIComponent(
+      subject.trim(),
+    )}&body=${encodeURIComponent(body)}`;
+    window.location.href = mailto;
     setSupportOpen(false);
-  };
-
-  useEffect(() => {
-    const draft = loadSignupStep1Draft();
-    if (!draft) return;
-    setFirstName((prev) => prev || draft.firstName);
-    setLastName((prev) => prev || draft.lastName);
-    setEmail((prev) => prev || draft.email);
-    setPhone((prev) => prev || draft.phone);
-  }, []);
-
-  useEffect(() => {
-    if (!firstName && !lastName && !email && !phone) return;
-    saveSignupStep1Draft({
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      email: email.trim().toLowerCase(),
-      phone: phone.trim(),
-    });
-  }, [firstName, lastName, email, phone]);
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    const cleanFirstName = firstName.trim();
-    const cleanLastName = lastName.trim();
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanPhone = phone.trim();
-
-    if (!cleanFirstName || !cleanLastName) {
-      toast.error("Please enter your first and last name.");
-      return;
-    }
-
-    if (!cleanEmail) {
-      toast.error("Please enter your email address.");
-      return;
-    }
-
-    if (password.length < 6) {
-      toast.error("Password must contain at least 6 characters.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      toast.error("Passwords do not match.");
-      return;
-    }
-
-    if (!acceptedTerms) {
-      toast.error("Please accept the Terms of Service and Privacy Policy.");
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-
-      saveSignupStep1Draft({
-        firstName: cleanFirstName,
-        lastName: cleanLastName,
-        email: cleanEmail,
-        phone: cleanPhone,
-      });
-
-      // Create the Supabase authentication account.
-      await signUp(
-        cleanEmail,
-        password,
-        cleanFirstName,
-        cleanLastName,
-        cleanPhone
-      );
-
-      // Check whether Supabase created an active session.
-      const { data, error } = await supabase.auth.getSession();
-
-      if (error) {
-        throw error;
-      }
-
-      if (data.session) {
-        toast.success("Account created successfully!");
-
-        await navigate({ to: "/onboarding" });
-      } else {
-        toast.success(
-          "Account created. Please verify your email, then log in."
-        );
-
-        await navigate({ to: "/login" });
-      }
-    } catch (error) {
-      console.error("Signup error:", error);
-
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to create your account."
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    setSubject("");
+    setMessage("");
   };
 
   return (
-    <div className="min-h-screen bg-sky px-6 py-8">
-      <header className="mx-auto flex max-w-6xl items-center justify-between">
-        <div>
-          <AuthLogo />
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          onClick={openSupportDialog}
-          className="rounded-xl bg-card/70"
-        >
-          <Headphones className="h-4 w-4" />
-          Get Support
-        </Button>
-      </header>
-
-      <div className="mx-auto mt-8 grid max-w-6xl gap-6 rounded-3xl border bg-card/50 p-4 shadow-sm backdrop-blur lg:grid-cols-[1.1fr_1fr]">
-        <div className="relative hidden overflow-hidden rounded-2xl bg-sky p-8 lg:block">
-          <p className="text-sm font-medium text-primary">
-            One platform. Every tenant.
-          </p>
-
-          <h2 className="mt-2 text-4xl font-semibold tracking-tight">
-            Run every organization from a single, secure workspace.
-          </h2>
-
-          <div className="mt-8 space-y-3">
-            {[
-              {
-                icon: Building2,
-                t: "Isolated organizations",
-                d: "Each tenant's data stays separate.",
-              },
-              {
-                icon: Users,
-                t: "Employee management",
-                d: "Add, update and remove people in seconds.",
-              },
-              {
-                icon: ShieldCheck,
-                t: "Role-based access",
-                d: "Organization Admin and Employee.",
-              },
-            ].map((f) => (
-              <div
-                key={f.t}
-                className="flex items-center gap-3 rounded-xl border bg-card p-4 shadow-sm"
-              >
-                <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary">
-                  <f.icon className="h-5 w-5" />
-                </div>
-
-                <div>
-                  <p className="font-medium">{f.t}</p>
-                  <p className="text-sm text-muted-foreground">{f.d}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 rounded-xl border bg-card p-5 shadow-sm">
-            <p className="text-sm font-medium">Your organization, organized.</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Create your workspace, invite your team and manage employee
-              access from one secure platform.
-            </p>
-
-            <div className="mt-5 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg bg-muted p-3">
-                <Building2 className="mx-auto h-5 w-5 text-primary" />
-                <p className="mt-2 text-xs font-medium">Workspace</p>
-              </div>
-              <div className="rounded-lg bg-muted p-3">
-                <Users className="mx-auto h-5 w-5 text-primary" />
-                <p className="mt-2 text-xs font-medium">Team</p>
-              </div>
-              <div className="rounded-lg bg-muted p-3">
-                <ShieldCheck className="mx-auto h-5 w-5 text-primary" />
-                <p className="mt-2 text-xs font-medium">Security</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <form
-          className="rounded-2xl border bg-card p-8"
-          onSubmit={handleSubmit}
-        >
-          <div className="flex items-center justify-between">
-            <div className="grid h-12 w-12 place-items-center rounded-xl bg-muted">
-              <UserCircle2 className="h-6 w-6" />
-            </div>
-            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-              Step 1 of 2
-            </span>
-          </div>
-
-          <h1 className="mt-6 text-3xl font-semibold tracking-tight">
-            Create an account
-          </h1>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            Enter your details first, then add your organization details next.
-          </p>
-
-          <div className="mt-6 grid grid-cols-2 gap-4">
-            <Field
-              label="First Name"
-              id="fn"
-              placeholder="John"
-              value={firstName}
-              onChange={setFirstName}
+    <div className="min-h-screen scroll-smooth bg-sky-50 text-foreground">
+      <header className="sticky top-0 z-30 border-b bg-white/90 backdrop-blur">
+        <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-5 px-5 sm:px-8">
+          <a href="#welcome" aria-label="TenantOS home" className="shrink-0">
+            <img
+              src="/tenantos-auth-logo.svg"
+              alt="TenantOS — Multi-Tenant, Secure, Scalable"
+              className="h-12 w-auto"
             />
+          </a>
 
-            <Field
-              label="Last Name"
-              id="ln"
-              placeholder="Doe"
-              value={lastName}
-              onChange={setLastName}
-            />
-          </div>
-
-          <div className="mt-4 space-y-4">
-            <Field
-              label="Work Email"
-              id="em"
-              type="email"
-              placeholder="john@company.com"
-              value={email}
-              onChange={setEmail}
-            />
-
-            <Field
-              label="Phone Number"
-              id="ph"
-              placeholder="+91 98765 43210"
-              value={phone}
-              onChange={setPhone}
-              required={false}
-            />
-
-            <div className="space-y-1.5">
-              <Label htmlFor="pw">
-                Password <span className="text-destructive">*</span>
-              </Label>
-
-              <div className="relative">
-                <Input
-                  id="pw"
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  type={show ? "text" : "password"}
-                  placeholder="At least 6 characters"
-                  className="h-11 rounded-xl pr-10"
-                />
-
-                <button
-                  type="button"
-                  aria-label="Toggle password"
-                  onClick={() => setShow(!show)}
-                  className="absolute right-3 top-3 text-muted-foreground"
-                >
-                  {show ? (
-                    <EyeOff className="h-5 w-5" />
-                  ) : (
-                    <Eye className="h-5 w-5" />
-                  )}
-                </button>
-              </div>
-
-              {password.length > 0 && (
-                <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">
-                      Password strength
-                    </span>
-                    <span className={`font-semibold ${passwordStrength.textClass}`}>
-                      {passwordStrength.label}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {[1, 2, 3].map((step) => (
-                      <div
-                        key={step}
-                        className={`h-1.5 rounded-full transition-colors ${
-                          step <= passwordStrength.bars
-                            ? passwordStrength.barClass
-                            : "bg-muted"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <ul className="grid grid-cols-1 gap-1 pt-0.5 text-xs sm:grid-cols-2">
-                    {passwordRules.map((rule) => (
-                      <li
-                        key={rule.label}
-                        className={`flex items-center gap-1.5 ${
-                          rule.met ? "text-success" : "text-muted-foreground"
-                        }`}
-                      >
-                        {rule.met ? (
-                          <Check className="h-3.5 w-3.5 shrink-0" />
-                        ) : (
-                          <Circle className="h-3 w-3 shrink-0 opacity-60" />
-                        )}
-                        <span>{rule.label}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="cpw">
-                Confirm Password <span className="text-destructive">*</span>
-              </Label>
-
-              <div className="relative">
-                <Input
-                  id="cpw"
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  type={showConfirm ? "text" : "password"}
-                  placeholder="Re-enter your password"
-                  className="h-11 rounded-xl pr-10"
-                />
-
-                <button
-                  type="button"
-                  aria-label="Toggle confirm password"
-                  onClick={() => setShowConfirm(!showConfirm)}
-                  className="absolute right-3 top-3 text-muted-foreground"
-                >
-                  {showConfirm ? (
-                    <EyeOff className="h-5 w-5" />
-                  ) : (
-                    <Eye className="h-5 w-5" />
-                  )}
-                </button>
-              </div>
-              {confirmPassword.length > 0 && (
-                <p
-                  className={`text-xs font-medium ${
-                    password === confirmPassword
-                      ? "text-success"
-                      : "text-destructive"
-                  }`}
-                >
-                  {password === confirmPassword
-                    ? "Passwords match"
-                    : "Passwords do not match"}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="mt-5 flex items-start gap-2.5">
-            <Checkbox
-              id="accept-terms"
-              checked={acceptedTerms}
-              onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
-              className="mt-0.5"
-            />
-            <label
-              htmlFor="accept-terms"
-              className="cursor-pointer text-xs leading-relaxed text-muted-foreground"
+          <nav
+            aria-label="Main navigation"
+            className="hidden items-center gap-8 md:flex"
+          >
+            <a
+              className="text-sm font-medium text-muted-foreground hover:text-primary"
+              href="#welcome"
             >
-              I agree to the{" "}
-              <button
-                type="button"
-                onClick={() => setLegalDialog("terms")}
-                className="font-medium text-primary hover:underline"
-              >
-                Terms of Service
-              </button>{" "}
-              and{" "}
-              <button
-                type="button"
-                onClick={() => setLegalDialog("privacy")}
-                className="font-medium text-primary hover:underline"
-              >
-                Privacy Policy
-              </button>
-              . <span className="text-destructive">*</span>
-            </label>
+              Welcome
+            </a>
+            <a
+              className="text-sm font-medium text-muted-foreground hover:text-primary"
+              href="#about-us"
+            >
+              About Us
+            </a>
+            <a
+              className="text-sm font-medium text-muted-foreground hover:text-primary"
+              href="#further-information"
+            >
+              Further Information
+            </a>
+            <button
+              type="button"
+              onClick={openSupport}
+              className="text-sm font-medium text-muted-foreground hover:text-primary"
+            >
+              Support
+            </button>
+          </nav>
+
+          <div className="hidden items-center gap-2 md:flex">
+            <Button asChild variant="outline" className="rounded-xl bg-white">
+              <Link to="/login">
+                <LogIn />
+                Log In
+              </Link>
+            </Button>
+            <Button asChild className="rounded-xl">
+              <Link to="/signup">
+                <UserPlus />
+                Sign Up
+              </Link>
+            </Button>
           </div>
 
           <Button
-            type="submit"
-            disabled={submitting || !acceptedTerms}
-            className="mt-5 h-11 w-full rounded-xl"
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            className="md:hidden"
+            onClick={() => setMobileMenuOpen((open) => !open)}
           >
-            {submitting ? "Creating account..." : "Sign Up"}
+            {mobileMenuOpen ? <X /> : <Menu />}
           </Button>
+        </div>
+        {mobileMenuOpen && (
+          <div className="border-t bg-white px-5 py-4 md:hidden">
+            <nav aria-label="Mobile navigation" className="flex flex-col gap-3">
+              <a
+                href="#welcome"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Welcome
+              </a>
+              <a
+                href="#about-us"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                About Us
+              </a>
+              <a href="#further-information" onClick={() => setMobileMenuOpen(false)}>
+                Further Information
+              </a>
+              <button
+                type="button"
+                className="text-left"
+                onClick={openSupport}
+              >
+                Support
+              </button>
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                <Button asChild variant="outline">
+                  <Link to="/login">Log In</Link>
+                </Button>
+                <Button asChild>
+                  <Link to="/signup">Sign Up</Link>
+                </Button>
+              </div>
+            </nav>
+          </div>
+        )}
+      </header>
 
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
-            <Link to="/login" className="font-medium text-primary">
-              Log in
-            </Link>
-          </p>
-        </form>
-      </div>
+      <main className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
+        <section
+          id="welcome"
+          className="grid scroll-mt-24 gap-6 rounded-3xl border bg-white/70 p-4 shadow-sm lg:grid-cols-[1.08fr_0.92fr] lg:p-5"
+        >
+          <div className="flex min-h-[530px] flex-col justify-between rounded-2xl bg-gradient-to-br from-sky-100 to-slate-50 p-7 sm:p-9">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full bg-blue-100 px-3 py-1.5 text-xs font-semibold text-primary">
+                <Sparkles className="h-4 w-4" />
+                Welcome to TenantOS
+              </span>
+              <h1 className="mt-5 max-w-2xl text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+                One platform. Every organization. Completely isolated.
+              </h1>
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+                TenantOS is a multi-tenant B2B workspace built to manage organizations, employees,
+                attendance, leaves, payroll, tasks, and role-based access from one secure hub.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="h-4 w-4 text-primary" />
+                  Tenant isolation
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="h-4 w-4 text-primary" />
+                  Role-based access
+                </span>
+              </div>
+            </div>
+            <div className="mt-10 grid gap-3 sm:grid-cols-2">
+              <a
+                href="#about-us"
+                className="group rounded-2xl border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <span className="flex items-center justify-between">
+                  <Building2 className="h-5 w-5 text-primary" />
+                  <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
+                </span>
+                <span className="mt-3 block font-semibold">About Us</span>
+                <span className="mt-1 block text-sm text-muted-foreground">
+                  Learn about our mission and platform values.
+                </span>
+              </a>
+              <a
+                href="#further-information"
+                className="group rounded-2xl border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                <span className="flex items-center justify-between">
+                  <Info className="h-5 w-5 text-primary" />
+                  <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
+                </span>
+                <span className="mt-3 block font-semibold">Further Information</span>
+                <span className="mt-1 block text-sm text-muted-foreground">
+                  Explore modules, onboarding, plans, and FAQs.
+                </span>
+              </a>
+            </div>
+          </div>
+
+          <div className="flex flex-col rounded-2xl border bg-white p-6 sm:p-8">
+            <div className="flex items-center gap-3">
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-primary">
+                <LockKeyhole className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="text-xl font-semibold">Workspace Access</h2>
+                <p className="text-sm text-muted-foreground">
+                  Log in or register a new organization
+                </p>
+              </div>
+            </div>
+
+            <Tabs defaultValue="access" className="mt-6 flex-1">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="access">Log In / Sign Up</TabsTrigger>
+                <TabsTrigger value="roles">Platform Roles</TabsTrigger>
+              </TabsList>
+              <TabsContent value="access" className="mt-5 space-y-3">
+                <div className="rounded-2xl border bg-slate-50/70 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-semibold">New to TenantOS?</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                        Create your account, then configure your organization workspace.
+                      </p>
+                    </div>
+                    <UserPlus className="h-5 w-5 shrink-0 text-primary" />
+                  </div>
+                  <Button asChild className="mt-4 w-full rounded-xl">
+                    <Link to="/signup">Create Account (Sign Up)</Link>
+                  </Button>
+                </div>
+                <div className="rounded-2xl border p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-semibold">Already have an account?</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                        Sign in as an Organization Admin or Employee to open your workspace.
+                      </p>
+                    </div>
+                    <LogIn className="h-5 w-5 shrink-0 text-primary" />
+                  </div>
+                  <Button asChild variant="outline" className="mt-4 w-full rounded-xl">
+                    <Link to="/login">Sign In (Log In)</Link>
+                  </Button>
+                </div>
+              </TabsContent>
+              <TabsContent value="roles" className="mt-5 space-y-3">
+                {ROLES.map((role) => (
+                  <div key={role.name} className="flex gap-3 rounded-xl border bg-slate-50/70 p-4">
+                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                    <div>
+                      <h3 className="font-semibold">{role.name}</h3>
+                      <p className="text-sm text-muted-foreground">{role.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </TabsContent>
+            </Tabs>
+            <div className="mt-5 flex items-center justify-between border-t pt-4 text-sm">
+              <span className="text-muted-foreground">Need help getting started?</span>
+              <button
+                type="button"
+                onClick={openSupport}
+                className="inline-flex items-center gap-2 font-medium text-primary"
+              >
+                <Headphones className="h-4 w-4" /> Contact Support
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="about-us"
+          className="scroll-mt-24 rounded-3xl border bg-white p-6 shadow-sm sm:p-10"
+        >
+          <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-sm font-medium text-primary">
+                <Building2 className="h-4 w-4" /> About Us
+              </span>
+              <h2 className="mt-4 text-3xl font-semibold tracking-tight">
+                Built for modern multi-tenant organizations and growing teams.
+              </h2>
+              <p className="mt-4 leading-relaxed text-muted-foreground">
+                TenantOS brings organization management and everyday team operations together in
+                one secure workspace. Each company works in an isolated environment, with tools
+                designed for the people who need them.
+              </p>
+              <p className="mt-3 leading-relaxed text-muted-foreground">
+                From onboarding a small team to coordinating multiple departments, admins and
+                employees get a clear, focused place to do their work.
+              </p>
+              <Button asChild className="mt-6 rounded-xl">
+                <Link to="/signup">Start Your Organization <ArrowRight /></Link>
+              </Button>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[
+                {
+                  icon: Building2,
+                  title: "Isolated Organizations",
+                  text: "Dedicated workspaces with strict tenant data separation.",
+                },
+                {
+                  icon: ShieldCheck,
+                  title: "Role-Based Access",
+                  text: "Clear boundaries for Super Admins, Org Admins, and Employees.",
+                },
+                {
+                  icon: Layers,
+                  title: "2-Step Onboarding",
+                  text: "Create an account and configure your organization profile.",
+                },
+                {
+                  icon: Users,
+                  title: "Unified Team Ops",
+                  text: "Manage HR, attendance, leaves, payroll, tasks, and documents.",
+                },
+              ].map((item) => (
+                <article key={item.title} className="rounded-2xl border bg-slate-50/70 p-5">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-100 text-primary">
+                    <item.icon className="h-5 w-5" />
+                  </span>
+                  <h3 className="mt-4 font-semibold">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="further-information" className="scroll-mt-24 space-y-6">
+          <div className="rounded-3xl border bg-white p-6 shadow-sm sm:p-10">
+            <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-sm font-medium text-primary">
+              <Info className="h-4 w-4" /> Further Information
+            </span>
+            <h2 className="mt-4 text-3xl font-semibold tracking-tight">
+              Everything included in your TenantOS workspace
+            </h2>
+            <p className="mt-2 max-w-2xl text-muted-foreground">
+              Explore the core modules, onboarding steps, workspace plans, and
+              answers to common questions.
+            </p>
+            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {modules.map((module) => (
+                <article key={module.title} className="rounded-2xl border bg-slate-50/70 p-5">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-100 text-primary">
+                    <module.icon className="h-5 w-5" />
+                  </span>
+                  <h3 className="mt-4 font-semibold">{module.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {module.description}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="rounded-3xl border bg-white p-6 shadow-sm sm:p-8">
+              <h3 className="text-xl font-semibold">How Onboarding Works</h3>
+              <div className="mt-5 space-y-3">
+                {[
+                  [
+                    "01",
+                    "Create Your Account",
+                    "Sign up with your name, work email, and password.",
+                  ],
+                  [
+                    "02",
+                    "Configure Your Organization",
+                    "Add your company profile and choose a workspace plan.",
+                  ],
+                  [
+                    "03",
+                    "Invite & Manage Your Team",
+                    "Bring your team in and open your role-based workspace.",
+                  ],
+                ].map(([step, title, description]) => (
+                  <div key={step} className="flex gap-4 rounded-xl border p-4">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-sm font-semibold text-white">
+                      {step}
+                    </span>
+                    <div>
+                      <h4 className="font-semibold">{title}</h4>
+                      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-3xl border bg-white p-6 shadow-sm sm:p-8">
+              <h3 className="text-xl font-semibold">Workspace Plans</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Choose the plan that fits your organization during setup.
+              </p>
+              <div className="mt-5 space-y-3">
+                {ORGANIZATION_PLANS.map((plan) => (
+                  <div
+                    key={plan.value}
+                    className="flex items-center justify-between gap-3 rounded-xl border p-4"
+                  >
+                    <div>
+                      <h4 className="font-semibold">{plan.label}</h4>
+                      <p className="text-sm text-muted-foreground">{plan.description}</p>
+                    </div>
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-primary">
+                      Included
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-3xl border bg-white p-6 shadow-sm sm:p-8">
+            <h3 className="text-xl font-semibold">Frequently Asked Questions</h3>
+            <Accordion type="single" collapsible className="mt-4">
+              {faqs.map((faq, index) => (
+                <AccordionItem key={faq.question} value={`faq-${index}`}>
+                  <AccordionTrigger>{faq.question}</AccordionTrigger>
+                  <AccordionContent className="text-muted-foreground">
+                    {faq.answer}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <img src="/tenantos-auth-logo.svg" alt="TenantOS" className="h-10 w-auto self-start" />
+          <div className="flex flex-wrap items-center gap-5 text-sm text-muted-foreground">
+            <a href="#about-us" className="hover:text-primary">About Us</a>
+            <a href="#further-information" className="hover:text-primary">Further Information</a>
+            <Link to="/login" className="hover:text-primary">Log In</Link>
+            <Link to="/signup" className="hover:text-primary">Sign Up</Link>
+            <button
+              type="button"
+              onClick={openSupport}
+              className="hover:text-primary"
+            >
+              Contact Support
+            </button>
+          </div>
+        </div>
+      </footer>
 
       <Dialog open={supportOpen} onOpenChange={setSupportOpen}>
-        <DialogContent className="sm:max-w-lg rounded-2xl">
+        <DialogContent className="rounded-2xl sm:max-w-lg">
           <DialogHeader>
-            <div className="mb-2 grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-primary">
               <Headphones className="h-5 w-5" />
-            </div>
+            </span>
             <DialogTitle>TenantOS Support</DialogTitle>
             <DialogDescription>
-              Need help creating your account or setting up your organization?
-              Contact our support team below.
+              Have questions or need help setting up your organization? Contact our support team.
             </DialogDescription>
           </DialogHeader>
-
-          <div className="grid gap-3 rounded-xl border bg-muted/40 p-4 text-sm sm:grid-cols-2">
-            <div className="flex items-start gap-2.5">
-              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <div className="min-w-0 flex-1">
+          <div className="grid gap-3 rounded-xl border bg-slate-50 p-4 sm:grid-cols-2">
+            <div className="flex gap-2">
+              <Mail className="mt-0.5 h-4 w-4 text-primary" />
+              <div>
                 <p className="text-xs text-muted-foreground">Support Email</p>
-                <p className="truncate font-medium">{SUPPORT_EMAIL}</p>
+                <p className="font-medium">{supportEmail}</p>
                 <button
                   type="button"
-                  onClick={handleCopySupportEmail}
-                  className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  onClick={copySupportEmail}
+                  className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary"
                 >
                   <Copy className="h-3 w-3" /> Copy email
                 </button>
               </div>
             </div>
-
-            <div className="flex items-start gap-2.5">
-              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <div className="flex gap-2">
+              <Clock className="mt-0.5 h-4 w-4 text-primary" />
               <div>
                 <p className="text-xs text-muted-foreground">Support Hours</p>
                 <p className="font-medium">Mon – Sat</p>
-                <p className="text-xs text-muted-foreground">
-                  9:00 AM – 7:00 PM IST
-                </p>
+                <p className="text-xs text-muted-foreground">9:00 AM – 7:00 PM IST</p>
               </div>
             </div>
           </div>
-
-          <form onSubmit={handleSupportSubmit} className="space-y-3.5">
+          <form onSubmit={sendSupportMessage} className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="support-email">Your Email</Label>
               <Input
@@ -622,24 +617,20 @@ function SignUp() {
                 type="email"
                 required
                 placeholder="you@company.com"
-                value={supportEmailInput}
-                onChange={(e) => setSupportEmailInput(e.target.value)}
-                className="h-10 rounded-xl"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
               />
             </div>
-
             <div className="space-y-1.5">
               <Label htmlFor="support-subject">Subject</Label>
               <Input
                 id="support-subject"
                 required
-                placeholder="e.g. Help with organization setup"
-                value={supportSubject}
-                onChange={(e) => setSupportSubject(e.target.value)}
-                className="h-10 rounded-xl"
+                placeholder="Question about organization setup"
+                value={subject}
+                onChange={(event) => setSubject(event.target.value)}
               />
             </div>
-
             <div className="space-y-1.5">
               <Label htmlFor="support-message">Message</Label>
               <Textarea
@@ -647,143 +638,26 @@ function SignUp() {
                 required
                 rows={3}
                 placeholder="Describe how we can help you..."
-                value={supportMessage}
-                onChange={(e) => setSupportMessage(e.target.value)}
-                className="rounded-xl"
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
               />
             </div>
-
             <div className="flex gap-2 pt-1">
               <Button
                 type="button"
                 variant="outline"
+                className="flex-1"
                 onClick={() => setSupportOpen(false)}
-                className="h-10 flex-1 rounded-xl"
               >
                 Close
               </Button>
-              <Button type="submit" className="h-10 flex-1 rounded-xl">
-                <Send className="h-4 w-4" />
-                Send Message
+              <Button type="submit" className="flex-1">
+                <Send /> Send Message
               </Button>
             </div>
           </form>
         </DialogContent>
       </Dialog>
-
-      <Dialog
-        open={legalDialog !== null}
-        onOpenChange={(open) => {
-          if (!open) setLegalDialog(null);
-        }}
-      >
-        <DialogContent className="sm:max-w-lg rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>
-              {legalDialog === "terms" ? "Terms of Service" : "Privacy Policy"}
-            </DialogTitle>
-            <DialogDescription>
-              {legalDialog === "terms"
-                ? "Summary of TenantOS workspace terms for organizations and team members."
-                : "How TenantOS handles your account and organization data."}
-            </DialogDescription>
-          </DialogHeader>
-
-          {legalDialog === "terms" ? (
-            <div className="space-y-2.5 text-sm text-muted-foreground">
-              <p>
-                By creating a TenantOS account, you confirm that you are
-                authorized to set up and administer a workspace on behalf of
-                your organization.
-              </p>
-              <p>
-                Organization Admins are responsible for managing employee roles,
-                access permissions, and accurate organization profile details.
-              </p>
-              <p>
-                You agree not to misuse platform resources, attempt unauthorized
-                cross-tenant data access, or share account credentials.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2.5 text-sm text-muted-foreground">
-              <p>
-                TenantOS collects only the information needed to authenticate
-                your account and isolate your organization&apos;s workspace data
-                using row-level security.
-              </p>
-              <p>
-                Organization and employee records belong to your tenant and are
-                never shared across other organizations on the platform.
-              </p>
-              <p>
-                For data requests or account deletion, contact{" "}
-                <span className="font-medium text-foreground">
-                  {SUPPORT_EMAIL}
-                </span>
-                .
-              </p>
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setLegalDialog(null)}
-              className="rounded-xl"
-            >
-              Close
-            </Button>
-            <Button
-              type="button"
-              onClick={() => {
-                setAcceptedTerms(true);
-                setLegalDialog(null);
-              }}
-              className="rounded-xl"
-            >
-              Accept &amp; Continue
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
-
-function Field({
-  label,
-  id,
-  type = "text",
-  placeholder,
-  value,
-  onChange,
-  required = true,
-}: {
-  label: string;
-  id: string;
-  type?: string;
-  placeholder: string;
-  value: string;
-  onChange: (value: string) => void;
-  required?: boolean;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>
-        {label} {required && <span className="text-destructive">*</span>}
-      </Label>
-
-      <Input
-        id={id}
-        type={type}
-        required={required}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="h-11 rounded-xl"
-      />
     </div>
   );
 }
