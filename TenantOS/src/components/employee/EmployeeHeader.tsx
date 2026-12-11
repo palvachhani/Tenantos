@@ -2,11 +2,10 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, ChevronLeft, LogOut } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { fetchEmployeeAnnouncements } from "@/lib/employee-announcements";
 import { supabase } from "@/lib/supabase";
-import {
-  rememberPreferredLoginRole,
-  rememberPreferredOrganizationId,
-} from "@/lib/tenant-store";
+import { useTenant } from "@/lib/tenant-store";
+import { rememberPreferredLoginRole, rememberPreferredOrganizationId } from "@/lib/tenant-store";
 import type { EmployeePageKey } from "./EmployeeSidebar";
 
 const pageTitles: Record<EmployeePageKey, string> = {
@@ -32,13 +31,10 @@ type EmployeeHeaderProps = {
   onNavigate: (page: EmployeePageKey) => void;
 };
 
-export function EmployeeHeader({
-  activePage,
-  name,
-  onNavigate,
-}: EmployeeHeaderProps) {
+export function EmployeeHeader({ activePage, name, onNavigate }: EmployeeHeaderProps) {
   const navigate = useNavigate();
   const { signOut, user } = useAuth();
+  const { activeOrganizationId } = useTenant();
   const userId = user?.id;
   const [hasNewNotif, setHasNewNotif] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -67,38 +63,39 @@ export function EmployeeHeader({
       return;
     }
     const checkNew = async () => {
-      const [notificationResult, leaveResult] = await Promise.all([
-        supabase
-          .from("notifications")
-          .select("created_at")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        userId
-          ? supabase
-              .from("leave_requests")
-              .select("created_at")
-              .eq("employee_id", userId)
-              .order("created_at", { ascending: false })
-              .limit(1)
-              .maybeSingle()
-          : Promise.resolve({ data: null, error: null }),
-      ]);
-      const lastSeen =
-        typeof window !== "undefined"
-          ? window.localStorage.getItem("tenantos_emp_last_seen_notif_at")
-          : null;
-      const lastSeenMs = lastSeen ? new Date(lastSeen).getTime() : 0;
-      const newAnnouncement =
-        notificationResult.data?.created_at &&
-        new Date(notificationResult.data.created_at).getTime() > lastSeenMs;
-      const newLeaveRequest =
-        leaveResult.data?.created_at &&
-        new Date(leaveResult.data.created_at).getTime() > lastSeenMs;
-      setHasNewNotif(Boolean(newAnnouncement || newLeaveRequest));
+      try {
+        const [announcements, leaveResult] = await Promise.all([
+          user?.email && activeOrganizationId
+            ? fetchEmployeeAnnouncements(user.email, activeOrganizationId)
+            : Promise.resolve([]),
+          userId
+            ? supabase
+                .from("leave_requests")
+                .select("created_at")
+                .eq("employee_id", userId)
+                .order("created_at", { ascending: false })
+                .limit(1)
+                .maybeSingle()
+            : Promise.resolve({ data: null, error: null }),
+        ]);
+        const lastSeen =
+          typeof window !== "undefined"
+            ? window.localStorage.getItem("tenantos_emp_last_seen_notif_at")
+            : null;
+        const lastSeenMs = lastSeen ? new Date(lastSeen).getTime() : 0;
+        const announcementCreatedAt = announcements[0]?.created_at;
+        const newAnnouncement =
+          announcementCreatedAt && new Date(announcementCreatedAt).getTime() > lastSeenMs;
+        const newLeaveRequest =
+          leaveResult.data?.created_at &&
+          new Date(leaveResult.data.created_at).getTime() > lastSeenMs;
+        setHasNewNotif(Boolean(newAnnouncement || newLeaveRequest));
+      } catch (error) {
+        console.error("Failed to check employee notification updates:", error);
+      }
     };
     void checkNew();
-  }, [activePage, userId]);
+  }, [activeOrganizationId, activePage, user?.email, userId]);
 
   const date = new Intl.DateTimeFormat("en", {
     weekday: "long",
@@ -128,7 +125,10 @@ export function EmployeeHeader({
           onClick={() => {
             setHasNewNotif(false);
             if (typeof window !== "undefined") {
-              window.localStorage.setItem("tenantos_emp_last_seen_notif_at", new Date().toISOString());
+              window.localStorage.setItem(
+                "tenantos_emp_last_seen_notif_at",
+                new Date().toISOString(),
+              );
             }
             onNavigate("notifications");
           }}
@@ -145,12 +145,7 @@ export function EmployeeHeader({
           <strong>{name}</strong>
           <small>Employee</small>
         </div>
-        <button
-          type="button"
-          className="emp-signout"
-          onClick={handleSignOut}
-          disabled={signingOut}
-        >
+        <button type="button" className="emp-signout" onClick={handleSignOut} disabled={signingOut}>
           <LogOut size={16} aria-hidden="true" />
           <span>{signingOut ? "Signing out..." : "Sign out"}</span>
         </button>

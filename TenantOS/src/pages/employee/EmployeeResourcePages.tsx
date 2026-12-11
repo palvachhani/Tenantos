@@ -1,16 +1,14 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Mail } from "lucide-react";
 import { EmployeeDemoNotice } from "@/components/employee/EmployeeDemoNotice";
+import { formatAnnouncementAudience } from "@/lib/announcement-audience";
+import { fetchEmployeeAnnouncements } from "@/lib/employee-announcements";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
+import { useTenant } from "@/lib/tenant-store";
 
 export type EmployeeResourcePageKey =
-  | "projects"
-  | "team"
-  | "announcements"
-  | "calendar"
-  | "support"
-  | "settings";
+  "projects" | "team" | "announcements" | "calendar" | "support" | "settings";
 
 type ResourceItem = {
   title: string;
@@ -54,24 +52,8 @@ const resourcePages: Record<
   },
   announcements: {
     title: "Announcements",
-    description: "Updates shared with your company.",
-    items: [
-      {
-        title: "Quarterly town hall",
-        detail: "People & Culture · Friday at 3:00 PM",
-        status: "This week",
-      },
-      {
-        title: "Benefits enrollment is open",
-        detail: "People & Culture · Review your options by December 20",
-        status: "Action needed",
-      },
-      {
-        title: "Office holiday schedule",
-        detail: "Operations · Updated December 1",
-        status: "Company update",
-      },
-    ],
+    description: "Updates shared with your company, department, or projects.",
+    items: [],
   },
   calendar: {
     title: "Calendar",
@@ -93,37 +75,29 @@ const resourcePages: Record<
   },
 };
 
-export function EmployeeResourcePage({
-  page,
-}: {
-  page: EmployeeResourcePageKey;
-}) {
+export function EmployeeResourcePage({ page }: { page: EmployeeResourcePageKey }) {
   const { user } = useAuth();
+  const { activeOrganizationId } = useTenant();
   const [liveItems, setLiveItems] = useState<ResourceItem[] | null>(null);
 
   useEffect(() => {
-    if (
-      page !== "projects" &&
-      page !== "team" &&
-      page !== "announcements" &&
-      page !== "calendar"
-    ) {
+    if (page !== "projects" && page !== "team" && page !== "announcements" && page !== "calendar") {
       setLiveItems(null);
       return;
     }
 
     if (page === "announcements") {
       const loadAnnouncements = async () => {
-        const [{ data: notifData }, empRes] = await Promise.all([
-          supabase
-            .from("notifications")
-            .select("*")
-            .order("created_at", { ascending: false }),
-          user?.email
+        const [notifData, empRes] = await Promise.all([
+          user?.email && activeOrganizationId
+            ? fetchEmployeeAnnouncements(user.email, activeOrganizationId)
+            : Promise.resolve([]),
+          user?.email && activeOrganizationId
             ? supabase
                 .from("employees")
                 .select("id")
                 .eq("email", user.email)
+                .eq("organization_id", activeOrganizationId)
                 .limit(1)
                 .maybeSingle()
             : Promise.resolve({ data: null }),
@@ -140,7 +114,7 @@ export function EmployeeResourcePage({
             .limit(10);
 
           const pIds = Array.from(
-            new Set((myTasks ?? []).map((t) => t.project_id).filter(Boolean))
+            new Set((myTasks ?? []).map((t) => t.project_id).filter(Boolean)),
           );
           if (pIds.length > 0) {
             const { data: projData } = await supabase
@@ -169,23 +143,26 @@ export function EmployeeResourcePage({
           feed.push({
             title: String(n.title || "Announcement"),
             detail: String(n.message || ""),
-            status: n.audience ? String(n.audience) : "All",
+            status: formatAnnouncementAudience(n.audience),
           });
         }
 
         setLiveItems(feed);
       };
-      loadAnnouncements();
+      void loadAnnouncements().catch((error) => {
+        console.error("Failed to load targeted announcements:", error);
+      });
       return;
     }
 
-    if (!user?.email) return;
+    if (!user?.email || !activeOrganizationId) return;
 
     const loadLive = async () => {
       const { data: emp } = await supabase
         .from("employees")
         .select("id")
         .eq("email", user.email)
+        .eq("organization_id", activeOrganizationId)
         .limit(1)
         .maybeSingle();
 
@@ -200,7 +177,7 @@ export function EmployeeResourcePage({
         .eq("employee_id", emp.id);
 
       const projectIds = Array.from(
-        new Set((myTasks ?? []).map((t) => t.project_id).filter(Boolean))
+        new Set((myTasks ?? []).map((t) => t.project_id).filter(Boolean)),
       );
 
       if (projectIds.length === 0) {
@@ -253,11 +230,9 @@ export function EmployeeResourcePage({
         setLiveItems(
           (projData ?? []).map((p) => ({
             title: String(p.name || "Untitled project"),
-            detail: p.due_date
-              ? `Due ${new Date(p.due_date).toLocaleDateString()}`
-              : "No due date",
+            detail: p.due_date ? `Due ${new Date(p.due_date).toLocaleDateString()}` : "No due date",
             status: String(p.status || "Active"),
-          }))
+          })),
         );
         return;
       }
@@ -272,8 +247,8 @@ export function EmployeeResourcePage({
         new Set(
           (sharedTasks ?? [])
             .map((t) => t.employee_id)
-            .filter((id): id is string => Boolean(id) && id !== emp.id)
-        )
+            .filter((id): id is string => Boolean(id) && id !== emp.id),
+        ),
       );
 
       if (teammateIds.length === 0) {
@@ -289,16 +264,14 @@ export function EmployeeResourcePage({
       setLiveItems(
         (teammates ?? []).map((m) => ({
           title:
-            [m.first_name, m.last_name].filter(Boolean).join(" ").trim() ||
-            m.email ||
-            "Teammate",
+            [m.first_name, m.last_name].filter(Boolean).join(" ").trim() || m.email || "Teammate",
           detail: `${m.title || "Employee"} · ${m.department || "General"}`,
-        }))
+        })),
       );
     };
 
     loadLive();
-  }, [page, user?.email]);
+  }, [activeOrganizationId, page, user?.email]);
 
   if (page === "support") return <EmployeeSupportPage />;
   if (page === "settings") return <EmployeeSettingsPage />;
@@ -332,16 +305,15 @@ export function EmployeeResourcePage({
             </p>
           ) : (
             items.map((item) => (
-            <article className="emp-notification-row" key={item.title}>
-              <div className="emp-notification-copy">
-                <strong>{item.title}</strong>
-                <p>{item.detail}</p>
-              </div>
-              {item.status && (
-                <span className="emp-status info">{item.status}</span>
-              )}
-            </article>
-          )))}
+              <article className="emp-notification-row" key={item.title}>
+                <div className="emp-notification-copy">
+                  <strong>{item.title}</strong>
+                  <p>{item.detail}</p>
+                </div>
+                {item.status && <span className="emp-status info">{item.status}</span>}
+              </article>
+            ))
+          )}
         </div>
       </section>
     </>
@@ -360,8 +332,8 @@ function EmployeeSupportPage() {
       <section className="emp-card">
         <h2>Contact support</h2>
         <p className="emp-muted-line">
-          Send a message to the TenantOS support team and include a short
-          description of what you need help with.
+          Send a message to the TenantOS support team and include a short description of what you
+          need help with.
         </p>
         <a
           className="emp-outline-btn"

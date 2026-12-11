@@ -8,7 +8,10 @@ import {
   MessageSquareText,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { formatAnnouncementAudience } from "@/lib/announcement-audience";
+import { fetchEmployeeAnnouncements } from "@/lib/employee-announcements";
 import { supabase } from "@/lib/supabase";
+import { useTenant } from "@/lib/tenant-store";
 
 type NotificationItem = {
   id: string;
@@ -22,6 +25,7 @@ type NotificationItem = {
 
 export function EmployeeNotifications() {
   const { user } = useAuth();
+  const { activeOrganizationId } = useTenant();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [filter, setFilter] = useState<"All" | "Unread">("All");
 
@@ -29,10 +33,10 @@ export function EmployeeNotifications() {
     const loadNotifications = async () => {
       const feed: NotificationItem[] = [];
 
-      const { data: notifData } = await supabase
-        .from("notifications")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const notifData =
+        user?.email && activeOrganizationId
+          ? await fetchEmployeeAnnouncements(user.email, activeOrganizationId)
+          : [];
 
       for (const n of notifData ?? []) {
         feed.push({
@@ -40,41 +44,36 @@ export function EmployeeNotifications() {
           title: String(n.title || "Announcement"),
           detail: String(n.message || ""),
           time: n.created_at ? new Date(n.created_at).toLocaleDateString() : "Recent",
-          category: String(n.audience || "Company"),
+          category: formatAnnouncementAudience(n.audience),
           unread: !n.is_read,
           icon: MessageSquareText,
         });
       }
 
-      if (user?.email) {
+      if (user?.email && activeOrganizationId) {
         const { data: emp } = await supabase
           .from("employees")
           .select("id")
           .eq("email", user.email)
+          .eq("organization_id", activeOrganizationId)
           .limit(1)
           .maybeSingle();
 
         if (emp?.id) {
-          const [{ data: tasks }, { data: leaves }, { data: payroll }] =
-            await Promise.all([
-              supabase
-                .from("employee_tasks")
-                .select("id, title, project_id, priority, status, created_at")
-                .eq("employee_id", emp.id)
-                .order("created_at", { ascending: false }),
-              supabase
-                .from("leave_requests")
-                .select("id, leave_type, status, start_date, end_date")
-                .eq("employee_id", user.id),
-              supabase
-                .from("employee_payroll")
-                .select("id, status")
-                .eq("employee_id", emp.id),
-            ]);
+          const [{ data: tasks }, { data: leaves }, { data: payroll }] = await Promise.all([
+            supabase
+              .from("employee_tasks")
+              .select("id, title, project_id, priority, status, created_at")
+              .eq("employee_id", emp.id)
+              .order("created_at", { ascending: false }),
+            supabase
+              .from("leave_requests")
+              .select("id, leave_type, status, start_date, end_date")
+              .eq("employee_id", user.id),
+            supabase.from("employee_payroll").select("id, status").eq("employee_id", emp.id),
+          ]);
 
-          const pIds = Array.from(
-            new Set((tasks ?? []).map((t) => t.project_id).filter(Boolean))
-          );
+          const pIds = Array.from(new Set((tasks ?? []).map((t) => t.project_id).filter(Boolean)));
           if (pIds.length > 0) {
             const { data: projData } = await supabase
               .from("projects")
@@ -125,7 +124,7 @@ export function EmployeeNotifications() {
               ? Number(window.localStorage.getItem("tenantos_pay_day") || 1)
               : 1;
           const isPaid = (payroll ?? []).some(
-            (p) => String(p.status || "").toLowerCase() === "paid"
+            (p) => String(p.status || "").toLowerCase() === "paid",
           );
           if (typeof window !== "undefined" && window.localStorage.getItem("tenantos_pay_day")) {
             feed.push({
@@ -155,21 +154,23 @@ export function EmployeeNotifications() {
       const readIds = new Set<string>(
         typeof window !== "undefined"
           ? JSON.parse(window.localStorage.getItem("tenantos_emp_read_notifs") || "[]")
-          : []
+          : [],
       );
       setNotifications(
-        feed.map((item) => (readIds.has(item.id) ? { ...item, unread: false } : item))
+        feed.map((item) => (readIds.has(item.id) ? { ...item, unread: false } : item)),
       );
     };
 
     const refreshOnFocus = () => {
-      void loadNotifications();
+      void loadNotifications().catch((error) => {
+        console.error("Failed to load employee notifications:", error);
+      });
     };
 
     refreshOnFocus();
     window.addEventListener("focus", refreshOnFocus);
     return () => window.removeEventListener("focus", refreshOnFocus);
-  }, [user?.email]);
+  }, [activeOrganizationId, user?.email, user?.id]);
 
   const unreadCount = notifications.filter((notification) => notification.unread).length;
   const visible =
@@ -194,7 +195,7 @@ export function EmployeeNotifications() {
               if (typeof window !== "undefined") {
                 window.localStorage.setItem(
                   "tenantos_emp_read_notifs",
-                  JSON.stringify(next.map((i) => i.id))
+                  JSON.stringify(next.map((i) => i.id)),
                 );
               }
               return next;
@@ -250,16 +251,16 @@ export function EmployeeNotifications() {
                     onClick={() =>
                       setNotifications((current) => {
                         const next = current.map((item) =>
-                          item.id === notification.id ? { ...item, unread: false } : item
+                          item.id === notification.id ? { ...item, unread: false } : item,
                         );
                         if (typeof window !== "undefined") {
                           const existing: string[] = JSON.parse(
-                            window.localStorage.getItem("tenantos_emp_read_notifs") || "[]"
+                            window.localStorage.getItem("tenantos_emp_read_notifs") || "[]",
                           );
                           if (!existing.includes(notification.id)) {
                             window.localStorage.setItem(
                               "tenantos_emp_read_notifs",
-                              JSON.stringify([...existing, notification.id])
+                              JSON.stringify([...existing, notification.id]),
                             );
                           }
                         }

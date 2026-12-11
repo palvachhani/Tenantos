@@ -18,8 +18,10 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { TenantMark } from "@/components/tenant/TenantMark";
+import { fetchEmployeeAnnouncements } from "@/lib/employee-announcements";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
+import { useTenant } from "@/lib/tenant-store";
 
 export type EmployeePageKey =
   | "dashboard"
@@ -65,6 +67,7 @@ export function EmployeeSidebar({ activePage, onNavigate, name, email }: Employe
   const [hasNewNotif, setHasNewNotif] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const { user } = useAuth();
+  const { activeOrganizationId } = useTenant();
   const userId = user?.id;
 
   useEffect(() => {
@@ -80,38 +83,39 @@ export function EmployeeSidebar({ activePage, onNavigate, name, email }: Employe
       return;
     }
     const checkNew = async () => {
-      const [notificationResult, leaveResult] = await Promise.all([
-        supabase
-          .from("notifications")
-          .select("created_at")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        userId
-          ? supabase
-              .from("leave_requests")
-              .select("created_at")
-              .eq("employee_id", userId)
-              .order("created_at", { ascending: false })
-              .limit(1)
-              .maybeSingle()
-          : Promise.resolve({ data: null, error: null }),
-      ]);
-      const lastSeen =
-        typeof window !== "undefined"
-          ? window.localStorage.getItem("tenantos_emp_last_seen_notif_at")
-          : null;
-      const lastSeenMs = lastSeen ? new Date(lastSeen).getTime() : 0;
-      const newAnnouncement =
-        notificationResult.data?.created_at &&
-        new Date(notificationResult.data.created_at).getTime() > lastSeenMs;
-      const newLeaveRequest =
-        leaveResult.data?.created_at &&
-        new Date(leaveResult.data.created_at).getTime() > lastSeenMs;
-      setHasNewNotif(Boolean(newAnnouncement || newLeaveRequest));
+      try {
+        const [announcements, leaveResult] = await Promise.all([
+          user?.email && activeOrganizationId
+            ? fetchEmployeeAnnouncements(user.email, activeOrganizationId)
+            : Promise.resolve([]),
+          userId
+            ? supabase
+                .from("leave_requests")
+                .select("created_at")
+                .eq("employee_id", userId)
+                .order("created_at", { ascending: false })
+                .limit(1)
+                .maybeSingle()
+            : Promise.resolve({ data: null, error: null }),
+        ]);
+        const lastSeen =
+          typeof window !== "undefined"
+            ? window.localStorage.getItem("tenantos_emp_last_seen_notif_at")
+            : null;
+        const lastSeenMs = lastSeen ? new Date(lastSeen).getTime() : 0;
+        const announcementCreatedAt = announcements[0]?.created_at;
+        const newAnnouncement =
+          announcementCreatedAt && new Date(announcementCreatedAt).getTime() > lastSeenMs;
+        const newLeaveRequest =
+          leaveResult.data?.created_at &&
+          new Date(leaveResult.data.created_at).getTime() > lastSeenMs;
+        setHasNewNotif(Boolean(newAnnouncement || newLeaveRequest));
+      } catch (error) {
+        console.error("Failed to check employee notification updates:", error);
+      }
     };
     void checkNew();
-  }, [activePage, userId]);
+  }, [activeOrganizationId, activePage, user?.email, userId]);
 
   const initials = name
     .split(/\s+/)
