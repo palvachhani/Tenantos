@@ -2,7 +2,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { CalendarDays, Check, Plus } from "lucide-react";
 import { toast } from "sonner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { supabase } from "@/lib/supabase";
+import { getTodayDateInputValue } from "@/lib/utils";
 
 type LeaveRequest = {
   id: string;
@@ -358,11 +366,16 @@ export function EmployeeLeave({
           >
             <label>
               Leave type
-              <select name="type" required>
-                <option>Annual leave</option>
-                <option>Sick leave</option>
-                <option>Personal day</option>
-              </select>
+              <Select name="type" defaultValue="Annual leave">
+                <SelectTrigger className="mt-1 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Annual leave">Annual leave</SelectItem>
+                  <SelectItem value="Sick leave">Sick leave</SelectItem>
+                  <SelectItem value="Personal day">Personal day</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
 
             <label>
@@ -370,7 +383,7 @@ export function EmployeeLeave({
               <input
                 type="date"
                 name="start"
-                min={new Date().toISOString().slice(0, 10)}
+                min={getTodayDateInputValue()}
                 required
               />
             </label>
@@ -380,7 +393,7 @@ export function EmployeeLeave({
               <input
                 type="date"
                 name="end"
-                min={new Date().toISOString().slice(0, 10)}
+                min={getTodayDateInputValue()}
                 required
               />
             </label>

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Fragment, useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, Search, Shield, UserCheck, UserX } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, ChevronDown, ChevronRight, Search, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import {
@@ -44,20 +44,26 @@ type OrgRow = {
   created_at?: string | null;
 };
 
-interface OrgMemberRow {
+interface OrgEmployeeRow {
   id: string;
-  user_id: string;
   organization_id: string;
-  role: string;
-  status: string;
-  display_name: string;
+  first_name: string | null;
+  last_name: string | null;
+  full_name: string | null;
+  name: string | null;
+  email: string | null;
+  department: string | null;
+  title: string | null;
+  status: string | null;
 }
 
 function Orgs() {
   const { role } = useTenant();
   const [orgs, setOrgs] = useState<OrgRow[]>([]);
-  const [members, setMembers] = useState<OrgMemberRow[]>([]);
-  const [expandedOrgId, setExpandedOrgId] = useState<string | null>(null);
+  const [employees, setEmployees] = useState<OrgEmployeeRow[]>([]);
+  const [employeesError, setEmployeesError] = useState<string | null>(null);
+  const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
+  const [employeesExpanded, setEmployeesExpanded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");
@@ -68,39 +74,42 @@ function Orgs() {
     const loadOrgs = async () => {
       try {
         setLoading(true);
-        const [{ data, error }, { data: memData }, { data: empData }] =
-          await Promise.all([
-            supabase
-              .from("organizations")
-              .select("id, name, slug, industry, status, plan, created_at")
-              .order("created_at", { ascending: false }),
-            supabase
-              .from("organization_members")
-              .select("id, user_id, organization_id, role, status"),
-            supabase.from("employees").select("*"),
-          ]);
+        const [organizationsResult, employeesResult] = await Promise.all([
+          supabase
+            .from("organizations")
+            .select("id, name, slug, industry, status, plan, created_at")
+            .order("created_at", { ascending: false }),
+          supabase.from("employees").select("*"),
+        ]);
 
-        if (error) throw error;
-        setOrgs(data ?? []);
+        if (organizationsResult.error) throw organizationsResult.error;
+        setOrgs(organizationsResult.data ?? []);
 
-        const nameMap = new Map<string, string>();
-        for (const emp of empData ?? []) {
-          const key = emp.user_id || emp.id;
-          const label = emp.full_name || emp.name || emp.email;
-          if (key && label) nameMap.set(key, label);
+        if (employeesResult.error) {
+          console.error("Failed to load organization employees:", employeesResult.error);
+          setEmployees([]);
+          setEmployeesError(employeesResult.error.message);
+          toast.error("Organizations loaded, but employee records could not be loaded.");
+        } else {
+          setEmployees(
+            (employeesResult.data ?? []).map((employee) => ({
+              id: String(employee.id),
+              organization_id: String(employee.organization_id ?? ""),
+              first_name: employee.first_name ?? null,
+              last_name: employee.last_name ?? null,
+              full_name: employee.full_name ?? null,
+              name: employee.name ?? null,
+              email: employee.email ?? null,
+              department: employee.department ?? null,
+              title: employee.title ?? null,
+              status: employee.status ?? null,
+            })),
+          );
+          setEmployeesError(null);
         }
-
-        setMembers(
-          (memData ?? []).map((m) => ({
-            ...m,
-            display_name: nameMap.get(m.user_id) ?? m.user_id,
-          }))
-        );
       } catch (err) {
         console.error("Failed to load organizations:", err);
-        toast.error(
-          err instanceof Error ? err.message : "Failed to load organizations."
-        );
+        toast.error(err instanceof Error ? err.message : "Failed to load organizations.");
       } finally {
         setLoading(false);
       }
@@ -109,241 +118,262 @@ function Orgs() {
     loadOrgs();
   }, [role]);
 
-  const toggleMemberStatus = async (m: OrgMemberRow) => {
-    const nextStatus =
-      m.status.toLowerCase() === "suspended" ? "active" : "suspended";
-    const { error } = await supabase
-      .from("organization_members")
-      .update({ status: nextStatus })
-      .eq("id", m.id);
-
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-
-    setMembers((prev) =>
-      prev.map((item) =>
-        item.id === m.id ? { ...item, status: nextStatus } : item
-      )
-    );
-    toast.success(
-      `User ${nextStatus === "active" ? "activated" : "suspended"}.`
-    );
-  };
-
   if (role !== "Super Admin") {
-    return (
-      <p className="text-muted-foreground">
-        Only Super Admins can view all organizations.
-      </p>
-    );
+    return <p className="text-muted-foreground">Only Super Admins can view all organizations.</p>;
   }
 
   const list = orgs.filter(
     (o) =>
       o.name.toLowerCase().includes(q.toLowerCase()) &&
-      (status === "all" || (o.status ?? "Active") === status)
+      (status === "all" || (o.status ?? "Active") === status),
+  );
+  const selectedOrganization = orgs.find((organization) => organization.id === selectedOrgId);
+  const organizationEmployees = employees.filter(
+    (employee) => employee.organization_id === selectedOrganization?.id,
   );
 
   return (
     <div>
-      <PageHeader
-        title="Organizations"
-        sub="Manage all registered tenants and their subscriptions."
-      />
-      <div className="mb-4 flex flex-wrap gap-3">
-        <div className="relative w-72">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search organizations…"
-            className="bg-card pl-9"
+      {selectedOrganization ? (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedOrgId(null);
+              setEmployeesExpanded(false);
+            }}
+            className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            All organizations
+          </button>
+          <PageHeader
+            title={selectedOrganization.name || "Untitled organization"}
+            sub="Organization details and employees."
           />
-        </div>
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="w-40 bg-card">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Status</SelectItem>
-            {["Active", "Trial", "Past Due", "Suspended"].map((s) => (
-              <SelectItem key={s} value={s}>
-                {s}
-              </SelectItem>
+          <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ["Slug", selectedOrganization.slug || "—"],
+              ["Industry", selectedOrganization.industry || "—"],
+              ["Plan", selectedOrganization.plan || "Starter"],
+              ["Status", selectedOrganization.status || "Active"],
+              [
+                "Created",
+                selectedOrganization.created_at
+                  ? new Date(selectedOrganization.created_at).toLocaleDateString()
+                  : "—",
+              ],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-xl border bg-card p-5 shadow-sm">
+                <p className="text-sm text-muted-foreground">{label}</p>
+                <p className="mt-2 font-medium">{value}</p>
+              </div>
             ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
-        <table className="w-full text-sm">
-          <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-            <tr className="border-b">
-              {["Organization", "Slug", "Plan", "Status", "Created"].map(
-                (h) => (
-                  <th key={h} className="px-5 py-4 font-medium">
-                    {h}
-                  </th>
-                )
+          </div>
+
+          <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+            <button
+              type="button"
+              aria-expanded={employeesExpanded}
+              onClick={() => setEmployeesExpanded((expanded) => !expanded)}
+              className="flex w-full items-center justify-between gap-4 p-5 text-left hover:bg-muted/40"
+            >
+              <span className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <Users className="h-5 w-5" />
+                </span>
+                <span>
+                  <span className="block font-semibold">Employees</span>
+                  <span className="mt-1 block text-sm text-muted-foreground">
+                    View employees in this organization
+                  </span>
+                </span>
+              </span>
+              {employeesExpanded ? (
+                <ChevronDown className="h-5 w-5 text-muted-foreground" />
+              ) : (
+                <ChevronRight className="h-5 w-5 text-muted-foreground" />
               )}
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td
-                  colSpan={5}
-                  className="px-5 py-8 text-center text-muted-foreground"
-                >
-                  Loading organizations…
-                </td>
-              </tr>
-            ) : list.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={5}
-                  className="px-5 py-8 text-center text-muted-foreground"
-                >
-                  No organizations found.
-                </td>
-              </tr>
-            ) : (
-              list.map((o) => {
-                const orgMembers = members.filter(
-                  (m) => m.organization_id === o.id
-                );
-                const isExpanded = expandedOrgId === o.id;
-                return (
-                  <Fragment key={o.id}>
-                    <tr
-                      onClick={() =>
-                        setExpandedOrgId(isExpanded ? null : o.id)
-                      }
-                      className="cursor-pointer border-b last:border-0 hover:bg-muted/40"
-                    >
+            </button>
+            {employeesExpanded && (
+              <div className="border-t">
+                <div className="border-b bg-muted/20 px-5 py-4">
+                  <p className="text-sm text-muted-foreground">Total employees</p>
+                  <p className="mt-1 text-2xl font-semibold">
+                    {employeesError ? "—" : organizationEmployees.length}
+                  </p>
+                </div>
+                {employeesError ? (
+                  <p role="alert" className="p-5 text-sm text-destructive">
+                    Unable to load employees: {employeesError}
+                  </p>
+                ) : organizationEmployees.length === 0 ? (
+                  <p className="p-5 text-sm text-muted-foreground">
+                    No employees are registered in this organization.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b text-xs uppercase tracking-wide text-muted-foreground">
+                        <tr>
+                          {["Employee", "Department", "Title", "Status"].map((heading) => (
+                            <th key={heading} className="px-5 py-3 font-medium">
+                              {heading}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {organizationEmployees.map((employee) => {
+                          const employeeName =
+                            [employee.first_name, employee.last_name].filter(Boolean).join(" ") ||
+                            employee.full_name ||
+                            employee.name ||
+                            "Unnamed employee";
+                          const normalizedStatus = employee.status?.toLowerCase();
+                          const statusLabel =
+                            normalizedStatus === "suspended"
+                              ? "Suspended"
+                              : normalizedStatus === "invited"
+                                ? "Invited"
+                                : "Active";
+
+                          return (
+                            <tr key={employee.id}>
+                              <td className="px-5 py-3">
+                                <p className="font-medium">{employeeName}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {employee.email || "—"}
+                                </p>
+                              </td>
+                              <td className="px-5 py-3">{employee.department || "—"}</td>
+                              <td className="px-5 py-3">{employee.title || "—"}</td>
+                              <td className="px-5 py-3">
+                                <StatusBadge status={statusLabel} />
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        </>
+      ) : (
+        <>
+          <PageHeader
+            title="Organizations"
+            sub="Manage all registered tenants and their subscriptions."
+          />
+          <div className="mb-4 flex flex-wrap gap-3">
+            <div className="relative w-72">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search organizations…"
+                className="bg-card pl-9"
+              />
+            </div>
+            <Select value={status} onValueChange={setStatus}>
+              <SelectTrigger className="w-40 bg-card">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                {["Active", "Trial", "Past Due", "Suspended"].map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {s}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="overflow-x-auto rounded-xl border bg-card shadow-sm">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr className="border-b">
+                  {["Organization", "Slug", "Plan", "Status", "Created"].map((heading) => (
+                    <th key={heading} className="px-5 py-4 font-medium">
+                      {heading}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-8 text-center text-muted-foreground">
+                      Loading organizations…
+                    </td>
+                  </tr>
+                ) : list.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-8 text-center text-muted-foreground">
+                      No organizations found.
+                    </td>
+                  </tr>
+                ) : (
+                  list.map((organization) => (
+                    <tr key={organization.id} className="border-b last:border-0 hover:bg-muted/40">
                       <td className="px-5 py-3">
-                        <div className="flex items-center gap-3">
-                          {isExpanded ? (
-                            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                          )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedOrgId(organization.id);
+                            setEmployeesExpanded(false);
+                          }}
+                          className="flex items-center gap-3 text-left"
+                        >
                           <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-xs font-semibold text-primary">
-                            {o.name
+                            {(organization.name || "Untitled")
                               .split(" ")
-                              .map((w) => w[0])
+                              .map((word) => word[0])
                               .join("")
                               .slice(0, 2)}
                           </span>
-                          <div>
-                            <p className="font-medium">{o.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {o.industry || "—"} • {orgMembers.length} users
-                            </p>
-                          </div>
-                        </div>
+                          <span>
+                            <span className="block font-medium">
+                              {organization.name || "Untitled"}
+                            </span>
+                            <span className="block text-xs text-muted-foreground">
+                              {organization.industry || "—"}
+                            </span>
+                          </span>
+                        </button>
                       </td>
                       <td className="px-5 py-3 text-muted-foreground">
-                        {o.slug || "—"}
+                        {organization.slug || "—"}
                       </td>
                       <td className="px-5 py-3">
                         <span className="rounded-full bg-muted px-3 py-1 text-xs">
-                          {o.plan || "Starter"}
+                          {organization.plan || "Starter"}
                         </span>
                       </td>
                       <td className="px-5 py-3">
                         <StatusBadge
                           status={
-                            (o.status as
-                              | "Active"
-                              | "Trial"
-                              | "Past Due"
-                              | "Suspended") || "Active"
+                            (organization.status as
+                              "Active" | "Trial" | "Past Due" | "Suspended") || "Active"
                           }
                         />
                       </td>
                       <td className="px-5 py-3 text-muted-foreground">
-                        {o.created_at
-                          ? new Date(o.created_at).toLocaleDateString()
+                        {organization.created_at
+                          ? new Date(organization.created_at).toLocaleDateString()
                           : "—"}
                       </td>
                     </tr>
-                    {isExpanded && (
-                      <tr className="border-b bg-muted/20">
-                        <td colSpan={5} className="px-8 py-4">
-                          {orgMembers.length === 0 ? (
-                            <p className="text-xs text-muted-foreground">
-                              No employees or admins in this organization yet.
-                            </p>
-                          ) : (
-                            <table className="w-full text-left text-xs">
-                              <thead className="border-b text-muted-foreground">
-                                <tr>
-                                  <th className="py-2">Name</th>
-                                  <th className="py-2">Role</th>
-                                  <th className="py-2">Status</th>
-                                  <th className="py-2 text-right">Action</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y">
-                                {orgMembers.map((m) => (
-                                  <tr key={m.id}>
-                                    <td className="py-2 font-medium">
-                                      {m.display_name}
-                                    </td>
-                                    <td className="py-2">
-                                      <span className="inline-flex items-center gap-1">
-                                        <Shield className="h-3 w-3 text-primary" />
-                                        {m.role}
-                                      </span>
-                                    </td>
-                                    <td className="py-2">
-                                      <StatusBadge
-                                        status={
-                                          m.status.toLowerCase() === "suspended"
-                                            ? "Suspended"
-                                            : m.status.toLowerCase() === "invited"
-                                              ? "Invited"
-                                              : "Active"
-                                        }
-                                      />
-                                    </td>
-                                    <td className="py-2 text-right">
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          toggleMemberStatus(m);
-                                        }}
-                                        className="inline-flex items-center gap-1 rounded border bg-card px-2.5 py-1 hover:bg-muted"
-                                      >
-                                        {m.status.toLowerCase() === "suspended" ? (
-                                          <>
-                                            <UserCheck className="h-3 w-3" /> Activate
-                                          </>
-                                        ) : (
-                                          <>
-                                            <UserX className="h-3 w-3" /> Suspend
-                                          </>
-                                        )}
-                                      </button>
-                                    </td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          )}
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }

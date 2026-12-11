@@ -1,9 +1,6 @@
 import { useState } from "react";
 import { EmployeeHeader } from "@/components/employee/EmployeeHeader";
-import {
-  EmployeeSidebar,
-  type EmployeePageKey,
-} from "@/components/employee/EmployeeSidebar";
+import { EmployeeSidebar, type EmployeePageKey } from "@/components/employee/EmployeeSidebar";
 import { EmployeeAttendance } from "@/pages/employee/EmployeeAttendance";
 import { EmployeeDashboard } from "@/pages/employee/EmployeeDashboard";
 import { EmployeeDocuments } from "@/pages/employee/EmployeeDocuments";
@@ -24,17 +21,18 @@ export function EmployeeWorkspace() {
   const { user } = useAuth();
   const { employees, activeOrganizationId, loading, error, updateEmployee } = useTenant();
   const [activePage, setActivePage] = useState<EmployeePageKey>("dashboard");
+  const [taskRefreshKey, setTaskRefreshKey] = useState(0);
+  const refreshTasks = () => setTaskRefreshKey((current) => current + 1);
   const employee =
     employees.find(
-      (item) =>
-        item.authUserId === user?.id &&
-        item.organizationId === activeOrganizationId,
+      (item) => item.authUserId === user?.id && item.organizationId === activeOrganizationId,
     ) ??
     employees.find(
       (item) =>
         item.email.toLowerCase() === user?.email?.toLowerCase() &&
         item.organizationId === activeOrganizationId,
-    ) ?? null;
+    ) ??
+    null;
   const name = employee
     ? `${employee.firstName} ${employee.lastName}`.trim()
     : String(
@@ -69,14 +67,15 @@ export function EmployeeWorkspace() {
         email={employee?.email || user?.email || ""}
       />
       <div className="emp-main">
-        <EmployeeHeader
-          activePage={activePage}
-          name={name}
-          onNavigate={setActivePage}
-        />
+        <EmployeeHeader activePage={activePage} name={name} onNavigate={setActivePage} />
         <main className="emp-content">
           <div className="emp-page-view" hidden={activePage !== "dashboard"}>
-            <EmployeeDashboard employee={employee} onNavigate={setActivePage} />
+            <EmployeeDashboard
+              employee={employee}
+              onNavigate={setActivePage}
+              onTaskUpdated={refreshTasks}
+              taskRefreshKey={taskRefreshKey}
+            />
           </div>
           <div className="emp-page-view" hidden={activePage !== "profile"}>
             <EmployeeProfile
@@ -93,22 +92,19 @@ export function EmployeeWorkspace() {
             />
           </div>
           <div className="emp-page-view" hidden={activePage !== "tasks"}>
-            <EmployeeTasks />
+            <EmployeeTasks
+              employee={employee}
+              onTaskUpdated={refreshTasks}
+              taskRefreshKey={taskRefreshKey}
+            />
           </div>
-          {(
-            [
-              "projects",
-              "team",
-              "announcements",
-              "calendar",
-              "support",
-              "settings",
-            ] as const
-          ).map((page: EmployeeResourcePageKey) => (
-            <div className="emp-page-view" hidden={activePage !== page} key={page}>
-              <EmployeeResourcePage page={page} />
-            </div>
-          ))}
+          {(["projects", "team", "announcements", "calendar", "support", "settings"] as const).map(
+            (page: EmployeeResourcePageKey) => (
+              <div className="emp-page-view" hidden={activePage !== page} key={page}>
+                <EmployeeResourcePage page={page} />
+              </div>
+            ),
+          )}
           <div className="emp-page-view" hidden={activePage !== "leave"}>
             <EmployeeLeave
               employeeId={employee?.id ?? null}

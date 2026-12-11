@@ -6,6 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { getTodayDateInputValue } from "@/lib/utils";
+import {
   createProject,
   createTask,
   deleteProject,
@@ -54,12 +62,15 @@ type TaskRow = {
 type EmployeeOption = {
   id: string;
   name: string;
+  department: string;
 };
 
 function Tasks() {
+  const today = getTodayDateInputValue();
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
+  const [departments, setDepartments] = useState<string[]>([]);
   const [selectedProject, setSelectedProject] = useState<ProjectRow | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -70,6 +81,7 @@ function Tasks() {
 
   const [taskOpen, setTaskOpen] = useState(false);
   const [taskTitle, setTaskTitle] = useState("");
+  const [taskDepartment, setTaskDepartment] = useState("");
   const [taskEmpId, setTaskEmpId] = useState("");
   const [taskPriority, setTaskPriority] = useState("Medium");
   const [taskDue, setTaskDue] = useState("");
@@ -78,12 +90,14 @@ function Tasks() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [projData, taskData, empMap, empRes] = await Promise.all([
+      const [projData, taskData, empMap, empRes, deptRes] = await Promise.all([
         fetchProjects(),
         fetchTasks(),
         fetchEmployeeNameMap(),
-        supabase.from("employees").select("id, first_name, last_name, email"),
+        supabase.from("employees").select("id, first_name, last_name, email, department"),
+        supabase.from("departments").select("name").order("name", { ascending: true }),
       ]);
+      if (deptRes.error) throw deptRes.error;
 
       setProjects(
         projData.map((p) => ({
@@ -111,15 +125,26 @@ function Tasks() {
         })
       );
 
-      setEmployees(
-        (empRes.data ?? []).map((e) => ({
-          id: String(e.id),
-          name:
-            [e.first_name, e.last_name].filter(Boolean).join(" ").trim() ||
-            e.email ||
-            "Unnamed",
-        }))
-      );
+      const employeeOptions = (empRes.data ?? []).map((e) => ({
+        id: String(e.id),
+        name: [e.first_name, e.last_name].filter(Boolean).join(" ").trim() || e.email || "Unnamed",
+        department:
+          typeof e.department === "string" && e.department.trim()
+            ? e.department.trim()
+            : "Unassigned",
+      }));
+      setEmployees(employeeOptions);
+
+      const departmentsByName = new Map<string, string>();
+      for (const department of [
+        ...(deptRes.data ?? []).map((row) => row.name),
+        ...employeeOptions.map((employee) => employee.department),
+      ]) {
+        if (typeof department !== "string" || !department.trim()) continue;
+        const name = department.trim();
+        departmentsByName.set(name.toLowerCase(), name);
+      }
+      setDepartments([...departmentsByName.values()].sort((a, b) => a.localeCompare(b)));
     } catch (err) {
       console.error("Failed to load projects/tasks:", err);
       toast.error(err instanceof Error ? err.message : "Failed to load projects & tasks.");
@@ -158,6 +183,10 @@ function Tasks() {
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedProject || !taskTitle.trim()) return;
+    if (!taskDepartment) {
+      toast.error("Select a department before creating the task.");
+      return;
+    }
     try {
       setSaving(true);
       await createTask({
@@ -169,6 +198,7 @@ function Tasks() {
       });
       toast.success("Task created.");
       setTaskTitle("");
+      setTaskDepartment("");
       setTaskEmpId("");
       setTaskPriority("Medium");
       setTaskDue("");
@@ -180,6 +210,10 @@ function Tasks() {
       setSaving(false);
     }
   };
+
+  const departmentEmployees = employees.filter(
+    (employee) => employee.department.toLowerCase() === taskDepartment.toLowerCase(),
+  );
 
   if (selectedProject) {
     const projectTasks = tasks.filter((t) => t.project_id === selectedProject.id);
@@ -253,7 +287,14 @@ function Tasks() {
             >
               <Trash2 className="h-4 w-4" /> Delete
             </Button>
-            <Button onClick={() => setTaskOpen(true)}>
+            <Button
+              onClick={() => {
+                setTaskTitle("");
+                setTaskDepartment("");
+                setTaskEmpId("");
+                setTaskOpen(true);
+              }}
+            >
               <Plus className="h-4 w-4" /> Create task
             </Button>
           </div>
@@ -312,37 +353,67 @@ function Tasks() {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium">Assign employee</label>
-                <select
-                  value={taskEmpId}
-                  onChange={(e) => setTaskEmpId(e.target.value)}
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                <label className="mb-1.5 block text-sm font-medium">Department</label>
+                <Select
+                  value={taskDepartment}
+                  onValueChange={(value) => {
+                    setTaskDepartment(value);
+                    setTaskEmpId("");
+                  }}
                 >
-                  <option value="">Unassigned</option>
-                  {employees.map((emp) => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {departments.map((department) => (
+                      <SelectItem key={department} value={department}>
+                        {department}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium">Assign employee</label>
+                <Select
+                  value={taskEmpId}
+                  onValueChange={setTaskEmpId}
+                  disabled={!taskDepartment}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Unassigned" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {departmentEmployees.map((emp) => (
+                      <SelectItem key={emp.id} value={emp.id}>
+                        {emp.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="mb-1.5 block text-sm font-medium">Priority</label>
-                  <select
+                  <Select
                     value={taskPriority}
-                    onChange={(e) => setTaskPriority(e.target.value)}
-                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    onValueChange={setTaskPriority}
                   >
-                    <option value="Low">Low</option>
-                    <option value="Medium">Medium</option>
-                    <option value="High">High</option>
-                  </select>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Low">Low</SelectItem>
+                      <SelectItem value="Medium">Medium</SelectItem>
+                      <SelectItem value="High">High</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <label className="mb-1.5 block text-sm font-medium">Due date</label>
                   <Input
                     type="date"
+                    min={today}
                     value={taskDue}
                     onChange={(e) => setTaskDue(e.target.value)}
                   />
@@ -443,6 +514,7 @@ function Tasks() {
               <label className="mb-1.5 block text-sm font-medium">Due date</label>
               <Input
                 type="date"
+                min={today}
                 value={projDue}
                 onChange={(e) => setProjDue(e.target.value)}
               />

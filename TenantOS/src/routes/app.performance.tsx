@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getTodayDateInputValue } from "@/lib/utils";
 import { OrganizationSection } from "@/pages/organization/OrganizationSection";
 import { supabase } from "@/lib/supabase";
 import { useTenant } from "@/lib/tenant-store";
@@ -25,6 +26,7 @@ const demoCycles: ReviewCycle[] = [
 ];
 
 function Performance() {
+  const today = getTodayDateInputValue();
   const { activeOrganizationId } = useTenant();
   const [cycles, setCycles] = useState<ReviewCycle[]>([]);
   const [loading, setLoading] = useState(true);
@@ -152,8 +154,8 @@ function Performance() {
           <DialogHeader><DialogTitle>Start review cycle</DialogTitle></DialogHeader>
           <form onSubmit={createCycle} className="space-y-4">
             <div className="space-y-2"><Label htmlFor="review-name">Cycle name</Label><Input id="review-name" name="name" required maxLength={100} /></div>
-            <div className="space-y-2"><Label htmlFor="review-start">Start date</Label><Input id="review-start" name="startsOn" type="date" required /></div>
-            <div className="space-y-2"><Label htmlFor="review-end">End date</Label><Input id="review-end" name="endsOn" type="date" required /></div>
+            <div className="space-y-2"><Label htmlFor="review-start">Start date</Label><Input id="review-start" name="startsOn" type="date" min={today} required /></div>
+            <div className="space-y-2"><Label htmlFor="review-end">End date</Label><Input id="review-end" name="endsOn" type="date" min={today} required /></div>
             <Button type="submit" disabled={saving} className="w-full">{saving ? "Creating…" : "Create cycle"}</Button>
           </form>
         </DialogContent>
