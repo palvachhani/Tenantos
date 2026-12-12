@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,9 +47,23 @@ export function EmployeeSheet({ open, onOpenChange, initial, onSave }: { open: b
             <div className="space-y-1.5"><Label htmlFor="l">Last Name</Label><Input id="l" required value={d.lastName} onChange={(e) => set("lastName", e.target.value)} placeholder="Doe" /></div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="photo">Employee photo</Label>
-            <Input id="photo" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => set("photoFile", e.currentTarget.files?.[0] ?? null)} />
-            {photoPreview && <img src={photoPreview} alt="Employee photo preview" className="h-16 w-16 rounded-full object-cover" />}
+            <Label>Add employee photo</Label>
+            <div className="flex items-center gap-3">
+              {photoPreview ? (
+                <img src={photoPreview} alt="Employee photo preview" className="h-14 w-14 rounded-full object-cover" />
+              ) : (
+                <span className="grid h-14 w-14 place-items-center rounded-full bg-muted text-muted-foreground">
+                  <ImagePlus className="h-5 w-5" />
+                </span>
+              )}
+              <div>
+                <Label htmlFor="photo" className="inline-flex cursor-pointer items-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted">
+                  Choose photo
+                </Label>
+                <Input id="photo" type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => set("photoFile", e.currentTarget.files?.[0] ?? null)} />
+                <p className="mt-1 text-xs text-muted-foreground">JPG, PNG or WebP, up to 5 MB</p>
+              </div>
+            </div>
           </div>
           <div className="space-y-1.5"><Label htmlFor="e">Email</Label><Input id="e" type="email" required value={d.email} onChange={(e) => set("email", e.target.value)} placeholder="john@company.com" /></div>
           {!initial && (

@@ -104,6 +104,12 @@ function Employees() {
 
             if (sheet.emp) {
               await updateEmployee(sheet.emp.id, { ...employeeData, photoPath });
+              if (uploadedPath && sheet.emp.photoPath && sheet.emp.photoPath !== photoPath) {
+                const { error: removeError } = await supabase.storage
+                  .from("employee-photos")
+                  .remove([sheet.emp.photoPath]);
+                if (removeError) console.error("Failed to remove replaced employee photo:", removeError);
+              }
               toast.success("Employee updated");
             } else {
               if (password) {
