@@ -38,6 +38,8 @@ export type Employee = {
   lastName: string;
   email: string;
   phone: string;
+  photoPath?: string | null;
+  photoUrl?: string | null;
   department: string;
   title: string;
   role: Role;
@@ -114,6 +116,8 @@ function mapEmployee(
     lastName: row.last_name,
     email: row.email,
     phone: row.phone || "",
+    photoPath: row.photo_url || null,
+    photoUrl: null,
     department: row.department || "",
     title: row.title || "",
     role: mapMembershipRole(row.role),
@@ -284,11 +288,21 @@ export function TenantProvider({
         ])
       );
 
-      const employeeList = (employeeRows || []).map((employee) =>
-        mapEmployee(
-          employee,
-          organizationNames.get(employee.organization_id) || ""
-        )
+      const employeeList = await Promise.all(
+        (employeeRows || []).map(async (employee) => {
+          const mappedEmployee = mapEmployee(
+            employee,
+            organizationNames.get(employee.organization_id) || ""
+          );
+          if (!mappedEmployee.photoPath) return mappedEmployee;
+
+          const { data: photo, error: photoError } = await supabase.storage
+            .from("employee-photos")
+            .createSignedUrl(mappedEmployee.photoPath, 60 * 60 * 24);
+          if (photoError) throw photoError;
+
+          return { ...mappedEmployee, photoUrl: photo.signedUrl };
+        })
       );
 
       setEmployees(employeeList);
@@ -367,6 +381,7 @@ export function TenantProvider({
         last_name: employee.lastName,
         email: employee.email,
         phone: employee.phone || null,
+        photo_url: employee.photoPath || null,
         department: employee.department || null,
         title: employee.title || null,
         role: employee.role,
@@ -397,6 +412,9 @@ export function TenantProvider({
 
     if (patch.phone !== undefined)
       updates["phone"] = patch.phone || null;
+
+    if (patch.photoPath !== undefined)
+      updates["photo_url"] = patch.photoPath || null;
 
     if (patch.department !== undefined)
       updates["department"] = patch.department || null;

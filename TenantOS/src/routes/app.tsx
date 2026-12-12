@@ -252,10 +252,12 @@ function AppLayout() {
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex items-center gap-4 border-b bg-background/90 px-6 py-3 backdrop-blur">
-          <div className="relative w-full max-w-md">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search employees, organizations…" className="bg-card pl-9" />
-          </div>
+          {role !== "Super Admin" && (
+            <div className="relative w-full max-w-md">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input placeholder="Search employees, organizations…" className="bg-card pl-9" />
+            </div>
+          )}
           <div className="ml-auto flex shrink-0 items-center gap-3">
             <button
               type="button"

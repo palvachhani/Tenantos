@@ -10,6 +10,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PageHeader, StatusBadge } from "@/components/tenant/StatusBadge";
 import { DEPTS, EmployeeSheet } from "@/components/tenant/EmployeeSheet";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { canManage, ROLES, useTenant, type Employee } from "@/lib/tenant-store";
 import { supabase } from "@/lib/supabase";
 
@@ -43,7 +44,7 @@ function Employees() {
           <tbody>
             {list.map((e) => (
               <tr key={e.id} className="border-b last:border-0 hover:bg-muted/40">
-                <td className="px-5 py-3"><div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{e.firstName[0]}{e.lastName[0]}</span><div><p className="font-medium">{e.firstName} {e.lastName}</p><p className="text-xs text-muted-foreground">{e.email}</p></div></div></td>
+                <td className="px-5 py-3"><div className="flex items-center gap-3"><Avatar className="h-9 w-9"><AvatarImage src={e.photoUrl ?? undefined} alt={`${e.firstName} ${e.lastName}`} /><AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">{e.firstName[0]}{e.lastName[0]}</AvatarFallback></Avatar><div><p className="font-medium">{e.firstName} {e.lastName}</p><p className="text-xs text-muted-foreground">{e.email}</p></div></div></td>
                 <td className="px-5 py-3"><p>{e.department}</p><p className="text-xs text-muted-foreground">{e.title}</p></td>
                 <td className="px-5 py-3"><span className={`rounded-full px-3 py-1 text-xs ${e.role === "Organization Admin" ? "bg-success/15 text-success" : "bg-muted"}`}>{e.role}</span></td>
                 <td className="px-5 py-3"><StatusBadge status={e.status} /></td>
@@ -76,50 +77,83 @@ function Employees() {
 
       <EmployeeSheet open={sheet.open} initial={sheet.emp} onOpenChange={(o) => setSheet({ open: o })}
         onSave={async (d) => {
-          if (sheet.emp) {
-            updateEmployee(sheet.emp.id, d);
-            toast.success("Employee updated");
-          } else {
-            if (d.password) {
+          let uploadedPath: string | null = null;
+          try {
+            const { password, photoFile, ...employeeData } = d;
+            let photoPath = sheet.emp?.photoPath ?? null;
+
+            if (photoFile) {
               if (!activeOrganizationId) {
-                toast.error("No active organization was selected. Please sign in again.");
-                return;
+                throw new Error("No active organization was selected. Please sign in again.");
+              }
+              if (!["image/jpeg", "image/png", "image/webp"].includes(photoFile.type)) {
+                throw new Error("Choose a JPG, PNG, or WebP photo.");
+              }
+              if (photoFile.size > 5 * 1024 * 1024) {
+                throw new Error("The photo must be 5 MB or smaller.");
               }
 
-              const { error } = await supabase.functions.invoke("create-employee", {
-                body: {
-                  email: d.email,
-                  password: d.password,
-                  firstName: d.firstName,
-                  lastName: d.lastName,
-                  organizationId: activeOrganizationId,
-                  role: d.role,
-                },
-              });
-              if (error) {
-                const errorBody =
-                  error.context instanceof Response
-                    ? await error.context.clone().text()
-                    : "";
-                toast.error(
-                  errorBody
-                    ? `Employee account creation failed: ${errorBody}`
-                    : error.message || "Failed to create employee account",
-                );
-                return;
-              }
+              const extension = photoFile.type === "image/jpeg" ? "jpg" : photoFile.type.split("/")[1];
+              uploadedPath = `${activeOrganizationId}/${crypto.randomUUID()}.${extension}`;
+              const { error: uploadError } = await supabase.storage
+                .from("employee-photos")
+                .upload(uploadedPath, photoFile, { contentType: photoFile.type });
+              if (uploadError) throw uploadError;
+              photoPath = uploadedPath;
             }
-            addEmployee(d);
-            toast.success(`${d.firstName} added`);
+
+            if (sheet.emp) {
+              await updateEmployee(sheet.emp.id, { ...employeeData, photoPath });
+              toast.success("Employee updated");
+            } else {
+              if (password) {
+                if (!activeOrganizationId) {
+                  throw new Error("No active organization was selected. Please sign in again.");
+                }
+                const { error } = await supabase.functions.invoke("create-employee", {
+                  body: {
+                    email: employeeData.email,
+                    password,
+                    firstName: employeeData.firstName,
+                    lastName: employeeData.lastName,
+                    organizationId: activeOrganizationId,
+                    role: employeeData.role,
+                  },
+                });
+                if (error) {
+                  const errorBody =
+                    error.context instanceof Response
+                      ? await error.context.clone().text()
+                      : "";
+                  throw new Error(
+                    errorBody
+                      ? `Employee account creation failed: ${errorBody}`
+                      : error.message || "Failed to create employee account",
+                  );
+                }
+              }
+              await addEmployee({ ...employeeData, photoPath });
+              toast.success(`${employeeData.firstName} added`);
+            }
+
+            setSheet({ open: false });
+          } catch (error) {
+            if (uploadedPath) {
+              const { error: cleanupError } = await supabase.storage
+                .from("employee-photos")
+                .remove([uploadedPath]);
+              if (cleanupError) console.error("Failed to clean up employee photo:", cleanupError);
+            }
+            console.error("Failed to save employee:", error);
+            toast.error(error instanceof Error ? error.message : "Failed to save employee.");
           }
-          setSheet({ open: false });
         }} />
 
       <Dialog open={!!view} onOpenChange={(o) => !o && setView(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>Employee details</DialogTitle></DialogHeader>
           {view && <div>
-            <div className="flex items-center gap-4"><span className="grid h-14 w-14 place-items-center rounded-full bg-primary text-lg font-semibold text-primary-foreground">{view.firstName[0]}{view.lastName[0]}</span><div><p className="text-lg font-semibold">{view.firstName} {view.lastName}</p><p className="text-sm text-muted-foreground">{view.title}</p></div></div>
+            <div className="flex items-center gap-4"><Avatar className="h-14 w-14"><AvatarImage src={view.photoUrl ?? undefined} alt={`${view.firstName} ${view.lastName}`} /><AvatarFallback className="bg-primary text-lg font-semibold text-primary-foreground">{view.firstName[0]}{view.lastName[0]}</AvatarFallback></Avatar><div><p className="text-lg font-semibold">{view.firstName} {view.lastName}</p><p className="text-sm text-muted-foreground">{view.title}</p></div></div>
             <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
               {[["Email", view.email], ["Phone", view.phone || "—"], ["Department", view.department], ["Role", view.role], ["Status", view.status], ["Organization", view.org], ["Joined", view.joined]].map(([k, v]) => (
                 <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-medium">{v}</dd></div>
