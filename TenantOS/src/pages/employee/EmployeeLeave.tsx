@@ -66,6 +66,7 @@ function mapLeaveRequest(row: {
 }
 
 export function EmployeeLeave({
+  employeeId,
   organizationId,
 }: EmployeeLeaveProps) {
   const [requests, setRequests] = useState<LeaveRequest[]>([]);
@@ -102,7 +103,6 @@ export function EmployeeLeave({
           throw new Error("Please login to view your leave requests.");
         }
 
-        // employee_id must match auth.uid()
         const { data, error } = await supabase
           .from("leave_requests")
           .select(
@@ -149,8 +149,8 @@ export function EmployeeLeave({
     const end = String(formData.get("end") || "");
     const note = String(formData.get("note") || "").trim();
 
-    if (!organizationId) {
-      toast.error("Your organization record could not be found.");
+    if (!employeeId || !organizationId) {
+      toast.error("Your employee or organization record could not be found.");
       return;
     }
 
@@ -203,11 +203,11 @@ export function EmployeeLeave({
         throw new Error("Please login before submitting leave.");
       }
 
-      // employee_id must equal auth.uid()
       const { data, error } = await supabase
         .from("leave_requests")
         .insert({
           employee_id: user.id,
+          employee_record_id: employeeId,
           organization_id: organizationId,
           leave_type: type,
           start_date: start,

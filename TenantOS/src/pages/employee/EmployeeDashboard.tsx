@@ -17,12 +17,21 @@ type EmployeeDashboardProps = {
   onNavigate: (page: EmployeePageKey) => void;
 };
 
+type LeaveUpdate = {
+  id: string;
+  leave_type: string;
+  status: string;
+  start_date: string | null;
+};
+
 export function EmployeeDashboard({
   employee,
   onNavigate,
 }: EmployeeDashboardProps) {
   const { user } = useAuth();
   const [taskStats, setTaskStats] = useState({ done: 0, total: 0 });
+  const [leaveUpdates, setLeaveUpdates] = useState<LeaveUpdate[]>([]);
+  const [leaveLoadError, setLeaveLoadError] = useState(false);
   const [priorityTasks, setPriorityTasks] = useState<
     { id: string; title: string; priority: string; due_date?: string | null }[]
   >([]);
@@ -30,6 +39,20 @@ export function EmployeeDashboard({
   useEffect(() => {
     if (!user?.email) return;
     const loadStats = async () => {
+      const { data: leaveData, error: leaveError } = await supabase
+        .from("leave_requests")
+        .select("id, leave_type, status, start_date")
+        .eq("employee_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(3);
+      if (leaveError) {
+        console.error("Failed to load employee leave updates:", leaveError);
+        setLeaveLoadError(true);
+      } else {
+        setLeaveLoadError(false);
+        setLeaveUpdates(leaveData ?? []);
+      }
+
       const { data: emp } = await supabase
         .from("employees")
         .select("id")
@@ -66,7 +89,7 @@ export function EmployeeDashboard({
       setPriorityTasks(sorted);
     };
     loadStats();
-  }, [user?.email]);
+  }, [user?.email, user?.id]);
 
   const firstName = employee?.firstName || "there";
   const payDate = new Intl.DateTimeFormat("en", {
@@ -203,6 +226,51 @@ export function EmployeeDashboard({
             </p>
             <span className="emp-status info">Company update · Sample</span>
           </div>
+        </section>
+
+        <section className="emp-card">
+          <div className="emp-section-heading">
+            <div>
+              <h2>Leave notifications</h2>
+              <p>Updates on your leave requests.</p>
+            </div>
+          </div>
+          {leaveLoadError ? (
+            <p role="alert" className="py-4 text-sm text-destructive">
+              Unable to load your leave updates. Please refresh the page.
+            </p>
+          ) : leaveUpdates.length === 0 ? (
+            <p className="py-4 text-sm text-muted-foreground">
+              No leave updates yet.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {leaveUpdates.map((leave) => (
+                <div key={leave.id} className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium">
+                      {leave.leave_type || "Leave"} request
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {leave.start_date
+                        ? new Date(leave.start_date).toLocaleDateString()
+                        : "Date not set"}
+                    </p>
+                  </div>
+                  <span className="emp-status info">
+                    {leave.status || "Pending"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            className="emp-text-link"
+            onClick={() => onNavigate("notifications")}
+          >
+            View all notifications <ArrowRight size={15} aria-hidden="true" />
+          </button>
         </section>
       </div>
     </>

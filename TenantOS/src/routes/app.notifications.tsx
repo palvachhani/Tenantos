@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import {
   createNotification,
-  fetchEmployeeNameMap,
+  fetchEmployeeNamesById,
   fetchLeaveRequests,
   fetchNotifications,
   fetchPayroll,
@@ -44,7 +44,7 @@ function Notifications() {
           fetchLeaveRequests(),
           fetchProjects().catch(() => []),
           fetchPayroll().catch(() => []),
-          fetchEmployeeNameMap().catch(() => new Map<string, string>()),
+          fetchEmployeeNamesById().catch(() => new Map<string, string>()),
           supabase.from("employees").select("id, first_name, last_name, email, department"),
         ]);
 

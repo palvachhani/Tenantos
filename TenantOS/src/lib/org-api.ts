@@ -1,24 +1,13 @@
 import { supabase } from "@/lib/supabase";
 
 export async function fetchEmployeeNameMap(): Promise<Map<string, string>> {
-  const [{ data: empData }, { data: profileData }] = await Promise.all([
-    supabase.from("employees").select("*"),
-    supabase.from("profiles").select("*"),
-  ]);
+  const { data: empData, error: employeesError } = await supabase
+    .from("employees")
+    .select("*");
+  if (employeesError) throw employeesError;
 
   const map = new Map<string, string>();
-  for (const p of profileData ?? []) {
-    const name =
-      [p.first_name, p.last_name].filter(Boolean).join(" ").trim() ||
-      p.full_name ||
-      p.name ||
-      p.email ||
-      "";
-    if (name) {
-      if (p.id) map.set(String(p.id), name);
-      if (p.user_id) map.set(String(p.user_id), name);
-    }
-  }
+
   for (const emp of empData ?? []) {
     const name =
       [emp.first_name, emp.last_name].filter(Boolean).join(" ").trim() ||
@@ -29,8 +18,28 @@ export async function fetchEmployeeNameMap(): Promise<Map<string, string>> {
     if (name) {
       if (emp.id) map.set(String(emp.id), name);
       if (emp.user_id) map.set(String(emp.user_id), name);
+      if (emp.auth_user_id) map.set(String(emp.auth_user_id), name);
     }
   }
+
+  return map;
+}
+
+export async function fetchEmployeeNamesById(): Promise<Map<string, string>> {
+  const { data, error } = await supabase
+    .from("employees")
+    .select("id, first_name, last_name");
+  if (error) throw error;
+
+  const map = new Map<string, string>();
+  for (const employee of data ?? []) {
+    const name = [employee.first_name, employee.last_name]
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+    if (employee.id && name) map.set(String(employee.id), name);
+  }
+
   return map;
 }
 
@@ -45,7 +54,8 @@ export async function fetchAttendance() {
 export async function fetchLeaveRequests() {
   const { data, error } = await supabase
     .from("leave_requests")
-    .select("*");
+    .select("*")
+    .order("created_at", { ascending: false });
   if (error) throw error;
   return data ?? [];
 }
