@@ -1,63 +1,141 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, CalendarClock, Megaphone, Palmtree } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useTenant } from "@/lib/tenant-store";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { AlertTriangle, CalendarClock, CheckCircle2, Megaphone, Palmtree } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  buildAnnouncementAudienceValue,
+  formatAnnouncementAudience,
+  type AnnouncementAudienceType,
+} from "@/lib/announcement-audience";
+import {
   createNotification,
-  fetchEmployeeNameMap,
+  fetchProjects,
+  fetchEmployeeNamesById,
   fetchLeaveRequests,
   fetchNotifications,
   fetchPayroll,
-  fetchProjects,
 } from "@/lib/org-api";
 import { supabase } from "@/lib/supabase";
+import { useTenant } from "@/lib/tenant-store";
 import { OrganizationSection } from "@/pages/organization/OrganizationSection";
 
 export const Route = createFileRoute("/app/notifications")({ component: Notifications });
 
 type AlertItem = {
   id: string;
-  kind: "leave" | "payroll" | "project" | "announcement";
+  kind: "leave" | "payroll" | "project" | "announcement" | "task";
   title: string;
   message: string;
   badge: string;
 };
 
+type AudienceOption = {
+  id: string;
+  name: string;
+};
+
 function Notifications() {
-  const { role, loading: tenantLoading } = useTenant();
+  const { activeOrganizationId } = useTenant();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [items, setItems] = useState<AlertItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
-  const [audience, setAudience] = useState(
-    role === "Super Admin" ? "Organizations" : "All Employees"
-  );
+  const [audienceType, setAudienceType] = useState<AnnouncementAudienceType | "">("");
+  const [selectedTarget, setSelectedTarget] = useState("");
+  const [departments, setDepartments] = useState<AudienceOption[]>([]);
+  const [projects, setProjects] = useState<AudienceOption[]>([]);
   const [saving, setSaving] = useState(false);
 
-  const loadAllNotifications = async () => {
-    try {
-      setLoading(true);
-      if (role === "Super Admin") {
-        setItems([]);
+  useEffect(() => {
+    const loadAudienceTargets = async () => {
+      if (!activeOrganizationId) {
+        setDepartments([]);
+        setProjects([]);
         return;
       }
 
-      const [notifData, leaveData, projData, payData, empMap, empRes] =
-        await Promise.all([
-          fetchNotifications().catch(() => []),
-          fetchLeaveRequests().catch(() => []),
-          fetchProjects().catch(() => []),
-          fetchPayroll().catch(() => []),
-          fetchEmployeeNameMap().catch(() => new Map<string, string>()),
-          supabase.from("employees").select("id, first_name, last_name, email, department"),
+      try {
+        const [{ data: departmentRows, error: departmentError }, projectRows] = await Promise.all([
+          supabase.from("departments").select("id, name").order("name", { ascending: true }),
+          fetchProjects(),
         ]);
+        if (departmentError) throw departmentError;
+
+        setDepartments(
+          (departmentRows ?? [])
+            .filter((department) => typeof department.name === "string" && department.name.trim())
+            .map((department) => ({
+              id: String(department.id),
+              name: department.name.trim(),
+            })),
+        );
+        setProjects(
+          projectRows
+            .filter((project) => project.id && project.name)
+            .map((project) => ({ id: String(project.id), name: String(project.name) })),
+        );
+      } catch (error) {
+        console.error("Failed to load announcement audience targets:", error);
+        toast.error(
+          error instanceof Error ? error.message : "Failed to load announcement targets.",
+        );
+      }
+    };
+
+    void loadAudienceTargets();
+  }, [activeOrganizationId]);
+
+  const loadAllNotifications = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [notifData, leaveData, projData, payData, empMap, empRes] = await Promise.all([
+        fetchNotifications().catch((error) => {
+          console.error("Failed to load announcements:", error);
+          return [];
+        }),
+        fetchLeaveRequests().catch((error) => {
+          console.error("Failed to load leave notifications:", error);
+          return [];
+        }),
+        fetchProjects().catch((error) => {
+          console.error("Failed to load project notifications:", error);
+          return [];
+        }),
+        fetchPayroll().catch((error) => {
+          console.error("Failed to load payroll notifications:", error);
+          return [];
+        }),
+        fetchEmployeeNamesById().catch((error) => {
+          console.error("Failed to load employee names for notifications:", error);
+          return new Map<string, string>();
+        }),
+        supabase.from("employees").select("id, first_name, last_name, email, department"),
+      ]);
 
       const alerts: AlertItem[] = [];
+
+      for (const n of notifData) {
+        const isTaskCompletion = String(n.title || "").startsWith("Task completed:");
+        alerts.push({
+          id: `notif-${n.id}`,
+          kind: isTaskCompletion ? "task" : "announcement",
+          title: n.title || "Announcement",
+          message: n.message || "",
+          badge: isTaskCompletion ? "Task completion" : formatAnnouncementAudience(n.audience),
+        });
+      }
 
       for (const r of leaveData) {
         if (String(r.status || "Pending").toLowerCase() === "pending") {
@@ -85,7 +163,7 @@ function Notifications() {
         const paidEmpIds = new Set(
           payData
             .filter((p) => String(p.status || "").toLowerCase() === "paid")
-            .map((p) => String(p.employee_id || p.user_id || ""))
+            .map((p) => String(p.employee_id || p.user_id || "")),
         );
         for (const emp of empRes.data ?? []) {
           if (!paidEmpIds.has(String(emp.id))) {
@@ -114,24 +192,11 @@ function Notifications() {
           alerts.push({
             id: `proj-${p.id}`,
             kind: "project",
-            title:
-              diff < 0
-                ? `Project overdue — ${p.name}`
-                : `Project due soon — ${p.name}`,
+            title: diff < 0 ? `Project overdue — ${p.name}` : `Project due soon — ${p.name}`,
             message: `Due date: ${new Date(p.due_date).toLocaleDateString()}`,
             badge: diff < 0 ? "Overdue" : "Due soon",
           });
         }
-      }
-
-      for (const n of notifData) {
-        alerts.push({
-          id: `notif-${n.id}`,
-          kind: "announcement",
-          title: n.title || "Announcement",
-          message: n.message || "",
-          badge: n.audience || "All",
-        });
       }
 
       setItems(alerts);
@@ -141,16 +206,59 @@ function Notifications() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (tenantLoading) return;
-    loadAllNotifications();
-  }, [role, tenantLoading]);
+    if (pathname !== "/app/notifications") return;
+    void loadAllNotifications();
+  }, [loadAllNotifications, pathname]);
+
+  useEffect(() => {
+    const refreshOnFocus = () => {
+      void loadAllNotifications();
+    };
+
+    window.addEventListener("focus", refreshOnFocus);
+    return () => window.removeEventListener("focus", refreshOnFocus);
+  }, [loadAllNotifications]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !message.trim()) return;
+    if (!title.trim()) {
+      toast.error("Enter an announcement title.");
+      return;
+    }
+    if (!message.trim()) {
+      toast.error("Enter an announcement message.");
+      return;
+    }
+    if (!audienceType) {
+      toast.error("Choose who should receive the announcement.");
+      return;
+    }
+    if (!activeOrganizationId) {
+      toast.error("No active organization was selected. Please sign in again.");
+      return;
+    }
+    if ((audienceType === "department" || audienceType === "project") && !selectedTarget) {
+      toast.error(`Select a ${audienceType} before sending the announcement.`);
+      return;
+    }
+
+    const audience = buildAnnouncementAudienceValue(
+      audienceType,
+      activeOrganizationId,
+      selectedTarget,
+    );
+    const audienceLabel =
+      audienceType === "department"
+        ? `department ${selectedTarget}`
+        : audienceType === "project"
+          ? `project ${projects.find((project) => project.id === selectedTarget)?.name ?? ""}`
+          : audienceType === "managers"
+            ? "managers"
+            : "all employees";
+
     try {
       setSaving(true);
       await createNotification({
@@ -158,10 +266,11 @@ function Notifications() {
         message: message.trim(),
         audience,
       });
-      toast.success(`Announcement sent to ${audience}.`);
+      toast.success(`Announcement sent to ${audienceLabel}.`);
       setTitle("");
       setMessage("");
-      setAudience("All Employees");
+      setAudienceType("");
+      setSelectedTarget("");
       setOpen(false);
       await loadAllNotifications();
     } catch (err) {
@@ -175,6 +284,7 @@ function Notifications() {
     if (kind === "leave") return <Palmtree className="h-4 w-4 text-warning" />;
     if (kind === "payroll") return <AlertTriangle className="h-4 w-4 text-destructive" />;
     if (kind === "project") return <CalendarClock className="h-4 w-4 text-info" />;
+    if (kind === "task") return <CheckCircle2 className="h-4 w-4 text-emerald-600" />;
     return <Megaphone className="h-4 w-4 text-primary" />;
   };
 
@@ -240,15 +350,51 @@ function Notifications() {
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium">Send to</label>
-              <select
-                value={audience}
-                onChange={(e) => setAudience(e.target.value)}
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+              <Select
+                value={audienceType}
+                onValueChange={(value) => {
+                  setAudienceType(value as AnnouncementAudienceType | "");
+                  setSelectedTarget("");
+                }}
               >
-                <option value="All Employees">All Employees</option>
-                <option value="Organization Admins">Organization Admins</option>
-              </select>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Choose an audience" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Employees</SelectItem>
+                  <SelectItem value="managers">Managers</SelectItem>
+                  <SelectItem value="department">Department</SelectItem>
+                  <SelectItem value="project">Project</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
+            {(audienceType === "department" || audienceType === "project") && (
+              <div>
+                <label className="mb-1.5 block text-sm font-medium">Select {audienceType}</label>
+                <Select
+                  value={selectedTarget}
+                  onValueChange={setSelectedTarget}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue
+                      placeholder={
+                        audienceType === "department" ? "Choose a department" : "Choose a project"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(audienceType === "department" ? departments : projects).map((target) => (
+                      <SelectItem
+                        key={target.id}
+                        value={audienceType === "department" ? target.name : target.id}
+                      >
+                        {target.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel

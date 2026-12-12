@@ -7,7 +7,6 @@ import {
   LayoutGrid,
   LifeBuoy,
   LogOut,
-  Search,
   Settings,
   ShieldCheck,
   Sliders,
@@ -23,7 +22,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { Input } from "@/components/ui/input";
 import { TenantMark } from "@/components/tenant/TenantMark";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
@@ -75,19 +73,10 @@ const navByRole: Record<Role, NavItem[]> = {
 
 function AppLayout() {
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
   const { role } = useTenant();
   const [signingOut, setSigningOut] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const target = role === "Super Admin" ? "/app/organizations" : "/app/employees";
-    navigate({
-      to: target,
-      search: searchQuery.trim() ? { q: searchQuery.trim() } : undefined,
-    } as never);
-  };
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -105,6 +94,12 @@ function AppLayout() {
   };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [hasNewNotif, setHasNewNotif] = useState(false);
+  const currentFeature =
+    navByRole[role].find(
+      (item) =>
+        item.to === path ||
+        (item.to !== "/app" && path.startsWith(`${item.to}/`)),
+    )?.label ?? navByRole[role][0].label;
 
   useEffect(() => {
     if (path === "/app/notifications") {
@@ -132,66 +127,106 @@ function AppLayout() {
     };
     checkNew();
   }, [path]);
+
   if (role === "Employee" && (path === "/app" || path === "/app/")) {
     return <Outlet />;
   }
+
   const initials = role.split(" ").map((w) => w[0]).join("");
+  const profileName =
+    typeof user?.user_metadata?.["full_name"] === "string"
+      ? user.user_metadata["full_name"]
+      : user?.email?.split("@")[0] || role;
+  const profileInitials = profileName
+    .split(" ")
+    .filter(Boolean)
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
-        <div className="border-b border-sidebar-border px-5 py-5">
-          <div className="flex items-center gap-2">
-            <TenantMark className="h-16 w-20" />
-            <span className="text-lg font-semibold tracking-tight text-sidebar-foreground">
+      <div className="sticky top-0 z-20 hidden h-screen w-20 shrink-0 md:block">
+        <aside
+          data-expanded={sidebarExpanded}
+          onMouseEnter={() => setSidebarExpanded(true)}
+          onMouseLeave={() => setSidebarExpanded(false)}
+          onFocusCapture={() => setSidebarExpanded(true)}
+          onBlurCapture={(event) => {
+            const nextTarget = event.relatedTarget;
+            if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+              setSidebarExpanded(false);
+            }
+          }}
+          className="app-sidebar-shell group absolute inset-y-0 left-0 z-20 flex h-full flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground"
+        >
+          <div className="flex items-center gap-3 border-b border-sidebar-border px-4 py-5">
+            <TenantMark className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105 group-focus-within:scale-105" />
+            <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap text-lg font-semibold tracking-tight opacity-0 transition-[opacity,transform] duration-300 group-data-[expanded=true]:w-auto group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
               TenantOS
             </span>
           </div>
-        </div>
-        <div className="mx-3 mt-4 rounded-lg bg-sidebar-accent px-3 py-2 text-xs">
-          <p className="opacity-70">Tenant</p>
-          <p className="font-medium text-sidebar-accent-foreground">{role === "Super Admin" ? "Platform (all tenants)" : "Fellow Technology"}</p>
-        </div>
-        <nav className="mt-4 flex-1 space-y-1 px-3">
-          {navByRole[role].map((n) => {
-            const active =
-              n.to === "/app"
-                ? path === "/app" || path === "/app/"
-                : path === n.to || path.startsWith(`${n.to}/`);
-            return (
-              <Link key={n.to} to={n.to as never} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60"}`}>
-                <n.icon className="h-4 w-4" />
-                <span className="flex-1">{n.label}</span>
-                {n.to === "/app/notifications" && hasNewNotif && (
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: "#f59e0b" }}
-                  />
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-      </aside>
+          <nav className="admin-sidebar-nav mt-4 min-h-0 flex-1 space-y-1 overflow-y-auto px-4">
+            {navByRole[role].map((n) => {
+              const active =
+                n.to === "/app"
+                  ? path === "/app" || path === "/app/"
+                  : path === n.to || path.startsWith(`${n.to}/`);
+              return (
+                <Link
+                  key={n.to}
+                  to={n.to as never}
+                  aria-label={n.label}
+                  className={`app-sidebar-nav-item group/nav-item ${active ? "active" : ""}`}
+                >
+                  <n.icon className="h-6 w-6 shrink-0" />
+                  <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap opacity-0 transition-[opacity,transform] duration-300 group-data-[expanded=true]:w-auto group-data-[expanded=true]:flex-1 group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
+                    {n.label}
+                  </span>
+                  {n.to === "/app/notifications" && hasNewNotif && (
+                    <span
+                      className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full shadow-[0_0_0_3px_var(--sidebar)] group-data-[expanded=true]:static group-data-[expanded=true]:ml-auto"
+                      style={{ backgroundColor: "#f59e0b" }}
+                    />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="mt-auto border-t border-sidebar-border px-3 py-4">
+            <Link
+              to="/app/profile"
+              aria-label="Profile & Settings"
+              title="Profile & Settings"
+              className="flex items-center justify-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 group-data-[expanded=true]:justify-start"
+            >
+              <span
+                aria-hidden="true"
+                className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-[#e9e6ff] text-sm font-bold text-[#6558e8]"
+              >
+                {profileInitials || "A"}
+              </span>
+              <div className="w-0 flex-none overflow-hidden whitespace-nowrap opacity-0 transition-[opacity,transform] duration-200 group-data-[expanded=true]:w-auto group-data-[expanded=true]:flex-1 group-data-[expanded=true]:opacity-100">
+                <strong className="block overflow-hidden text-ellipsis text-sm font-semibold">
+                  {profileName}
+                </strong>
+                <small className="block overflow-hidden text-ellipsis text-xs text-sidebar-foreground/70">
+                  {user?.email || role}
+                </small>
+              </div>
+            </Link>
+          </div>
+        </aside>
+      </div>
+
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex items-center gap-4 border-b bg-background/90 px-6 py-3 backdrop-blur">
-          <form onSubmit={handleSearchSubmit} className="relative w-full max-w-md">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => {
-                const val = e.target.value;
-                setSearchQuery(val);
-                const target =
-                  role === "Super Admin" ? "/app/organizations" : "/app/employees";
-                navigate({
-                  to: target,
-                  search: val.trim() ? { q: val.trim() } : undefined,
-                } as never);
-              }}
-              placeholder="Search employees, organizations…"
-              className="bg-card pl-9"
-            />
-          </form>
+        <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b bg-background/90 px-6 py-3 backdrop-blur">
+          {(role === "Super Admin" || role === "Organization Admin") && (
+            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+              <h1 className="truncate text-base font-semibold">{currentFeature}</h1>
+            </div>
+          )}
           <div className="ml-auto flex shrink-0 items-center gap-3">
             <button
               type="button"
@@ -214,7 +249,9 @@ function AppLayout() {
               )}
             </button>
             <div className="hidden items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-sm sm:flex">
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{initials}</span>
+              <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
+                {initials}
+              </span>
               <span className="whitespace-nowrap font-medium">{role}</span>
             </div>
             <button

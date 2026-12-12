@@ -157,7 +157,7 @@ function WelcomePage() {
   };
 
   return (
-    <div className="min-h-screen scroll-smooth bg-sky-50 text-foreground">
+    <div className="min-h-screen scroll-smooth bg-slate-100 text-foreground">
       <header className="sticky top-0 z-30 border-b bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-5 px-5 sm:px-8">
           <a href="#welcome" aria-label="TenantOS home" className="shrink-0">
@@ -268,9 +268,9 @@ function WelcomePage() {
           id="welcome"
           className="grid scroll-mt-24 gap-6 rounded-3xl border bg-white/70 p-4 shadow-sm lg:grid-cols-[1.08fr_0.92fr] lg:p-5"
         >
-          <div className="flex min-h-[530px] flex-col justify-between rounded-2xl bg-gradient-to-br from-sky-100 to-slate-50 p-7 sm:p-9">
+          <div className="flex min-h-[530px] flex-col justify-between rounded-2xl bg-gradient-to-br from-indigo-100 via-slate-50 to-slate-100 p-7 sm:p-9">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-blue-100 px-3 py-1.5 text-xs font-semibold text-primary">
+              <span className="inline-flex items-center gap-2 rounded-full bg-indigo-100 px-3 py-1.5 text-xs font-semibold text-indigo-700">
                 <Sparkles className="h-4 w-4" />
                 Welcome to TenantOS
               </span>
@@ -324,7 +324,7 @@ function WelcomePage() {
 
           <div className="flex flex-col rounded-2xl border bg-white p-6 sm:p-8">
             <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-primary">
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-indigo-50 text-indigo-700">
                 <LockKeyhole className="h-5 w-5" />
               </span>
               <div>
@@ -401,7 +401,7 @@ function WelcomePage() {
         >
           <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-sm font-medium text-primary">
+              <span className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700">
                 <Building2 className="h-4 w-4" /> About Us
               </span>
               <h2 className="mt-4 text-3xl font-semibold tracking-tight">
@@ -444,7 +444,7 @@ function WelcomePage() {
                 },
               ].map((item) => (
                 <article key={item.title} className="rounded-2xl border bg-slate-50/70 p-5">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-100 text-primary">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-100 text-indigo-700">
                     <item.icon className="h-5 w-5" />
                   </span>
                   <h3 className="mt-4 font-semibold">{item.title}</h3>
@@ -457,7 +457,7 @@ function WelcomePage() {
 
         <section id="further-information" className="scroll-mt-24 space-y-6">
           <div className="rounded-3xl border bg-white p-6 shadow-sm sm:p-10">
-            <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-sm font-medium text-primary">
+            <span className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700">
               <Info className="h-4 w-4" /> Further Information
             </span>
             <h2 className="mt-4 text-3xl font-semibold tracking-tight">
@@ -470,7 +470,7 @@ function WelcomePage() {
             <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {modules.map((module) => (
                 <article key={module.title} className="rounded-2xl border bg-slate-50/70 p-5">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-100 text-primary">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-100 text-indigo-700">
                     <module.icon className="h-5 w-5" />
                   </span>
                   <h3 className="mt-4 font-semibold">{module.title}</h3>
@@ -530,7 +530,7 @@ function WelcomePage() {
                       <h4 className="font-semibold">{plan.label}</h4>
                       <p className="text-sm text-muted-foreground">{plan.description}</p>
                     </div>
-                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-primary">
+                    <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
                       Included
                     </span>
                   </div>
@@ -555,29 +555,10 @@ function WelcomePage() {
         </section>
       </main>
 
-      <footer className="border-t bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <img src="/tenantos-auth-logo.svg" alt="TenantOS" className="h-10 w-auto self-start" />
-          <div className="flex flex-wrap items-center gap-5 text-sm text-muted-foreground">
-            <a href="#about-us" className="hover:text-primary">About Us</a>
-            <a href="#further-information" className="hover:text-primary">Further Information</a>
-            <Link to="/login" className="hover:text-primary">Log In</Link>
-            <Link to="/signup" className="hover:text-primary">Sign Up</Link>
-            <button
-              type="button"
-              onClick={openSupport}
-              className="hover:text-primary"
-            >
-              Contact Support
-            </button>
-          </div>
-        </div>
-      </footer>
-
       <Dialog open={supportOpen} onOpenChange={setSupportOpen}>
         <DialogContent className="rounded-2xl sm:max-w-lg">
           <DialogHeader>
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-primary">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-indigo-50 text-indigo-700">
               <Headphones className="h-5 w-5" />
             </span>
             <DialogTitle>TenantOS Support</DialogTitle>

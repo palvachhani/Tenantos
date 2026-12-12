@@ -4,6 +4,13 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { fetchPayroll } from "@/lib/org-api";
 import { supabase } from "@/lib/supabase";
 import { OrganizationSection } from "@/pages/organization/OrganizationSection";
@@ -174,18 +181,22 @@ function Payroll() {
             <label className="mb-1 block text-xs font-medium text-muted-foreground">
               Department
             </label>
-            <select
+            <Select
               value={deptFilter}
-              onChange={(e) => setDeptFilter(e.target.value)}
-              className="h-9 rounded-md border bg-background px-3 text-sm"
+              onValueChange={setDeptFilter}
             >
-              <option value="all">All Departments</option>
-              {departments.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="h-9 w-auto min-w-48 bg-background">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Departments</SelectItem>
+                {departments.map((department) => (
+                  <SelectItem key={department} value={department}>
+                    {department}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
         {isPayDatePassed && (

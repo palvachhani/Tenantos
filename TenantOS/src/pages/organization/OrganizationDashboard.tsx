@@ -249,31 +249,28 @@ export function OrganizationDashboard() {
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        {[
-          {
-            label: "Total employees",
-            value: employees.length || 248,
-            change: "+12 this month",
-            icon: Users,
-            tone: "text-primary",
-          },
-          {
-            label: "Open roles",
-            value: live.openRoles,
-            change: "Across departments",
-            icon: UserPlus,
-            tone: "text-info",
-          },
-        ].map((stat) => (
-          <div key={stat.label} className="rounded-xl border bg-card p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">{stat.label}</span>
-              <stat.icon className={`h-5 w-5 ${stat.tone}`} />
-            </div>
-            <p className="mt-3 text-3xl font-semibold">{stat.value}</p>
-            <p className="mt-1 text-xs font-medium text-success">{stat.change}</p>
+        <Link
+          to="/app/employees"
+          className="rounded-xl border bg-card p-5 text-left shadow-sm transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">Total employees</span>
+            <Users className="h-5 w-5 text-primary" />
           </div>
-        ))}
+          <p className="mt-3 text-3xl font-semibold">{employees.length}</p>
+          <p className="mt-1 text-xs font-medium text-success">View employees by department →</p>
+        </Link>
+        <Link
+          to="/app/departments"
+          className="rounded-xl border bg-card p-5 text-left shadow-sm transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">Open roles</span>
+            <UserPlus className="h-5 w-5 text-info" />
+          </div>
+          <p className="mt-3 text-3xl font-semibold">{live.openRoles}</p>
+          <p className="mt-1 text-xs font-medium text-success">View departments →</p>
+        </Link>
       </div>
 
       <section className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -320,7 +317,7 @@ export function OrganizationDashboard() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border bg-card p-6 shadow-sm">
+        <section className="rounded-xl border bg-card p-6 shadow-sm transition hover:border-primary/50">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Palmtree className="h-5 w-5 text-warning" />
@@ -369,11 +366,17 @@ export function OrganizationDashboard() {
           </div>
         </section>
 
-        <section className="rounded-xl border bg-card p-6 shadow-sm">
+        <section className="rounded-xl border bg-card p-6 shadow-sm transition hover:border-primary/50">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold">Unread notifications</h2>
             <Megaphone className="h-5 w-5 text-muted-foreground" />
           </div>
+          <Link
+            to="/app/notifications"
+            className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+          >
+            View all notifications <ArrowRight className="h-4 w-4" />
+          </Link>
           {notificationsLoading ? (
             <p className="mt-4 py-6 text-center text-sm text-muted-foreground">
               Loading new updates…
@@ -409,12 +412,6 @@ export function OrganizationDashboard() {
                   </div>
                 </article>
               ))}
-              <Link
-                to="/app/notifications"
-                className="inline-flex items-center gap-1 pt-1 text-sm font-medium text-primary hover:underline"
-              >
-                View all notifications <ArrowRight className="h-4 w-4" />
-              </Link>
             </div>
           )}
         </section>

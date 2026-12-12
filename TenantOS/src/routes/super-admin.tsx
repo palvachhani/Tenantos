@@ -6,8 +6,6 @@ import {
   FileText,
   LayoutGrid,
   LifeBuoy,
-  LogOut,
-  RefreshCw,
   ShieldCheck,
   Sliders,
   UserCog,
@@ -16,7 +14,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
 import { TenantMark } from "@/components/tenant/TenantMark";
 import { useAuth } from "@/lib/auth-context";
 import { isSuperAdminEmail } from "@/lib/super-admin";
@@ -70,7 +67,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
 
 function SuperAdminDashboard() {
   const navigate = useNavigate();
-  const { user, loading, signOut } = useAuth();
+  const { user, loading } = useAuth();
   const path = useRouterState({ select: (state) => state.location.pathname });
 
   const [organizations, setOrganizations] = useState<OrganizationRow[]>([]);
@@ -135,15 +132,6 @@ function SuperAdminDashboard() {
       loadDashboardData();
     }
   }, [loading, user]);
-
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-      await navigate({ to: "/login" });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to sign out.");
-    }
-  };
 
   if (loading || !isSuperAdminEmail(user?.email)) {
     return null;
@@ -231,39 +219,9 @@ function SuperAdminDashboard() {
       </div>
       <main className="min-w-0 flex-1 px-6 py-8">
         <div className="mx-auto max-w-6xl space-y-6">
-          <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border bg-card px-6 py-4 shadow-sm">
-            <div className="flex items-center gap-4">
-              <TenantMark className="h-9 w-9 md:hidden" />
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Super Admin
-              </span>
-              <div className="flex items-center gap-2 md:hidden">
-                <Link
-                  to="/app/profile"
-                  aria-label="Profile & Settings"
-                  title="Profile & Settings"
-                  className="grid h-9 w-9 place-items-center rounded-full bg-[#e9e6ff] text-xs font-bold text-[#6558e8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                >
-                  {profileInitials || "S"}
-                </Link>
-                <span className="max-w-36 truncate text-sm font-medium">{profileName}</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <span className="hidden text-sm text-muted-foreground sm:inline">{user?.email}</span>
-              <Button variant="outline" size="sm" onClick={loadDashboardData} disabled={fetching}>
-                <RefreshCw className={`mr-1.5 h-4 w-4 ${fetching ? "animate-spin" : ""}`} />
-                Refresh
-              </Button>
-              <Button variant="outline" size="sm" onClick={handleSignOut}>
-                <LogOut className="mr-1.5 h-4 w-4" />
-                Sign out
-              </Button>
-            </div>
-          </header>
-
+          <div className="flex flex-wrap items-center justify-start gap-4">
+            <h1 className="text-base font-semibold">Dashboard</h1>
+          </div>
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="rounded-2xl border bg-card p-6 shadow-sm">
               <div className="flex items-center justify-between">
