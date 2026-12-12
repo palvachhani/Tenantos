@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -6,22 +7,63 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ROLES, type Employee, type Role, type Status } from "@/lib/tenant-store";
 
-type Draft = Omit<Employee, "id" | "joined" | "org"> & { password?: string; salary?: string | number };
+type Draft = Omit<Employee, "id" | "joined" | "org"> & { password?: string; photoFile?: File | null; salary?: string | number };
 const empty: Draft = { firstName: "", lastName: "", email: "", password: "", phone: "", department: "Engineering", title: "", salary: "", role: "Employee", status: "Invited" };
 export const DEPTS = ["Engineering", "Design", "Sales", "HR", "Finance", "Operations"];
 
-export function EmployeeSheet({ open, onOpenChange, initial, onSave }: { open: boolean; onOpenChange: (o: boolean) => void; initial?: Employee | undefined; onSave: (d: Draft) => void }) {
+export function EmployeeSheet({ open, onOpenChange, initial, onSave }: { open: boolean; onOpenChange: (o: boolean) => void; initial?: Employee | undefined; onSave: (d: Draft) => void | Promise<void> }) {
   const [d, setD] = useState<Draft>(empty);
-  useEffect(() => { if (open) setD(initial ? { ...initial } : empty); }, [open, initial]);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setD(initial ? { ...initial } : empty);
+      setPhotoPreview(initial?.photoUrl ?? null);
+    }
+  }, [open, initial]);
+  useEffect(() => {
+    if (!d.photoFile) return;
+    const previewUrl = URL.createObjectURL(d.photoFile);
+    setPhotoPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [d.photoFile]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader><SheetTitle>{initial ? "Update Employee" : "Add Employee"}</SheetTitle></SheetHeader>
-        <form className="mt-6 space-y-4 px-4 pb-6" onSubmit={(e) => { e.preventDefault(); onSave(d); }}>
+        <form className="mt-6 space-y-4 px-4 pb-6" onSubmit={async (e) => {
+          e.preventDefault();
+          if (saving) return;
+          setSaving(true);
+          try {
+            await onSave(d);
+          } finally {
+            setSaving(false);
+          }
+        }}>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5"><Label htmlFor="f">First Name</Label><Input id="f" required value={d.firstName} onChange={(e) => set("firstName", e.target.value)} placeholder="John" /></div>
             <div className="space-y-1.5"><Label htmlFor="l">Last Name</Label><Input id="l" required value={d.lastName} onChange={(e) => set("lastName", e.target.value)} placeholder="Doe" /></div>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Add employee photo</Label>
+            <div className="flex items-center gap-3">
+              {photoPreview ? (
+                <img src={photoPreview} alt="Employee photo preview" className="h-14 w-14 rounded-full object-cover" />
+              ) : (
+                <span className="grid h-14 w-14 place-items-center rounded-full bg-muted text-muted-foreground">
+                  <ImagePlus className="h-5 w-5" />
+                </span>
+              )}
+              <div>
+                <Label htmlFor="photo" className="inline-flex cursor-pointer items-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted">
+                  Choose photo
+                </Label>
+                <Input id="photo" type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => set("photoFile", e.currentTarget.files?.[0] ?? null)} />
+                <p className="mt-1 text-xs text-muted-foreground">JPG, PNG or WebP, up to 5 MB</p>
+              </div>
+            </div>
           </div>
           <div className="space-y-1.5"><Label htmlFor="e">Email</Label><Input id="e" type="email" required value={d.email} onChange={(e) => set("email", e.target.value)} placeholder="john@company.com" /></div>
           {!initial && (
@@ -35,7 +77,7 @@ export function EmployeeSheet({ open, onOpenChange, initial, onSave }: { open: b
           <div className="space-y-1.5"><Label htmlFor="role">Role</Label><Input id="role" value={d.role} onChange={(e) => set("role", e.target.value as Role)} placeholder="e.g. Employee or Organization Admin" /></div>
           {initial && <div className="space-y-1.5"><Label>Status</Label>
             <Select value={d.status} onValueChange={(v) => set("status", v as Status)}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent>{["Active", "Invited", "Suspended"].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select></div>}
-          <div className="flex gap-2 pt-2"><Button type="button" variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" className="flex-1">{initial ? "Save changes" : "Add Employee"}</Button></div>
+          <div className="flex gap-2 pt-2"><Button type="button" variant="outline" className="flex-1" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button><Button type="submit" className="flex-1" disabled={saving}>{saving ? "Saving..." : initial ? "Save changes" : "Add Employee"}</Button></div>
         </form>
       </SheetContent>
     </Sheet>

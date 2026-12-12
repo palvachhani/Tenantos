@@ -21,8 +21,8 @@
   position: fixed;
   left: 0;
   top: 0;
-  background: #17233d;
-  color: white;
+  background: var(--sidebar);
+  color: var(--sidebar-foreground);
   padding: 25px 17px;
   display: flex;
   flex-direction: column;
@@ -78,10 +78,15 @@
   text-align: left;
   font-size: 14px;
   transition:
-    background 180ms ease,
-    color 180ms ease,
-    transform 180ms ease,
-    box-shadow 180ms ease;
+    background 200ms ease,
+    color 200ms ease,
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.emp-menu-item:focus-visible {
+  outline: 2px solid rgb(101 88 232 / 60%);
+  outline-offset: 2px;
 }
 
 .emp-menu-item:hover {
@@ -100,10 +105,6 @@
   width: 22px;
   flex-shrink: 0;
   transition: transform 180ms ease;
-}
-
-.emp-menu-item:hover .emp-menu-icon {
-  transform: scale(1.08);
 }
 
 .emp-sidebar-footer {
@@ -155,29 +156,29 @@
   font-size: 13px;
 }
 
-@media (min-width: 1001px) {
+@media (min-width: 768px) {
   .emp-main {
     margin-left: 80px;
   }
 
   .emp-sidebar {
-    width: 80px;
-    padding-right: 12px;
-    padding-left: 12px;
+    padding-right: 16px;
+    padding-left: 16px;
     overflow-x: hidden;
-    transition:
-      width 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 260ms ease;
-  }
-
-  .emp-sidebar.expanded {
-    width: 255px;
-    box-shadow: 0 14px 38px rgb(23 35 61 / 22%);
+    border-right: 1px solid var(--sidebar-border);
   }
 
   .emp-brand {
     justify-content: center;
     gap: 0;
+    margin-bottom: 8px;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  .emp-menu-title {
+    margin-bottom: 12px;
   }
 
   .emp-brand > span:last-child,
@@ -190,9 +191,9 @@
     transform: translateX(-5px);
     white-space: nowrap;
     transition:
-      max-width 220ms ease-out,
-      opacity 180ms ease-out,
-      transform 180ms ease-out;
+      max-width 350ms ease,
+      opacity 300ms ease,
+      transform 300ms ease;
   }
 
   .emp-sidebar.expanded .emp-brand {
@@ -204,27 +205,14 @@
   .emp-sidebar.expanded .emp-menu-title,
   .emp-sidebar.expanded .emp-menu-label,
   .emp-sidebar.expanded .emp-sidebar-identity {
-    max-width: 200px;
+    max-width: 256px;
     opacity: 1;
     transform: translateX(0);
   }
 
   .emp-menu-item {
-    position: relative;
-    justify-content: center;
-    gap: 0;
-    padding-right: 13px;
-    padding-left: 13px;
-  }
-
-  .emp-sidebar.expanded .emp-menu-item {
-    justify-content: flex-start;
-    gap: 12px;
-  }
-
-  .emp-sidebar:hover .emp-menu-item:not(.active):hover,
-  .emp-sidebar:focus-within .emp-menu-item:not(.active):focus-visible {
-    transform: translateX(2px);
+    margin-bottom: 0;
+    padding: 12px;
   }
 
   .emp-menu-icon {
@@ -245,10 +233,6 @@
   .emp-sidebar.expanded .emp-notification-dot {
     position: static;
     margin-left: auto;
-  }
-
-  .emp-sidebar.expanded .emp-menu-item.active {
-    box-shadow: 0 8px 20px rgb(101 88 232 / 34%);
   }
 
   .emp-sidebar-footer {
@@ -359,7 +343,7 @@
 }
 
 .emp-main {
-  margin-left: 255px;
+  margin-left: 80px;
   min-width: 0;
   flex: 1;
   min-height: 100vh;
@@ -1582,11 +1566,13 @@
   font-weight: 500;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 767px) {
   .emp-main {
     margin-left: 0;
   }
+}
 
+@media (max-width: 1000px) {
   .emp-stats {
     grid-template-columns: repeat(2, 1fr);
   }

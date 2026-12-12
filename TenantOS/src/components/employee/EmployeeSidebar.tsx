@@ -19,6 +19,7 @@ import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { TenantMark } from "@/components/tenant/TenantMark";
 import { fetchEmployeeAnnouncements } from "@/lib/employee-announcements";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 import { useTenant } from "@/lib/tenant-store";
@@ -61,9 +62,10 @@ type EmployeeSidebarProps = {
   onNavigate: (page: EmployeePageKey) => void;
   name: string;
   email: string;
+  photoUrl?: string | null;
 };
 
-export function EmployeeSidebar({ activePage, onNavigate, name, email }: EmployeeSidebarProps) {
+export function EmployeeSidebar({ activePage, onNavigate, name, email, photoUrl }: EmployeeSidebarProps) {
   const [hasNewNotif, setHasNewNotif] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const { user } = useAuth();
@@ -127,7 +129,8 @@ export function EmployeeSidebar({ activePage, onNavigate, name, email }: Employe
 
   return (
     <aside
-      className={`emp-sidebar${sidebarExpanded ? " expanded" : ""}`}
+      data-expanded={sidebarExpanded}
+      className={`app-sidebar-shell emp-sidebar${sidebarExpanded ? " expanded" : ""}`}
       onMouseEnter={() => setSidebarExpanded(true)}
       onMouseLeave={() => setSidebarExpanded(false)}
       onFocusCapture={() => setSidebarExpanded(true)}
@@ -150,7 +153,7 @@ export function EmployeeSidebar({ activePage, onNavigate, name, email }: Employe
             key={id}
             type="button"
             aria-label={label}
-            className={`emp-menu-item${activePage === id ? " active" : ""}`}
+            className={`app-sidebar-nav-item emp-menu-item${activePage === id ? " active" : ""}`}
             aria-current={activePage === id ? "page" : undefined}
             onClick={() => onNavigate(id)}
           >
@@ -170,9 +173,10 @@ export function EmployeeSidebar({ activePage, onNavigate, name, email }: Employe
         title="My Profile"
         onClick={() => onNavigate("profile")}
       >
-        <div className="emp-avatar" aria-hidden="true">
-          {initials || "E"}
-        </div>
+        <Avatar className="emp-avatar" aria-hidden="true">
+          <AvatarImage src={photoUrl ?? undefined} alt="" className="object-cover" />
+          <AvatarFallback className="bg-[#e9e6ff] text-[#6558e8]">{initials || "E"}</AvatarFallback>
+        </Avatar>
         <div className="emp-sidebar-identity">
           <strong>{name}</strong>
           <small>{email || "Employee account"}</small>

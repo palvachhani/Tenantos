@@ -178,13 +178,11 @@ function AppLayout() {
               setSidebarExpanded(false);
             }
           }}
-          className={`group absolute inset-y-0 left-0 z-20 flex h-full flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
-            sidebarExpanded ? "w-64 border-primary/20 shadow-2xl" : "w-20 shadow-sm"
-          }`}
+          className="app-sidebar-shell group absolute inset-y-0 left-0 z-20 flex h-full flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground"
         >
           <div className="flex items-center gap-3 border-b border-sidebar-border px-4 py-5">
             <TenantMark className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105 group-focus-within:scale-105" />
-            <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap text-lg font-semibold tracking-tight opacity-0 transition-[opacity,transform] duration-200 group-data-[expanded=true]:w-auto group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
+            <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap text-lg font-semibold tracking-tight opacity-0 transition-[opacity,transform] duration-300 group-data-[expanded=true]:w-auto group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
               TenantOS
             </span>
           </div>
@@ -199,20 +197,10 @@ function AppLayout() {
                   key={n.to}
                   to={n.to as never}
                   aria-label={n.label}
-                  className={`group/nav-item relative flex w-full items-center justify-start gap-3 rounded-xl px-3 py-3 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
-                    active
-                      ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-sm"
-                      : "hover:bg-sidebar-accent/70"
-                  }`}
+                  className={`app-sidebar-nav-item group/nav-item ${active ? "active" : ""}`}
                 >
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary"
-                    />
-                  )}
-                  <n.icon className="h-6 w-6 shrink-0 transition-transform duration-200 group-hover/nav-item:scale-110 group-hover/nav-item:-rotate-3 motion-reduce:transition-none" />
-                  <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap opacity-0 transition-[opacity,transform] duration-200 group-data-[expanded=true]:w-auto group-data-[expanded=true]:flex-1 group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
+                  <n.icon className="h-6 w-6 shrink-0" />
+                  <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap opacity-0 transition-[opacity,transform] duration-300 group-data-[expanded=true]:w-auto group-data-[expanded=true]:flex-1 group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
                     {n.label}
                   </span>
                   {n.to === "/app/notifications" && hasNewNotif && (
@@ -252,10 +240,12 @@ function AppLayout() {
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex items-center gap-4 border-b bg-background/90 px-6 py-3 backdrop-blur">
-          <div className="relative w-full max-w-md">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search employees, organizations…" className="bg-card pl-9" />
-          </div>
+          {role !== "Super Admin" && (
+            <div className="relative w-full max-w-md">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input placeholder="Search employees, organizations…" className="bg-card pl-9" />
+            </div>
+          )}
           <div className="ml-auto flex shrink-0 items-center gap-3">
             <button
               type="button"
