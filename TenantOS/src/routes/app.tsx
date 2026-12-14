@@ -73,8 +73,14 @@ const navByRole: Record<Role, NavItem[]> = {
 
 function AppLayout() {
   const navigate = useNavigate();
-  const { signOut, user } = useAuth();
+  const { signOut, user, loading: authLoading } = useAuth();
   const { role } = useTenant();
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate({ to: "/login" });
+    }
+  }, [authLoading, user, navigate]);
   const [signingOut, setSigningOut] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
@@ -145,6 +151,10 @@ function AppLayout() {
     .slice(0, 2)
     .toUpperCase();
 
+  if (authLoading || !user) {
+    return null;
+  }
+
   return (
     <div className="flex min-h-screen">
       <div className="sticky top-0 z-20 hidden h-screen w-20 shrink-0 md:block">
@@ -173,7 +183,11 @@ function AppLayout() {
                 n.to === "/app"
                   ? path === "/app" || path === "/app/"
                   : path === n.to || path.startsWith(`${n.to}/`);
-              return (
+              if (authLoading || !user) {
+    return null;
+  }
+
+  return (
                 <Link
                   key={n.to}
                   to={n.to as never}

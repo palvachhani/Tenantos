@@ -165,20 +165,32 @@ function Overview() {
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.l} className="rounded-xl border bg-card p-5 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {s.l}
-              <s.i className="h-4 w-4 text-primary" />
+          <div
+            key={s.l}
+            className="group rounded-2xl border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {s.l}
+              </span>
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                <s.i className="h-4 w-4" />
+              </span>
             </div>
-            <p className="mt-3 text-3xl font-semibold">{s.v}</p>
-            <p className="mt-1 text-xs text-success">{s.s}</p>
+            <p className="mt-4 text-3xl font-bold tracking-tight">{s.v}</p>
+            <p className="mt-1.5 text-xs font-medium text-success">{s.s}</p>
           </div>
         ))}
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <div className="rounded-xl border bg-card p-6 shadow-sm lg:col-span-2">
-          <h2 className="text-lg font-medium">Members per organization</h2>
+        <div className="rounded-2xl border bg-card p-6 shadow-sm lg:col-span-2">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight">Members per organization</h2>
+              <p className="text-xs text-muted-foreground">Active headcount distribution across tenants</p>
+            </div>
+          </div>
           <div className="mt-4 h-64">
             {orgChartData.length === 0 ? (
               <p className="text-sm text-muted-foreground">No organization data yet.</p>
@@ -196,8 +208,9 @@ function Overview() {
           </div>
         </div>
 
-        <div className="rounded-xl border bg-card p-6 shadow-sm">
-          <h2 className="text-lg font-medium">Roles split</h2>
+        <div className="rounded-2xl border bg-card p-6 shadow-sm">
+          <h2 className="text-lg font-semibold tracking-tight">Roles split</h2>
+          <p className="text-xs text-muted-foreground">Admins vs. employees</p>
           <div className="mt-4 h-52">
             <ResponsiveContainer>
               <PieChart>
@@ -223,8 +236,9 @@ function Overview() {
         </div>
       </div>
 
-      <div className="mt-6 rounded-xl border bg-card p-6 shadow-sm">
-        <h2 className="text-lg font-medium">Tenant growth</h2>
+      <div className="mt-6 rounded-2xl border bg-card p-6 shadow-sm">
+        <h2 className="text-lg font-semibold tracking-tight">Tenant growth</h2>
+        <p className="text-xs text-muted-foreground">Member volume trend across organizations</p>
         <div className="mt-4 h-60">
           {orgChartData.length === 0 ? (
             <p className="text-sm text-muted-foreground">No tenant data yet.</p>
@@ -248,14 +262,18 @@ function Overview() {
         </div>
       </div>
       {role === "Super Admin" && (
-        <div className="mt-6 rounded-xl border bg-card p-6 shadow-sm">
-          <div className="flex items-center gap-2">
-            <Megaphone className="h-5 w-5 text-primary" />
-            <h2 className="text-lg font-medium">Send Announcement to Organizations</h2>
+        <div className="mt-6 rounded-2xl border bg-card p-6 shadow-sm">
+          <div className="flex items-center gap-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary">
+              <Megaphone className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight">Send Announcement to Organizations</h2>
+              <p className="text-xs text-muted-foreground">
+                Broadcast platform-wide updates directly to organization admins.
+              </p>
+            </div>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Only Super Admin can send announcements to organizations.
-          </p>
           <form onSubmit={handleSendAnnouncement} className="mt-4 space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="ann-title">Title</Label>

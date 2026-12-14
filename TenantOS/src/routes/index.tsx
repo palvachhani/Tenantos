@@ -157,7 +157,15 @@ function WelcomePage() {
   };
 
   return (
-    <div className="min-h-screen scroll-smooth bg-slate-100 text-foreground">
+    <div className="relative min-h-screen overflow-x-hidden scroll-smooth bg-slate-50 text-foreground">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+      >
+        <div className="absolute -top-40 -left-32 h-[32rem] w-[32rem] rounded-full bg-indigo-400/20 blur-3xl" />
+        <div className="absolute top-1/4 -right-32 h-[28rem] w-[28rem] rounded-full bg-sky-400/20 blur-3xl" />
+        <div className="absolute bottom-0 left-1/3 h-[26rem] w-[26rem] rounded-full bg-violet-400/15 blur-3xl" />
+      </div>
       <header className="sticky top-0 z-30 border-b bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-5 px-5 sm:px-8">
           <a href="#welcome" aria-label="TenantOS home" className="shrink-0">
