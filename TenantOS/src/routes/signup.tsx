@@ -34,6 +34,11 @@ import { AuthLogo } from "@/components/tenant/AuthLogo";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import {
+  SUPPORT_EMAIL_DISPLAY,
+  SUPPORT_EMAIL_LIST,
+  SUPPORT_EMAIL_RECIPIENTS,
+} from "@/lib/support-contacts";
+import {
   loadSignupStep1Draft,
   saveSignupStep1Draft,
 } from "@/lib/organization-details";
@@ -117,8 +122,6 @@ function SignUp() {
   const [supportSubject, setSupportSubject] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
 
-  const SUPPORT_EMAIL = "support@tenantos.io";
-
   const openSupportDialog = () => {
     setSupportEmailInput((prev) => prev || email.trim());
     setSupportOpen(true);
@@ -126,10 +129,10 @@ function SignUp() {
 
   const handleCopySupportEmail = async () => {
     try {
-      await navigator.clipboard.writeText(SUPPORT_EMAIL);
+      await navigator.clipboard.writeText(SUPPORT_EMAIL_LIST);
       toast.success("Support email copied to clipboard.");
     } catch {
-      toast.info(`Contact us at ${SUPPORT_EMAIL}`);
+      toast.info(`Contact us at ${SUPPORT_EMAIL_DISPLAY}`);
     }
   };
 
@@ -146,7 +149,7 @@ function SignUp() {
       .filter(Boolean)
       .join("\n");
 
-    const mailtoUrl = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+    const mailtoUrl = `mailto:${SUPPORT_EMAIL_RECIPIENTS}?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(bodyText)}`;
 
@@ -590,14 +593,16 @@ function SignUp() {
             <div className="flex items-start gap-2.5">
               <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted-foreground">Support Email</p>
-                <p className="truncate font-medium">{SUPPORT_EMAIL}</p>
+                <p className="text-xs text-muted-foreground">Support Emails</p>
+                <p className="whitespace-pre-line break-all text-xs font-medium">
+                  {SUPPORT_EMAIL_DISPLAY}
+                </p>
                 <button
                   type="button"
                   onClick={handleCopySupportEmail}
                   className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                 >
-                  <Copy className="h-3 w-3" /> Copy email
+                  <Copy className="h-3 w-3" /> Copy emails
                 </button>
               </div>
             </div>
@@ -718,8 +723,8 @@ function SignUp() {
               </p>
               <p>
                 For data requests or account deletion, contact{" "}
-                <span className="font-medium text-foreground">
-                  {SUPPORT_EMAIL}
+                <span className="whitespace-pre-line break-all font-medium text-foreground">
+                  {SUPPORT_EMAIL_DISPLAY}
                 </span>
                 .
               </p>

@@ -7,25 +7,23 @@ import {
   LayoutGrid,
   LifeBuoy,
   LogOut,
-  Search,
   Settings,
   ShieldCheck,
   Sliders,
   UserCog,
   Users,
-  UserPlus,
-  CalendarDays,
-  ChartNoAxesCombined,
+  ChartNoAxesCombined, 
   ClipboardCheck,
   Megaphone,
-  WalletCards,
+  WalletCards, 
   BriefcaseBusiness,
+  Search,
   type LucideIcon,
 } from "lucide-react";
 
-import { Input } from "@/components/ui/input";
 import { TenantMark } from "@/components/tenant/TenantMark";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ThemeToggle } from "@/components/tenant/ThemeToggle";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import {
@@ -34,6 +32,7 @@ import {
   useTenant,
   type Role,
 } from "@/lib/tenant-store";
+import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/app")({ component: AppLayout });
 
@@ -53,12 +52,9 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: "/app", label: "Overview", icon: LayoutGrid },
     { to: "/app/employees", label: "Employees", icon: Users },
     { to: "/app/departments", label: "Departments", icon: Building2 },
-    { to: "/app/attendance", label: "Attendance", icon: CalendarDays },
     { to: "/app/leaves", label: "Leave Management", icon: BriefcaseBusiness },
     { to: "/app/tasks", label: "Tasks & Projects", icon: ClipboardCheck },
     { to: "/app/payroll", label: "Payroll", icon: WalletCards },
-    { to: "/app/recruitment", label: "Recruitment", icon: UserPlus },
-    { to: "/app/performance", label: "Performance", icon: ChartNoAxesCombined },
     { to: "/app/reports", label: "Reports & Analytics", icon: ChartNoAxesCombined },
     { to: "/app/documents", label: "Documents", icon: FileText },
     { to: "/app/notifications", label: "Notifications", icon: Megaphone },
@@ -72,29 +68,27 @@ const navByRole: Record<Role, NavItem[]> = {
   ],
 };
 
+
 function AppLayout() {
   const navigate = useNavigate();
-  const { signOut, user } = useAuth();
+  const { signOut, user, loading: authLoading } = useAuth();
   const { role } = useTenant();
-  const notificationLastSeenKey = `tenantos_last_seen_notif_at:${user?.id ?? "anonymous"}`;
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const target = role === "Super Admin" ? "/app/organizations" : "/app/employees";
+    const query = searchQuery.trim();
+    navigate({ to: target, search: query ? { q: query } : undefined } as never);
+  };
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate({ to: "/login" });
+    }
+  }, [authLoading, user, navigate]);
   const [signingOut, setSigningOut] = useState(false);
-  const metadataFullName = user?.user_metadata?.["full_name"];
-  const metadataFirstName = user?.user_metadata?.["first_name"];
-  const metadataLastName = user?.user_metadata?.["last_name"];
-  const profileName =
-    (typeof metadataFullName === "string" && metadataFullName.trim()) ||
-    [metadataFirstName, metadataLastName]
-      .filter((part): part is string => typeof part === "string" && Boolean(part.trim()))
-      .join(" ") ||
-    user?.email?.split("@")[0] ||
-    role;
-  const profileInitials = profileName
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -112,58 +106,60 @@ function AppLayout() {
   };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [hasNewNotif, setHasNewNotif] = useState(false);
-  const [sidebarExpanded, setSidebarExpanded] = useState(false);
-
-  useEffect(() => {
-    setSidebarExpanded(false);
-  }, [path]);
+  const currentFeature =
+    navByRole[role].find(
+      (item) =>
+        item.to === path ||
+        (item.to !== "/app" && path.startsWith(`${item.to}/`)),
+    )?.label ?? navByRole[role][0]?.label ?? "Dashboard";
 
   useEffect(() => {
     if (path === "/app/notifications") {
       setHasNewNotif(false);
       if (typeof window !== "undefined") {
-        window.localStorage.setItem(notificationLastSeenKey, new Date().toISOString());
+        window.localStorage.setItem("tenantos_last_seen_notif_at", new Date().toISOString());
       }
       return;
     }
     const checkNew = async () => {
-      const [notificationResult, leaveResult] = await Promise.all([
-        supabase
-          .from("notifications")
-          .select("created_at")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        role === "Organization Admin"
-          ? supabase
-              .from("leave_requests")
-              .select("created_at, status")
-              .ilike("status", "pending")
-              .order("created_at", { ascending: false })
-              .limit(1)
-              .maybeSingle()
-          : Promise.resolve({ data: null, error: null }),
-      ]);
+      const { data } = await supabase
+        .from("notifications")
+        .select("created_at")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!data?.created_at) return;
       const lastSeen =
-        typeof window !== "undefined" ? window.localStorage.getItem(notificationLastSeenKey) : null;
-      const lastSeenMs = lastSeen ? new Date(lastSeen).getTime() : 0;
-      const newAnnouncement =
-        notificationResult.data?.created_at &&
-        new Date(notificationResult.data.created_at).getTime() > lastSeenMs;
-      const newLeaveRequest =
-        leaveResult.data?.created_at &&
-        new Date(leaveResult.data.created_at).getTime() > lastSeenMs;
-      setHasNewNotif(Boolean(newAnnouncement || newLeaveRequest));
+        typeof window !== "undefined"
+          ? window.localStorage.getItem("tenantos_last_seen_notif_at")
+          : null;
+      if (!lastSeen || new Date(data.created_at).getTime() > new Date(lastSeen).getTime()) {
+        setHasNewNotif(true);
+      }
     };
-    void checkNew();
-  }, [path, role, notificationLastSeenKey]);
+    checkNew();
+  }, [path]);
+
   if (role === "Employee" && (path === "/app" || path === "/app/")) {
     return <Outlet />;
   }
-  const initials = role
+
+  const profileName =
+    typeof user?.user_metadata?.["full_name"] === "string"
+      ? user.user_metadata["full_name"]
+      : user?.email?.split("@")[0] || role;
+  const profileInitials = profileName
     .split(" ")
-    .map((w) => w[0])
-    .join("");
+    .filter(Boolean)
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  if (authLoading || !user) {
+    return null;
+  }
+
   return (
     <div className="flex min-h-screen">
       <div className="sticky top-0 z-20 hidden h-screen w-20 shrink-0 md:block">
@@ -178,13 +174,11 @@ function AppLayout() {
               setSidebarExpanded(false);
             }
           }}
-          className={`group absolute inset-y-0 left-0 z-20 flex h-full flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
-            sidebarExpanded ? "w-64 border-primary/20 shadow-2xl" : "w-20 shadow-sm"
-          }`}
+          className="app-sidebar-shell group absolute inset-y-0 left-0 z-20 flex h-full flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground"
         >
           <div className="flex items-center gap-3 border-b border-sidebar-border px-4 py-5">
             <TenantMark className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105 group-focus-within:scale-105" />
-            <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap text-lg font-semibold tracking-tight opacity-0 transition-[opacity,transform] duration-200 group-data-[expanded=true]:w-auto group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
+            <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap text-lg font-semibold tracking-tight opacity-0 transition-[opacity,transform] duration-300 group-data-[expanded=true]:w-auto group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
               TenantOS
             </span>
           </div>
@@ -194,25 +188,20 @@ function AppLayout() {
                 n.to === "/app"
                   ? path === "/app" || path === "/app/"
                   : path === n.to || path.startsWith(`${n.to}/`);
-              return (
+              if (authLoading || !user) {
+    return null;
+  }
+
+  return (
                 <Link
                   key={n.to}
                   to={n.to as never}
+                  activeOptions={{ exact: n.to === "/app" }}
                   aria-label={n.label}
-                  className={`group/nav-item relative flex w-full items-center justify-start gap-3 rounded-xl px-3 py-3 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
-                    active
-                      ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-sm"
-                      : "hover:bg-sidebar-accent/70"
-                  }`}
+                  className={`app-sidebar-nav-item group/nav-item ${active ? "active" : ""}`}
                 >
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary"
-                    />
-                  )}
-                  <n.icon className="h-6 w-6 shrink-0 transition-transform duration-200 group-hover/nav-item:scale-110 group-hover/nav-item:-rotate-3 motion-reduce:transition-none" />
-                  <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap opacity-0 transition-[opacity,transform] duration-200 group-data-[expanded=true]:w-auto group-data-[expanded=true]:flex-1 group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
+                  <n.icon className="h-7 w-7 shrink-0" />
+                  <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap opacity-0 transition-[opacity,transform] duration-300 group-data-[expanded=true]:w-auto group-data-[expanded=true]:flex-1 group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
                     {n.label}
                   </span>
                   {n.to === "/app/notifications" && hasNewNotif && (
@@ -234,7 +223,7 @@ function AppLayout() {
             >
               <span
                 aria-hidden="true"
-                className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-[#e9e6ff] text-sm font-bold text-[#6558e8]"
+                className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary"
               >
                 {profileInitials || "A"}
               </span>
@@ -250,20 +239,43 @@ function AppLayout() {
           </div>
         </aside>
       </div>
+
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex items-center gap-4 border-b bg-background/90 px-6 py-3 backdrop-blur">
-          <div className="relative w-full max-w-md">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search employees, organizations…" className="bg-card pl-9" />
-          </div>
+        <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b bg-background/90 px-6 py-3 backdrop-blur">
+          {(role === "Super Admin" || role === "Organization Admin") && (
+            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+              <h1 className="truncate text-base font-semibold">{currentFeature}</h1>
+            </div>
+          )}
+          {role !== "Organization Admin" && (
+            <form onSubmit={handleSearchSubmit} className="relative w-full max-w-md">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSearchQuery(val);
+                  const target =
+                    role === "Super Admin" ? "/app/organizations" : "/app/employees";
+                  navigate({
+                    to: target,
+                    search: val.trim() ? { q: val.trim() } : undefined,
+                  } as never);
+                }}
+                placeholder="Search employees, organizations…"
+                className="bg-card pl-9"
+              />
+            </form>
+          )}
           <div className="ml-auto flex shrink-0 items-center gap-3">
+            <ThemeToggle />
             <button
               type="button"
               aria-label="Notifications"
               onClick={() => {
                 setHasNewNotif(false);
                 if (typeof window !== "undefined") {
-                  window.localStorage.setItem(notificationLastSeenKey, new Date().toISOString());
+                  window.localStorage.setItem("tenantos_last_seen_notif_at", new Date().toISOString());
                 }
                 navigate({ to: "/app/notifications" });
               }}
@@ -277,12 +289,6 @@ function AppLayout() {
                 />
               )}
             </button>
-            <div className="hidden items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-sm sm:flex">
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
-                {initials}
-              </span>
-              <span className="whitespace-nowrap font-medium">{role}</span>
-            </div>
             <button
               type="button"
               onClick={handleSignOut}
@@ -294,9 +300,7 @@ function AppLayout() {
             </button>
           </div>
         </header>
-        <main className="flex-1 p-6 lg:p-8">
-          <Outlet />
-        </main>
+        <main className="flex-1 p-6 lg:p-8"><Outlet /></main>
       </div>
     </div>
   );

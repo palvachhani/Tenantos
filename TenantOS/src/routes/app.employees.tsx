@@ -10,6 +10,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PageHeader, StatusBadge } from "@/components/tenant/StatusBadge";
 import { DEPTS, EmployeeSheet } from "@/components/tenant/EmployeeSheet";
+import { EmployeeAvatar } from "@/components/employee/EmployeeAvatar";
 import { canManage, ROLES, useTenant, type Employee } from "@/lib/tenant-store";
 import { supabase } from "@/lib/supabase";
 
@@ -28,6 +29,44 @@ function Employees() {
   const [del, setDel] = useState<Employee | null>(null);
   const list = employees.filter((e) => `${e.firstName} ${e.lastName} ${e.email}`.toLowerCase().includes(q.toLowerCase()) && (dept === "all" || e.department === dept));
 
+  const uploadEmployeePhoto = async (employee: Employee, file: File) => {
+    if (!activeOrganizationId || employee.organizationId !== activeOrganizationId) {
+      throw new Error("No matching organization was selected for this employee.");
+    }
+
+    const extensionByType: Record<string, string> = {
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+    };
+    const nextPath = `${activeOrganizationId}/${employee.id}/profile-${Date.now()}.${extensionByType[file.type]}`;
+    const { error: uploadError } = await supabase.storage
+      .from("employee-avatars")
+      .upload(nextPath, file, { contentType: file.type, upsert: false });
+    if (uploadError) throw uploadError;
+
+    try {
+      await updateEmployee(employee.id, { avatarPath: nextPath });
+    } catch (error) {
+      const { error: cleanupError } = await supabase.storage
+        .from("employee-avatars")
+        .remove([nextPath]);
+      if (cleanupError) {
+        console.error("Failed to clean up an unlinked employee photo:", cleanupError);
+      }
+      throw error;
+    }
+
+    if (employee.avatarPath && employee.avatarPath !== nextPath) {
+      const { error: removeError } = await supabase.storage
+        .from("employee-avatars")
+        .remove([employee.avatarPath]);
+      if (removeError) {
+        console.error("Failed to remove the previous employee photo:", removeError);
+      }
+    }
+  };
+
   return (
     <div>
       <PageHeader title="Employees" sub={`${employees.length} people in Fellow Technology`}>
@@ -43,7 +82,7 @@ function Employees() {
           <tbody>
             {list.map((e) => (
               <tr key={e.id} className="border-b last:border-0 hover:bg-muted/40">
-                <td className="px-5 py-3"><div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{e.firstName[0]}{e.lastName[0]}</span><div><p className="font-medium">{e.firstName} {e.lastName}</p><p className="text-xs text-muted-foreground">{e.email}</p></div></div></td>
+                <td className="px-5 py-3"><div className="flex items-center gap-3"><EmployeeAvatar name={`${e.firstName} ${e.lastName}`} avatarPath={e.avatarPath} /><div><p className="font-medium">{e.firstName} {e.lastName}</p><p className="text-xs text-muted-foreground">{e.email}</p></div></div></td>
                 <td className="px-5 py-3"><p>{e.department}</p><p className="text-xs text-muted-foreground">{e.title}</p></td>
                 <td className="px-5 py-3"><span className={`rounded-full px-3 py-1 text-xs ${e.role === "Organization Admin" ? "bg-success/15 text-success" : "bg-muted"}`}>{e.role}</span></td>
                 <td className="px-5 py-3"><StatusBadge status={e.status} /></td>
@@ -76,50 +115,83 @@ function Employees() {
 
       <EmployeeSheet open={sheet.open} initial={sheet.emp} onOpenChange={(o) => setSheet({ open: o })}
         onSave={async (d) => {
-          if (sheet.emp) {
-            updateEmployee(sheet.emp.id, d);
-            toast.success("Employee updated");
-          } else {
-            if (d.password) {
-              if (!activeOrganizationId) {
-                toast.error("No active organization was selected. Please sign in again.");
-                return;
+          try {
+            if (sheet.emp) {
+              const { avatarFile, ...patch } = d;
+              await updateEmployee(sheet.emp.id, patch);
+              if (avatarFile) {
+                try {
+                  await uploadEmployeePhoto(sheet.emp, avatarFile);
+                } catch (error) {
+                  console.error("Failed to save employee photo:", error);
+                  toast.error(
+                    error instanceof Error
+                      ? `Employee updated, but photo upload failed: ${error.message}`
+                      : "Employee updated, but photo upload failed.",
+                  );
+                  setSheet({ open: false });
+                  return;
+                }
               }
-
-              const { error } = await supabase.functions.invoke("create-employee", {
-                body: {
-                  email: d.email,
-                  password: d.password,
-                  firstName: d.firstName,
-                  lastName: d.lastName,
-                  organizationId: activeOrganizationId,
-                  role: d.role,
-                },
-              });
-              if (error) {
-                const errorBody =
-                  error.context instanceof Response
-                    ? await error.context.clone().text()
-                    : "";
-                toast.error(
-                  errorBody
-                    ? `Employee account creation failed: ${errorBody}`
-                    : error.message || "Failed to create employee account",
-                );
-                return;
+              toast.success("Employee updated");
+            } else {
+              const { password, avatarFile, ...employeeData } = d;
+              if (password) {
+                if (!activeOrganizationId) {
+                  throw new Error("No active organization was selected. Please sign in again.");
+                }
+                const { error } = await supabase.functions.invoke("create-employee", {
+                  body: {
+                    email: employeeData.email,
+                    password,
+                    firstName: employeeData.firstName,
+                    lastName: employeeData.lastName,
+                    organizationId: activeOrganizationId,
+                    role: employeeData.role,
+                  },
+                });
+                if (error) {
+                  const errorBody =
+                    error.context instanceof Response
+                      ? await error.context.clone().text()
+                      : "";
+                  toast.error(
+                    errorBody
+                      ? `Employee account creation failed: ${errorBody}`
+                      : error.message || "Failed to create employee account",
+                  );
+                  return;
+                }
               }
+              const addedEmployee = await addEmployee(employeeData);
+              if (avatarFile) {
+                try {
+                  await uploadEmployeePhoto(addedEmployee, avatarFile);
+                } catch (error) {
+                  console.error("Failed to save new employee photo:", error);
+                  toast.error(
+                    error instanceof Error
+                      ? `Employee added, but photo upload failed: ${error.message}`
+                      : "Employee added, but photo upload failed.",
+                  );
+                  setSheet({ open: false });
+                  return;
+                }
+              }
+              toast.success(`${employeeData.firstName} added`);
             }
-            addEmployee(d);
-            toast.success(`${d.firstName} added`);
+            setSheet({ open: false });
+          } catch (error) {
+            console.error("Failed to save employee:", error);
+            toast.error(error instanceof Error ? error.message : "Failed to save employee.");
           }
-          setSheet({ open: false });
         }} />
 
       <Dialog open={!!view} onOpenChange={(o) => !o && setView(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>Employee details</DialogTitle></DialogHeader>
           {view && <div>
-            <div className="flex items-center gap-4"><span className="grid h-14 w-14 place-items-center rounded-full bg-primary text-lg font-semibold text-primary-foreground">{view.firstName[0]}{view.lastName[0]}</span><div><p className="text-lg font-semibold">{view.firstName} {view.lastName}</p><p className="text-sm text-muted-foreground">{view.title}</p></div></div>
+            <div className="flex items-center gap-4"><EmployeeAvatar name={`${view.firstName} ${view.lastName}`} avatarPath={view.avatarPath} className="employee-avatar-large" /><div><p className="text-lg font-semibold">{view.firstName} {view.lastName}</p><p className="text-sm text-muted-foreground">{view.title}</p></div></div>
             <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
               {[["Email", view.email], ["Phone", view.phone || "—"], ["Department", view.department], ["Role", view.role], ["Status", view.status], ["Organization", view.org], ["Joined", view.joined]].map(([k, v]) => (
                 <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-medium">{v}</dd></div>

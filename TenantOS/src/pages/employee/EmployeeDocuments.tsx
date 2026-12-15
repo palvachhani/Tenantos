@@ -2,6 +2,14 @@ import { useEffect, useState } from "react";
 import { Download, FileText, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth-context";
+import { useTenant } from "@/lib/tenant-store";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { supabase } from "@/lib/supabase";
 
 type DocRow = {
@@ -21,6 +29,7 @@ type ProjectOption = {
 
 export function EmployeeDocuments() {
   const { user } = useAuth();
+  const { activeOrganizationId } = useTenant();
   const [docs, setDocs] = useState<DocRow[]>([]);
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState("");
@@ -121,6 +130,7 @@ export function EmployeeDocuments() {
       });
 
       const { error } = await supabase.from("project_documents").insert({
+        organization_id: activeOrganizationId,
         project_id: selectedProjectId || null,
         uploaded_by_email: user?.email ?? null,
         uploaded_by_name: empName,
@@ -170,21 +180,21 @@ export function EmployeeDocuments() {
               <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
                 Project
               </label>
-              <select
+              <Select
                 value={selectedProjectId}
-                onChange={(e) => setSelectedProjectId(e.target.value)}
-                className="h-9 rounded-md border bg-background px-3 text-sm"
+                onValueChange={setSelectedProjectId}
               >
-                {projects.length === 0 ? (
-                  <option value="">General (no assigned project)</option>
-                ) : (
-                  projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))
-                )}
-              </select>
+                <SelectTrigger className="h-9 w-auto min-w-48 bg-background">
+                  <SelectValue placeholder="General (no assigned project)" />
+                </SelectTrigger>
+                <SelectContent>
+                  {projects.map((project) => (
+                    <SelectItem key={project.id} value={project.id}>
+                      {project.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border bg-background px-3 text-sm font-medium hover:bg-muted">

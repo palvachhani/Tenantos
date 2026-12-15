@@ -21,8 +21,8 @@
   position: fixed;
   left: 0;
   top: 0;
-  background: #17233d;
-  color: white;
+  background: var(--sidebar);
+  color: var(--sidebar-foreground);
   padding: 25px 17px;
   display: flex;
   flex-direction: column;
@@ -78,10 +78,15 @@
   text-align: left;
   font-size: 14px;
   transition:
-    background 180ms ease,
-    color 180ms ease,
-    transform 180ms ease,
-    box-shadow 180ms ease;
+    background 200ms ease,
+    color 200ms ease,
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.emp-menu-item:focus-visible {
+  outline: 2px solid rgb(101 88 232 / 60%);
+  outline-offset: 2px;
 }
 
 .emp-menu-item:hover {
@@ -100,10 +105,6 @@
   width: 22px;
   flex-shrink: 0;
   transition: transform 180ms ease;
-}
-
-.emp-menu-item:hover .emp-menu-icon {
-  transform: scale(1.08);
 }
 
 .emp-sidebar-footer {
@@ -155,29 +156,29 @@
   font-size: 13px;
 }
 
-@media (min-width: 1001px) {
+@media (min-width: 768px) {
   .emp-main {
     margin-left: 80px;
   }
 
   .emp-sidebar {
-    width: 80px;
-    padding-right: 12px;
-    padding-left: 12px;
+    padding-right: 16px;
+    padding-left: 16px;
     overflow-x: hidden;
-    transition:
-      width 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 260ms ease;
-  }
-
-  .emp-sidebar.expanded {
-    width: 255px;
-    box-shadow: 0 14px 38px rgb(23 35 61 / 22%);
+    border-right: 1px solid var(--sidebar-border);
   }
 
   .emp-brand {
     justify-content: center;
     gap: 0;
+    margin-bottom: 8px;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  .emp-menu-title {
+    margin-bottom: 12px;
   }
 
   .emp-brand > span:last-child,
@@ -190,9 +191,9 @@
     transform: translateX(-5px);
     white-space: nowrap;
     transition:
-      max-width 220ms ease-out,
-      opacity 180ms ease-out,
-      transform 180ms ease-out;
+      max-width 350ms ease,
+      opacity 300ms ease,
+      transform 300ms ease;
   }
 
   .emp-sidebar.expanded .emp-brand {
@@ -204,27 +205,14 @@
   .emp-sidebar.expanded .emp-menu-title,
   .emp-sidebar.expanded .emp-menu-label,
   .emp-sidebar.expanded .emp-sidebar-identity {
-    max-width: 200px;
+    max-width: 256px;
     opacity: 1;
     transform: translateX(0);
   }
 
   .emp-menu-item {
-    position: relative;
-    justify-content: center;
-    gap: 0;
-    padding-right: 13px;
-    padding-left: 13px;
-  }
-
-  .emp-sidebar.expanded .emp-menu-item {
-    justify-content: flex-start;
-    gap: 12px;
-  }
-
-  .emp-sidebar:hover .emp-menu-item:not(.active):hover,
-  .emp-sidebar:focus-within .emp-menu-item:not(.active):focus-visible {
-    transform: translateX(2px);
+    margin-bottom: 0;
+    padding: 12px;
   }
 
   .emp-menu-icon {
@@ -245,10 +233,6 @@
   .emp-sidebar.expanded .emp-notification-dot {
     position: static;
     margin-left: auto;
-  }
-
-  .emp-sidebar.expanded .emp-menu-item.active {
-    box-shadow: 0 8px 20px rgb(101 88 232 / 34%);
   }
 
   .emp-sidebar-footer {
@@ -272,6 +256,7 @@
 
 .emp-avatar,
 .emp-profile-avatar {
+  overflow: hidden;
   width: 42px;
   height: 42px;
   border-radius: 50%;
@@ -282,6 +267,13 @@
   justify-content: center;
   font-weight: bold;
   flex-shrink: 0;
+}
+
+.emp-avatar img,
+.emp-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .emp-header {
@@ -313,56 +305,17 @@
   margin-top: 6px;
 }
 
-.emp-header-right {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-}
-
-.emp-header-right small {
-  display: block;
-  color: #8993a7;
-  margin-top: 4px;
-}
-
-.emp-notification {
-  border: none;
-  background: #f0edff;
-  padding: 10px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.emp-signout {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid #e1e6f0;
-  background: #ffffff;
-  color: #202b43;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.emp-signout:hover {
-  background: #f3f5fa;
-}
-
-.emp-signout:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 .emp-main {
-  margin-left: 255px;
+  margin-left: 80px;
   min-width: 0;
   flex: 1;
   min-height: 100vh;
+}
+
+@media (min-width: 1001px) {
+  .emp-main {
+    margin-left: 80px;
+  }
 }
 
 .emp-content {
@@ -372,35 +325,106 @@
 }
 
 .emp-welcome {
-  background: linear-gradient(120deg, #6558e8, #927af4);
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 82% 18%, rgb(255 255 255 / 18%) 0 70px, transparent 71px),
+    linear-gradient(120deg, #5b50d6, #8171ef);
   color: white;
-  border-radius: 15px;
-  padding: 28px;
+  border-radius: 18px;
+  padding: 30px 32px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 23px;
+  box-shadow: 0 16px 35px rgb(91 80 214 / 16%);
+}
+
+.emp-welcome::after {
+  content: "";
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  right: -70px;
+  bottom: -125px;
+  border: 20px solid rgb(255 255 255 / 8%);
+  border-radius: 50%;
+}
+
+.emp-welcome-copy,
+.emp-welcome-summary {
+  position: relative;
+  z-index: 1;
+}
+
+.emp-welcome-eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: #ddd9ff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
 }
 
 .emp-welcome h1 {
-  margin: 0 0 8px;
-  font-size: 25px;
+  margin: 0 0 7px;
+  font-size: 28px;
+  line-height: 1.15;
 }
 
 .emp-welcome p {
-  color: #e8e5ff;
+  color: #ebe8ff;
   margin: 0;
 }
 
-.emp-welcome > span {
-  background: #ffffff25;
-  padding: 10px 15px;
-  border-radius: 8px;
+.emp-welcome-summary {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 205px;
+  padding: 14px 16px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 12%);
+  backdrop-filter: blur(8px);
+}
+
+.emp-welcome-summary svg {
+  grid-row: 1;
+  align-self: center;
+  color: #edeaff;
+}
+
+.emp-welcome-summary div {
+  display: flex;
+  flex-direction: column;
+}
+
+.emp-welcome-summary small {
+  color: #ddd9ff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.emp-welcome-summary strong {
+  margin-top: 2px;
+  font-size: 13px;
+}
+
+.emp-welcome-summary > span {
+  grid-column: 1 / -1;
+  padding-top: 9px;
+  border-top: 1px solid rgb(255 255 255 / 16%);
+  color: #f1efff;
+  font-size: 12px;
 }
 
 .emp-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 18px;
   margin-bottom: 22px;
 }
@@ -410,8 +434,35 @@
   background: white;
   padding: 23px;
   border: 1px solid #e9edf4;
-  border-radius: 13px;
+  border-radius: 14px;
   margin-bottom: 20px;
+}
+
+.emp-stats .emp-stat-card {
+  position: relative;
+  margin-bottom: 0;
+  overflow: hidden;
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.emp-stats .emp-stat-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 18px;
+  width: 3px;
+  height: 46px;
+  border-radius: 0 4px 4px 0;
+  background: #6558e8;
+}
+
+.emp-stats .emp-stat-card:hover {
+  transform: translateY(-3px);
+  border-color: #dedafb;
+  box-shadow: 0 12px 28px rgb(32 43 67 / 8%);
 }
 
 .emp-stat-top {
@@ -470,6 +521,76 @@
   width: 80px;
   height: 80px;
   font-size: 25px;
+}
+
+.emp-profile-photo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 20px 0 24px;
+  padding: 16px;
+  border: 1px solid #e9edf4;
+  border-radius: 12px;
+  background: #f9faff;
+}
+
+.emp-profile-photo-preview {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #e1e6f0;
+  border-radius: 50%;
+  background: #e9e6ff;
+  color: #6558e8;
+}
+
+.emp-profile-photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.emp-profile-photo-details {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.emp-profile-photo-details strong {
+  color: #202b43;
+  font-size: 14px;
+}
+
+.emp-profile-photo-details > span {
+  color: #8590a5;
+  font-size: 12px;
+}
+
+.emp-profile-photo-button {
+  position: relative;
+  margin-top: 5px;
+  padding: 8px 11px;
+  color: #536078;
+}
+
+.emp-profile-photo-button input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.emp-profile-photo-button:focus-within {
+  outline: 2px solid #6558e8;
+  outline-offset: 2px;
 }
 
 .emp-attendance-time {
@@ -1090,11 +1211,25 @@
 
 .emp-task-row {
   display: grid;
-  grid-template-columns: 28px minmax(180px, 1fr) 85px 125px 130px;
+  grid-template-columns: 28px minmax(180px, 1fr) 85px 125px minmax(190px, 230px);
   align-items: center;
   gap: 12px;
   padding: 16px 0;
   border-bottom: 1px solid #edf0f5;
+}
+
+.emp-task-status-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.emp-task-status-actions select {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  padding: 7px 8px;
 }
 
 .emp-task-check {
@@ -1568,11 +1703,13 @@
   font-weight: 500;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 767px) {
   .emp-main {
     margin-left: 0;
   }
+}
 
+@media (max-width: 1000px) {
   .emp-stats {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1686,7 +1823,7 @@
     gap: 9px;
   }
 
-  .emp-task-row select {
+  .emp-task-status-actions {
     grid-column: 2 / -1;
   }
 
@@ -1734,7 +1871,325 @@
     overflow-x: auto;
   }
 
-  .emp-header-user {
-    display: none;
-  }
+}
+
+.dark .emp-workspace {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.dark .emp-logo,
+.dark .emp-avatar,
+.dark .emp-profile-avatar {
+  background-color: var(--sidebar-accent);
+  color: var(--primary);
+}
+
+.dark .emp-menu-title {
+  color: var(--muted-foreground);
+}
+
+.dark .emp-menu-item {
+  color: var(--sidebar-foreground);
+}
+
+.dark .emp-menu-item:hover,
+.dark .emp-menu-item.active {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+}
+
+.dark .emp-menu-item.active {
+  box-shadow: inset 3px 0 var(--primary);
+}
+
+.dark .emp-menu-item:focus-visible {
+  outline-color: var(--ring);
+}
+
+.dark .emp-sidebar-footer {
+  border-top-color: var(--sidebar-border);
+}
+
+.dark .emp-sidebar-footer:hover {
+  background: var(--sidebar-accent);
+}
+
+.dark .emp-sidebar-footer small {
+  color: var(--muted-foreground);
+}
+
+.dark .emp-mobile-back {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-foreground);
+}
+
+.dark .emp-welcome {
+  background: linear-gradient(
+    120deg,
+    var(--sidebar),
+    color-mix(in oklch, var(--primary) 28%, var(--card))
+  );
+  color: var(--foreground);
+}
+
+.dark .emp-welcome-eyebrow,
+.dark .emp-welcome p,
+.dark .emp-welcome-summary small {
+  color: var(--muted-foreground);
+}
+
+.dark .emp-welcome-summary {
+  border-color: var(--border);
+  background: color-mix(in oklch, var(--card) 78%, transparent);
+}
+
+.dark .emp-welcome-summary svg,
+.dark .emp-text-link,
+.dark .emp-mark-read {
+  color: var(--primary);
+}
+
+.dark .emp-welcome-summary > span {
+  border-color: var(--border);
+  color: var(--foreground);
+}
+
+.dark .emp-header,
+.dark .emp-stat-card,
+.dark .emp-card,
+.dark .emp-profile-photo,
+.dark .emp-metric-card,
+.dark .emp-task-summary > div,
+.dark .emp-leave-balance,
+.dark .emp-document-summary,
+.dark .emp-outline-btn,
+.dark .emp-icon-btn,
+.dark .emp-task select,
+.dark .emp-form-grid input,
+.dark .emp-form-grid select,
+.dark .emp-textarea,
+.dark .emp-task-row select,
+.dark .emp-request-form input,
+.dark .emp-request-form select,
+.dark .emp-request-form textarea {
+  border-color: var(--border);
+  background-color: var(--card);
+  color: var(--card-foreground);
+}
+
+.dark .emp-header {
+  border-bottom-color: var(--border);
+}
+
+.dark .emp-header p {
+  color: var(--muted-foreground);
+}
+
+.dark .emp-header h3,
+.dark .emp-stat-card h2,
+.dark .emp-card h2,
+.dark .emp-card h3,
+.dark .emp-profile-photo-details strong,
+.dark .emp-page-heading h1,
+.dark .emp-section-heading h2,
+.dark .emp-priority-item strong,
+.dark .emp-empty-state strong,
+.dark .emp-clock-time,
+.dark .emp-metric-card > strong,
+.dark .emp-task-summary > div > strong,
+.dark .emp-task-description strong,
+.dark .emp-leave-balance > strong,
+.dark .emp-leave-request strong,
+.dark .emp-holiday strong,
+.dark .emp-salary-row.total,
+.dark .emp-pay-details dd,
+.dark .emp-document-summary strong,
+.dark .emp-document-name strong,
+.dark .emp-notification-copy strong {
+  color: var(--foreground);
+}
+
+.dark .emp-stat-top,
+.dark .emp-stat-card small,
+.dark .emp-card > p,
+.dark .emp-profile-photo-details > span,
+.dark .emp-section-heading p,
+.dark .emp-priority-item small,
+.dark .emp-empty-state p,
+.dark .emp-page-heading p,
+.dark .emp-task p,
+.dark .emp-muted-line,
+.dark .emp-checkin-details,
+.dark .emp-metric-card > span,
+.dark .emp-task-summary > div > span,
+.dark .emp-metric-card > small,
+.dark .emp-task-summary > div > small,
+.dark .emp-task-description span,
+.dark .emp-task-due,
+.dark .emp-leave-balance > span,
+.dark .emp-leave-balance > small,
+.dark .emp-leave-balance > strong small,
+.dark .emp-request-form label,
+.dark .emp-form-actions > small,
+.dark .emp-leave-request small,
+.dark .emp-holiday small,
+.dark .emp-payroll-disclaimer,
+.dark .emp-pay-details dt,
+.dark .emp-document-summary p,
+.dark .emp-document-toolbar p,
+.dark .emp-notification-copy p,
+.dark .emp-notification-copy small,
+.dark .emp-no-results,
+.dark .emp-loading {
+  color: var(--muted-foreground);
+}
+
+.dark .emp-profile-mini,
+.dark .emp-profile-section,
+.dark .emp-attendance-box,
+.dark .emp-announcement,
+.dark .emp-payroll-help,
+.dark .emp-profile-photo,
+.dark .emp-table th,
+.dark .emp-task-filters button.active,
+.dark .emp-notification-row.unread {
+  background-color: var(--muted);
+}
+
+.dark .emp-table th,
+.dark .emp-table td,
+.dark .emp-task,
+.dark .emp-task-toolbar,
+.dark .emp-document-toolbar,
+.dark .emp-notification-toolbar,
+.dark .emp-task-row,
+.dark .emp-leave-request,
+.dark .emp-holiday,
+.dark .emp-salary-row,
+.dark .emp-pay-details > div,
+.dark .emp-notification-item,
+.dark .emp-notification-row {
+  border-color: var(--border);
+}
+
+.dark .emp-table th {
+  color: var(--foreground);
+}
+
+.dark .emp-table td,
+.dark .emp-quick-link {
+  color: var(--foreground);
+}
+
+.dark .emp-quick-link,
+.dark .emp-text-link,
+.dark .emp-mark-read {
+  background-color: transparent;
+}
+
+.dark .emp-search {
+  border-color: var(--border);
+  color: var(--muted-foreground);
+}
+
+.dark .emp-search input {
+  background: transparent;
+  color: var(--foreground);
+}
+
+.dark .emp-progress {
+  background: var(--muted);
+}
+
+.dark .emp-empty-state {
+  border-color: var(--border);
+}
+
+.dark .emp-profile-photo-preview {
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--primary);
+}
+
+.dark .emp-demo-note {
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.dark .emp-stats .emp-stat-card::before,
+.dark .emp-progress > span,
+.dark .emp-priority-dot.purple,
+.dark .emp-unread-dot {
+  background: var(--primary);
+}
+
+.dark .emp-stats .emp-stat-card:hover {
+  border-color: var(--ring);
+}
+
+.dark .emp-stat-icon,
+.dark .emp-notification-icon,
+.dark .emp-leave-icon,
+.dark .emp-document-name > span,
+.dark .emp-task-filters button.active,
+.dark .emp-status.info {
+  background: var(--accent);
+  color: var(--primary);
+}
+
+.dark .emp-outline-btn:hover,
+.dark .emp-icon-btn:hover {
+  border-color: var(--ring);
+  color: var(--primary);
+}
+
+.dark .emp-profile-photo-button:focus-within {
+  outline-color: var(--ring);
+}
+
+.dark .emp-empty-state,
+.dark .emp-attendance-time,
+.dark .emp-holiday-date,
+.dark .emp-payroll-help svg,
+.dark .emp-document-summary > div {
+  color: var(--primary);
+}
+
+.dark .emp-primary-btn {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.dark .emp-secondary-btn {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-foreground);
+}
+
+.dark .emp-salary-box {
+  background: linear-gradient(120deg, var(--sidebar), var(--accent));
+  color: var(--foreground);
+}
+
+.dark .emp-status.success {
+  background: color-mix(in oklch, var(--success) 16%, var(--card));
+  color: var(--success);
+}
+
+.dark .emp-status.warning {
+  background: color-mix(in oklch, var(--warning) 16%, var(--card));
+  color: var(--warning);
+}
+
+.dark .emp-priority-dot.orange {
+  background: var(--warning);
+}
+
+.dark .emp-priority-dot.green {
+  background: var(--success);
+}
+
+.dark .emp-holiday > svg {
+  color: var(--success);
 }

@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Building2, Users, UserCheck, ShieldCheck } from "lucide-react";
+import { Building2, Megaphone, Users, UserCheck, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Area,
   AreaChart,
@@ -50,24 +54,51 @@ interface MemberSummary {
 }
 
 function Overview() {
-
-  const { role, employees, orgs } = useTenant();
+  const { role, employees } = useTenant();
   const [liveOrgs, setLiveOrgs] = useState<OrgSummary[]>([]);
   const [liveMembers, setLiveMembers] = useState<MemberSummary[]>([]);
+  const [announcementTitle, setAnnouncementTitle] = useState("");
+  const [announcementMessage, setAnnouncementMessage] = useState("");
+  const [sendingAnnouncement, setSendingAnnouncement] = useState(false);
+  const [dashboardLoading, setDashboardLoading] = useState(false);
+  const [dashboardError, setDashboardError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (role !== "Super Admin") return;
+    if (role !== "Super Admin") {
+      setDashboardLoading(false);
+      return;
+    }
 
+    let active = true;
     const load = async () => {
-      const [{ data: orgData }, { data: memberData }] = await Promise.all([
-        supabase.from("organizations").select("id, name, status, plan, created_at"),
-        supabase.from("organization_members").select("organization_id, role, status"),
-      ]);
-      setLiveOrgs(orgData ?? []);
-      setLiveMembers(memberData ?? []);
+      setDashboardLoading(true);
+      setDashboardError(null);
+      try {
+        const [orgsResult, membersResult] = await Promise.all([
+          supabase.from("organizations").select("id, name, status, plan, created_at"),
+          supabase.from("organization_members").select("organization_id, role, status"),
+        ]);
+        if (orgsResult.error) throw orgsResult.error;
+        if (membersResult.error) throw membersResult.error;
+        if (!active) return;
+        setLiveOrgs(orgsResult.data ?? []);
+        setLiveMembers(membersResult.data ?? []);
+      } catch (error) {
+        console.error("Failed to load Super Admin overview:", error);
+        if (active) {
+          setLiveOrgs([]);
+          setLiveMembers([]);
+          setDashboardError("Unable to load platform overview. Please refresh the page.");
+        }
+      } finally {
+        if (active) setDashboardLoading(false);
+      }
     };
 
-    load();
+    void load();
+    return () => {
+      active = false;
+    };
   }, [role]);
 
   if (role === "Employee") return <EmployeeWorkspace />;
@@ -119,6 +150,33 @@ function Overview() {
     v: liveMembers.filter((m) => m.organization_id === o.id).length,
   }));
 
+  const handleSendAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!announcementTitle.trim() || !announcementMessage.trim()) {
+      toast.error("Please enter both a title and message.");
+      return;
+    }
+
+    try {
+      setSendingAnnouncement(true);
+      const { error } = await supabase.from("notifications").insert({
+        title: announcementTitle.trim(),
+        message: announcementMessage.trim(),
+        audience: "Organizations",
+      });
+      if (error) throw error;
+      toast.success("Announcement sent to organizations.");
+      setAnnouncementTitle("");
+      setAnnouncementMessage("");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to send announcement."
+      );
+    } finally {
+      setSendingAnnouncement(false);
+    }
+  };
+
   return (
     <div>
       <PageHeader
@@ -129,24 +187,61 @@ function Overview() {
             : "Organization overview at a glance."
         }
       />
+      {dashboardError && (
+        <p role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          {dashboardError}
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.l} className="rounded-xl border bg-card p-5 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {s.l}
-              <s.i className="h-4 w-4 text-primary" />
+          <div
+            key={s.l}
+            className="group rounded-2xl border bg-card p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {s.l}
+              </span>
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                <s.i className="h-4 w-4" />
+              </span>
             </div>
-            <p className="mt-3 text-3xl font-semibold">{s.v}</p>
-            <p className="mt-1 text-xs text-success">{s.s}</p>
+            <p className="mt-3 text-3xl font-semibold">
+              {role === "Super Admin" && dashboardLoading
+                ? "Loading…"
+                : role === "Super Admin" && dashboardError
+                  ? "—"
+                  : s.v}
+            </p>
+            <p className="mt-1 text-xs text-success">
+              {role === "Super Admin" && dashboardLoading
+                ? "Loading data…"
+                : role === "Super Admin" && dashboardError
+                  ? "Data unavailable"
+                  : s.s}
+            </p>
           </div>
         ))}
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <div className="rounded-xl border bg-card p-6 shadow-sm lg:col-span-2">
-          <h2 className="text-lg font-medium">Members per organization</h2>
+        <div className="rounded-2xl border bg-card p-6 shadow-sm lg:col-span-2">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight">Members per organization</h2>
+              <p className="text-xs text-muted-foreground">Active headcount distribution across tenants</p>
+            </div>
+          </div>
           <div className="mt-4 h-64">
-            {orgChartData.length === 0 ? (
+            {role === "Super Admin" && dashboardLoading ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                Loading organization data…
+              </p>
+            ) : role === "Super Admin" && dashboardError ? (
+              <p role="alert" className="text-sm text-destructive">
+                Unable to load organization data.
+              </p>
+            ) : orgChartData.length === 0 ? (
               <p className="text-sm text-muted-foreground">No organization data yet.</p>
             ) : (
               <ResponsiveContainer>
@@ -162,37 +257,61 @@ function Overview() {
           </div>
         </div>
 
-        <div className="rounded-xl border bg-card p-6 shadow-sm">
-          <h2 className="text-lg font-medium">Roles split</h2>
+        <div className="rounded-2xl border bg-card p-6 shadow-sm">
+          <h2 className="text-lg font-semibold tracking-tight">Roles split</h2>
+          <p className="text-xs text-muted-foreground">Admins vs. employees</p>
           <div className="mt-4 h-52">
-            <ResponsiveContainer>
-              <PieChart>
-                <Pie data={pie} dataKey="v" nameKey="n" innerRadius={55} outerRadius={80} paddingAngle={3}>
-                  {pie.map((_, i) => (
-                    <Cell key={i} fill={i ? "var(--primary)" : "var(--success)"} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
+            {role === "Super Admin" && dashboardLoading ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                Loading member data…
+              </p>
+            ) : role === "Super Admin" && dashboardError ? (
+              <p role="alert" className="text-sm text-destructive">
+                Unable to load member data.
+              </p>
+            ) : totalMembers === 0 ? (
+              <p className="text-sm text-muted-foreground">No member data yet.</p>
+            ) : (
+              <ResponsiveContainer>
+                <PieChart>
+                  <Pie data={pie} dataKey="v" nameKey="n" innerRadius={55} outerRadius={80} paddingAngle={3}>
+                    {pie.map((_, i) => (
+                      <Cell key={i} fill={i ? "var(--primary)" : "var(--success)"} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
           </div>
-          <div className="flex justify-center gap-6 text-sm">
-            <span className="flex items-center gap-2">
-              <i className="h-2.5 w-2.5 rounded-full bg-success" />
-              Admins {admins}
-            </span>
-            <span className="flex items-center gap-2">
-              <i className="h-2.5 w-2.5 rounded-full bg-primary" />
-              Employees {Math.max(totalMembers - admins, 0)}
-            </span>
-          </div>
+          {totalMembers > 0 && !dashboardError && !dashboardLoading && (
+            <div className="flex justify-center gap-6 text-sm">
+              <span className="flex items-center gap-2">
+                <i className="h-2.5 w-2.5 rounded-full bg-success" />
+                Admins {admins}
+              </span>
+              <span className="flex items-center gap-2">
+                <i className="h-2.5 w-2.5 rounded-full bg-primary" />
+                Employees {Math.max(totalMembers - admins, 0)}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="mt-6 rounded-xl border bg-card p-6 shadow-sm">
-        <h2 className="text-lg font-medium">Tenant growth</h2>
+      <div className="mt-6 rounded-2xl border bg-card p-6 shadow-sm">
+        <h2 className="text-lg font-semibold tracking-tight">Tenant growth</h2>
+        <p className="text-xs text-muted-foreground">Member volume trend across organizations</p>
         <div className="mt-4 h-60">
-          {orgChartData.length === 0 ? (
+        {role === "Super Admin" && dashboardLoading ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            Loading tenant data…
+          </p>
+        ) : role === "Super Admin" && dashboardError ? (
+          <p role="alert" className="text-sm text-destructive">
+            Unable to load tenant data.
+          </p>
+        ) : orgChartData.length === 0 ? (
             <p className="text-sm text-muted-foreground">No tenant data yet.</p>
           ) : (
             <ResponsiveContainer>
@@ -213,6 +332,45 @@ function Overview() {
           )}
         </div>
       </div>
+      {role === "Super Admin" && (
+        <div className="mt-6 rounded-2xl border bg-card p-6 shadow-sm">
+          <div className="flex items-center gap-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/10 text-primary">
+              <Megaphone className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight">Send Announcement to Organizations</h2>
+              <p className="text-xs text-muted-foreground">
+                Broadcast platform-wide updates directly to organization admins.
+              </p>
+            </div>
+          </div>
+          <form onSubmit={handleSendAnnouncement} className="mt-4 space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="ann-title">Title</Label>
+              <Input
+                id="ann-title"
+                value={announcementTitle}
+                onChange={(e) => setAnnouncementTitle(e.target.value)}
+                placeholder="Announcement title"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ann-msg">Message</Label>
+              <Input
+                id="ann-msg"
+                value={announcementMessage}
+                onChange={(e) => setAnnouncementMessage(e.target.value)}
+                placeholder="Write your announcement for organizations…"
+              />
+            </div>
+            <Button type="submit" disabled={sendingAnnouncement}>
+              <Megaphone className="mr-2 h-4 w-4" />
+              {sendingAnnouncement ? "Sending…" : "Send Announcement"}
+            </Button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

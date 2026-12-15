@@ -4,6 +4,7 @@ import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
+import { filterSelectOptions } from "@/lib/select-search";
 import { cn } from "@/lib/utils";
 
 const Select = SelectPrimitive.Root;
@@ -64,33 +65,99 @@ const SelectContent = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
 >(({ className, children, position = "popper", ...props }, ref) => (
-  <SelectPrimitive.Portal>
-    <SelectPrimitive.Content
-      ref={ref}
-      className={cn(
-        "relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-md border bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-select-content-transform-origin)",
-        position === "popper" &&
-          "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
-        className,
-      )}
-      position={position}
-      {...props}
-    >
-      <SelectScrollUpButton />
-      <SelectPrimitive.Viewport
-        className={cn(
-          "p-1",
-          position === "popper" &&
-            "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]",
-        )}
-      >
-        {children}
-      </SelectPrimitive.Viewport>
-      <SelectScrollDownButton />
-    </SelectPrimitive.Content>
-  </SelectPrimitive.Portal>
+  <SelectContentWithSearch
+    className={className}
+    position={position}
+    props={props}
+    forwardedRef={ref}
+  >
+    {children}
+  </SelectContentWithSearch>
 ));
 SelectContent.displayName = SelectPrimitive.Content.displayName;
+
+function SelectContentWithSearch({
+  className,
+  position,
+  props,
+  forwardedRef,
+  children,
+}: {
+  className?: string;
+  position: "item-aligned" | "popper";
+  props: Omit<React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>, "position">;
+  forwardedRef: React.ForwardedRef<React.ElementRef<typeof SelectPrimitive.Content>>;
+  children: React.ReactNode;
+}) {
+  const [search, setSearch] = React.useState("");
+
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const filteredOptions = filterSelectOptions(children, normalizedSearch);
+
+  return (
+    <SelectPrimitive.Portal>
+      <SelectPrimitive.Content
+        ref={forwardedRef}
+        className={cn(
+          "relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] overflow-y-auto overflow-x-hidden rounded-md border bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-(--radix-select-content-transform-origin)",
+          position === "popper" &&
+            "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
+          className,
+        )}
+        position={position}
+        {...props}
+        onCloseAutoFocus={(event) => {
+          setSearch("");
+          props.onCloseAutoFocus?.(event);
+        }}
+      >
+        <div className="sticky top-0 z-10 border-b bg-popover p-2">
+          <input
+            ref={(element) => {
+              if (element) {
+                window.setTimeout(() => {
+                  if (element.isConnected) element.focus();
+                }, 0);
+              }
+            }}
+            type="text"
+            autoComplete="off"
+            aria-label="Search options"
+            placeholder="Type to search..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                const firstOption = event.currentTarget
+                  .closest('[role="listbox"]')
+                  ?.querySelector<HTMLElement>('[role="option"]:not([data-disabled])');
+                firstOption?.focus();
+              }
+              event.stopPropagation();
+            }}
+            className="h-9 w-full rounded-md border bg-background px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          />
+        </div>
+        <SelectScrollUpButton />
+        <SelectPrimitive.Viewport
+          className={cn(
+            "p-1",
+            position === "popper" &&
+              "h-[var(--radix-select-content-available-height)] w-full min-w-[var(--radix-select-trigger-width)]",
+          )}
+        >
+          {filteredOptions.count > 0 ? (
+            filteredOptions.children
+          ) : (
+            <p className="px-2 py-6 text-center text-sm text-muted-foreground">No options found.</p>
+          )}
+        </SelectPrimitive.Viewport>
+        <SelectScrollDownButton />
+      </SelectPrimitive.Content>
+    </SelectPrimitive.Portal>
+  );
+}
 
 const SelectLabel = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Label>,

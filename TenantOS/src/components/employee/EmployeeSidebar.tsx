@@ -1,7 +1,6 @@
 import {
   Bell,
   BriefcaseBusiness,
-  CalendarDays,
   CalendarRange,
   ClipboardList,
   FileText,
@@ -18,8 +17,11 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { TenantMark } from "@/components/tenant/TenantMark";
+import { fetchEmployeeAnnouncements } from "@/lib/employee-announcements";
+import { EmployeeAvatar } from "@/components/employee/EmployeeAvatar";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
+import { useTenant } from "@/lib/tenant-store";
 
 export type EmployeePageKey =
   | "dashboard"
@@ -33,7 +35,6 @@ export type EmployeePageKey =
   | "documents"
   | "support"
   | "settings"
-  | "attendance"
   | "leave"
   | "salary";
 
@@ -49,7 +50,6 @@ const navigation: { id: EmployeePageKey; label: string; icon: LucideIcon }[] = [
   { id: "documents", label: "Documents", icon: FileText },
   { id: "support", label: "Help & Support", icon: LifeBuoy },
   { id: "settings", label: "Settings", icon: Settings },
-  { id: "attendance", label: "Attendance", icon: CalendarDays },
   { id: "leave", label: "Leave", icon: BriefcaseBusiness },
   { id: "salary", label: "Salary", icon: Wallet },
 ];
@@ -59,12 +59,14 @@ type EmployeeSidebarProps = {
   onNavigate: (page: EmployeePageKey) => void;
   name: string;
   email: string;
+  avatarPath?: string | null;
 };
 
-export function EmployeeSidebar({ activePage, onNavigate, name, email }: EmployeeSidebarProps) {
+export function EmployeeSidebar({ activePage, onNavigate, name, email, avatarPath }: EmployeeSidebarProps) {
   const [hasNewNotif, setHasNewNotif] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const { user } = useAuth();
+  const { activeOrganizationId } = useTenant();
   const userId = user?.id;
 
   useEffect(() => {
@@ -80,50 +82,44 @@ export function EmployeeSidebar({ activePage, onNavigate, name, email }: Employe
       return;
     }
     const checkNew = async () => {
-      const [notificationResult, leaveResult] = await Promise.all([
-        supabase
-          .from("notifications")
-          .select("created_at")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        userId
-          ? supabase
-              .from("leave_requests")
-              .select("created_at")
-              .eq("employee_id", userId)
-              .order("created_at", { ascending: false })
-              .limit(1)
-              .maybeSingle()
-          : Promise.resolve({ data: null, error: null }),
-      ]);
-      const lastSeen =
-        typeof window !== "undefined"
-          ? window.localStorage.getItem("tenantos_emp_last_seen_notif_at")
-          : null;
-      const lastSeenMs = lastSeen ? new Date(lastSeen).getTime() : 0;
-      const newAnnouncement =
-        notificationResult.data?.created_at &&
-        new Date(notificationResult.data.created_at).getTime() > lastSeenMs;
-      const newLeaveRequest =
-        leaveResult.data?.created_at &&
-        new Date(leaveResult.data.created_at).getTime() > lastSeenMs;
-      setHasNewNotif(Boolean(newAnnouncement || newLeaveRequest));
+      try {
+        const [announcements, leaveResult] = await Promise.all([
+          user?.email && activeOrganizationId
+            ? fetchEmployeeAnnouncements(user.email, activeOrganizationId)
+            : Promise.resolve([]),
+          userId
+            ? supabase
+                .from("leave_requests")
+                .select("created_at")
+                .eq("employee_id", userId)
+                .order("created_at", { ascending: false })
+                .limit(1)
+                .maybeSingle()
+            : Promise.resolve({ data: null, error: null }),
+        ]);
+        const lastSeen =
+          typeof window !== "undefined"
+            ? window.localStorage.getItem("tenantos_emp_last_seen_notif_at")
+            : null;
+        const lastSeenMs = lastSeen ? new Date(lastSeen).getTime() : 0;
+        const announcementCreatedAt = announcements[0]?.created_at;
+        const newAnnouncement =
+          announcementCreatedAt && new Date(announcementCreatedAt).getTime() > lastSeenMs;
+        const newLeaveRequest =
+          leaveResult.data?.created_at &&
+          new Date(leaveResult.data.created_at).getTime() > lastSeenMs;
+        setHasNewNotif(Boolean(newAnnouncement || newLeaveRequest));
+      } catch (error) {
+        console.error("Failed to check employee notification updates:", error);
+      }
     };
     void checkNew();
-  }, [activePage, userId]);
-
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  }, [activeOrganizationId, activePage, user?.email, userId]);
 
   return (
     <aside
-      className={`emp-sidebar${sidebarExpanded ? " expanded" : ""}`}
+      data-expanded={sidebarExpanded}
+      className={`app-sidebar-shell emp-sidebar${sidebarExpanded ? " expanded" : ""}`}
       onMouseEnter={() => setSidebarExpanded(true)}
       onMouseLeave={() => setSidebarExpanded(false)}
       onFocusCapture={() => setSidebarExpanded(true)}
@@ -146,7 +142,7 @@ export function EmployeeSidebar({ activePage, onNavigate, name, email }: Employe
             key={id}
             type="button"
             aria-label={label}
-            className={`emp-menu-item${activePage === id ? " active" : ""}`}
+            className={`app-sidebar-nav-item emp-menu-item${activePage === id ? " active" : ""}`}
             aria-current={activePage === id ? "page" : undefined}
             onClick={() => onNavigate(id)}
           >
@@ -166,9 +162,7 @@ export function EmployeeSidebar({ activePage, onNavigate, name, email }: Employe
         title="My Profile"
         onClick={() => onNavigate("profile")}
       >
-        <div className="emp-avatar" aria-hidden="true">
-          {initials || "E"}
-        </div>
+        <EmployeeAvatar name={name} avatarPath={avatarPath ?? null} />
         <div className="emp-sidebar-identity">
           <strong>{name}</strong>
           <small>{email || "Employee account"}</small>

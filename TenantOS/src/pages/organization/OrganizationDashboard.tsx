@@ -36,9 +36,11 @@ type DashboardNotification = {
 };
 
 export function OrganizationDashboard() {
-  const { employees } = useTenant();
+  const { employees, loading: employeesLoading, error: employeesError } = useTenant();
   const { user } = useAuth();
   const notificationLastSeenKey = `tenantos_last_seen_notif_at:${user?.id ?? "anonymous"}`;
+  const [overviewLoading, setOverviewLoading] = useState(true);
+  const [overviewError, setOverviewError] = useState<string | null>(null);
   const [live, setLive] = useState({
     pendingLeaves: 0,
     completedProjects: 0,
@@ -61,14 +63,18 @@ export function OrganizationDashboard() {
 
   useEffect(() => {
     const loadOverviewMetrics = async () => {
+      setOverviewLoading(true);
+      setOverviewError(null);
       try {
         const [leaves, projects, payroll, empRes, deptRes] = await Promise.all([
-          fetchLeaveRequests().catch(() => []),
-          fetchProjects().catch(() => []),
-          fetchPayroll().catch(() => []),
+          fetchLeaveRequests(),
+          fetchProjects(),
+          fetchPayroll(),
           supabase.from("employees").select("id"),
           supabase.from("departments").select("open_roles"),
         ]);
+        if (empRes.error) throw empRes.error;
+        if (deptRes.error) throw deptRes.error;
         const pendingLeaveTotal = leaves.filter(
           (leave) => String(leave.status || "Pending").toLowerCase() === "pending",
         ).length;
@@ -105,6 +111,9 @@ export function OrganizationDashboard() {
         });
       } catch (error) {
         console.error("Failed to load organization overview metrics:", error);
+        setOverviewError("Unable to load dashboard metrics. Please refresh the page.");
+      } finally {
+        setOverviewLoading(false);
       }
     };
 
@@ -247,33 +256,43 @@ export function OrganizationDashboard() {
           </p>
         </div>
       </header>
+      {(overviewError || employeesError) && (
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          {overviewError || "Unable to load organization employees. Please refresh the page."}
+        </p>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        {[
-          {
-            label: "Total employees",
-            value: employees.length || 248,
-            change: "+12 this month",
-            icon: Users,
-            tone: "text-primary",
-          },
-          {
-            label: "Open roles",
-            value: live.openRoles,
-            change: "Across departments",
-            icon: UserPlus,
-            tone: "text-info",
-          },
-        ].map((stat) => (
-          <div key={stat.label} className="rounded-xl border bg-card p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">{stat.label}</span>
-              <stat.icon className={`h-5 w-5 ${stat.tone}`} />
-            </div>
-            <p className="mt-3 text-3xl font-semibold">{stat.value}</p>
-            <p className="mt-1 text-xs font-medium text-success">{stat.change}</p>
+        <Link
+          to="/app/employees"
+          className="rounded-xl border bg-card p-5 text-left shadow-sm transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">Total employees</span>
+            <Users className="h-5 w-5 text-primary" />
           </div>
-        ))}
+          <p className="mt-3 text-3xl font-semibold">
+            {employeesLoading ? "Loading…" : employeesError ? "—" : employees.length}
+          </p>
+          <p className="mt-1 text-xs font-medium text-success">
+            {employeesLoading ? "Loading organization data" : "View employees by department →"}
+          </p>
+        </Link>
+        <Link
+          to="/app/departments"
+          className="rounded-xl border bg-card p-5 text-left shadow-sm transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">Open roles</span>
+            <UserPlus className="h-5 w-5 text-info" />
+          </div>
+          <p className="mt-3 text-3xl font-semibold">
+            {overviewLoading ? "Loading…" : overviewError ? "—" : live.openRoles}
+          </p>
+          <p className="mt-1 text-xs font-medium text-success">
+            {overviewLoading ? "Loading organization data" : "View departments →"}
+          </p>
+        </Link>
       </div>
 
       <section className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -285,7 +304,9 @@ export function OrganizationDashboard() {
             <span className="text-sm font-medium text-muted-foreground">New Leave Requests</span>
             <Palmtree className="h-4 w-4 text-warning" />
           </div>
-          <p className="mt-2 text-2xl font-semibold">{live.pendingLeaves}</p>
+          <p className="mt-2 text-2xl font-semibold">
+            {overviewLoading ? "Loading…" : overviewError ? "—" : live.pendingLeaves}
+          </p>
           <p className="mt-1 text-xs text-primary">Review pending requests →</p>
         </Link>
 
@@ -298,7 +319,11 @@ export function OrganizationDashboard() {
             <ClipboardCheck className="h-4 w-4 text-success" />
           </div>
           <p className="mt-2 text-2xl font-semibold">
-            {live.completedProjects} / {live.totalProjects}
+            {overviewLoading
+              ? "Loading…"
+              : overviewError
+                ? "—"
+                : `${live.completedProjects} / ${live.totalProjects}`}
           </p>
           <p className="mt-1 text-xs text-primary">View projects &amp; tasks →</p>
         </Link>
@@ -312,22 +337,27 @@ export function OrganizationDashboard() {
             <WalletCards className="h-4 w-4 text-primary" />
           </div>
           <p className="mt-2 text-2xl font-semibold">
-            {live.payrollPaid} Paid · {live.payrollLeft}{" "}
-            {live.isDelayed && live.payrollLeft > 0 ? "Delayed" : "Left"}
+            {overviewLoading
+              ? "Loading…"
+              : overviewError
+                ? "—"
+                : `${live.payrollPaid} Paid · ${live.payrollLeft} ${
+                    live.isDelayed && live.payrollLeft > 0 ? "Delayed" : "Left"
+                  }`}
           </p>
           <p className="mt-1 text-xs text-primary">Manage payroll →</p>
         </Link>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border bg-card p-6 shadow-sm">
+        <section className="rounded-xl border bg-card p-6 shadow-sm transition hover:border-primary/50">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Palmtree className="h-5 w-5 text-warning" />
               <h2 className="text-lg font-semibold">Pending leave requests</h2>
             </div>
             <span className="rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
-              {pendingLeaveCount}
+              {leavesLoading ? "…" : leaveLoadError ? "—" : pendingLeaveCount}
             </span>
           </div>
           <Link
@@ -369,11 +399,17 @@ export function OrganizationDashboard() {
           </div>
         </section>
 
-        <section className="rounded-xl border bg-card p-6 shadow-sm">
+        <section className="rounded-xl border bg-card p-6 shadow-sm transition hover:border-primary/50">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold">Unread notifications</h2>
             <Megaphone className="h-5 w-5 text-muted-foreground" />
           </div>
+          <Link
+            to="/app/notifications"
+            className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+          >
+            View all notifications <ArrowRight className="h-4 w-4" />
+          </Link>
           {notificationsLoading ? (
             <p className="mt-4 py-6 text-center text-sm text-muted-foreground">
               Loading new updates…
@@ -409,12 +445,6 @@ export function OrganizationDashboard() {
                   </div>
                 </article>
               ))}
-              <Link
-                to="/app/notifications"
-                className="inline-flex items-center gap-1 pt-1 text-sm font-medium text-primary hover:underline"
-              >
-                View all notifications <ArrowRight className="h-4 w-4" />
-              </Link>
             </div>
           )}
         </section>

@@ -11,7 +11,9 @@ import {
 import { supabase } from "@/lib/supabase";
 import { isSuperAdminEmail } from "@/lib/super-admin";
 import { useAuth } from "@/lib/auth-context";
+import { findEmployeeAccount } from "@/lib/employee-account";
 import {
+  isActiveEmployeeAccount,
   mapMembershipRole,
   selectActiveMembership,
   type OrganizationMembership,
@@ -36,8 +38,11 @@ export type Employee = {
   organizationId?: string;
   firstName: string;
   lastName: string;
+  avatarPath?: string | null;
   email: string;
   phone: string;
+  photoPath?: string | null;
+  photoUrl?: string | null;
   department: string;
   title: string;
   role: Role;
@@ -79,7 +84,7 @@ type Ctx = {
 
   addEmployee: (
     employee: Omit<Employee, "id" | "joined" | "org">
-  ) => Promise<void>;
+  ) => Promise<Employee>;
 
   updateEmployee: (
     id: string,
@@ -112,8 +117,11 @@ function mapEmployee(
     organizationId: row.organization_id,
     firstName: row.first_name,
     lastName: row.last_name,
+    avatarPath: row.avatar_path || null,
     email: row.email,
     phone: row.phone || "",
+    photoPath: row.photo_url || null,
+    photoUrl: null,
     department: row.department || "",
     title: row.title || "",
     role: mapMembershipRole(row.role),
@@ -219,6 +227,33 @@ export function TenantProvider({
       const superAdmin = isSuperAdminEmail(user.email);
 
       if (organizationIds.length === 0) {
+        if (!superAdmin && (memberships ?? []).length === 0) {
+          const employeeAccount = await findEmployeeAccount(user.id, user.email);
+          if (isActiveEmployeeAccount(employeeAccount)) {
+            const { data: employeeOrganization, error: employeeOrganizationError } =
+              await supabase
+                .from("organizations")
+                .select("*")
+                .eq("id", employeeAccount.organization_id)
+                .maybeSingle();
+
+            if (employeeOrganizationError) throw employeeOrganizationError;
+            if (!employeeOrganization) {
+              throw new Error(
+                "The organization linked to this employee account could not be found.",
+              );
+            }
+
+            setEmployees([
+              mapEmployee(employeeAccount, employeeOrganization.name || ""),
+            ]);
+            setOrgs([mapOrganization(employeeOrganization, 1)]);
+            setRole("Employee");
+            setActiveOrganizationId(employeeAccount.organization_id);
+            return;
+          }
+        }
+
         setEmployees([]);
         setOrgs([]);
         setRole(superAdmin ? "Super Admin" : "Employee");
@@ -284,11 +319,21 @@ export function TenantProvider({
         ])
       );
 
-      const employeeList = (employeeRows || []).map((employee) =>
-        mapEmployee(
-          employee,
-          organizationNames.get(employee.organization_id) || ""
-        )
+      const employeeList = await Promise.all(
+        (employeeRows || []).map(async (employee) => {
+          const mappedEmployee = mapEmployee(
+            employee,
+            organizationNames.get(employee.organization_id) || ""
+          );
+          if (!mappedEmployee.photoPath) return mappedEmployee;
+
+          const { data: photo, error: photoError } = await supabase.storage
+            .from("employee-photos")
+            .createSignedUrl(mappedEmployee.photoPath, 60 * 60 * 24);
+          if (photoError) throw photoError;
+
+          return { ...mappedEmployee, photoUrl: photo.signedUrl };
+        })
       );
 
       setEmployees(employeeList);
@@ -358,25 +403,30 @@ export function TenantProvider({
       throw new Error("You do not belong to an active organization.");
     }
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("employees")
       .insert({
         organization_id: activeOrganizationId,
         auth_user_id: null,
         first_name: employee.firstName,
         last_name: employee.lastName,
+        avatar_path: employee.avatarPath || null,
         email: employee.email,
         phone: employee.phone || null,
+        photo_url: employee.photoPath || null,
         department: employee.department || null,
         title: employee.title || null,
         role: employee.role,
         status: employee.status,
         joined: new Date().toISOString().slice(0, 10),
-      });
+      })
+      .select("*")
+      .single();
 
     if (error) throw error;
 
     await refresh();
+    return mapEmployee(data, orgs.find((organization) => organization.id === activeOrganizationId)?.name || "");
   };
 
   // Update an existing employee.
@@ -392,11 +442,17 @@ export function TenantProvider({
     if (patch.lastName !== undefined)
       updates["last_name"] = patch.lastName;
 
+    if (patch.avatarPath !== undefined)
+      updates["avatar_path"] = patch.avatarPath || null;
+
     if (patch.email !== undefined)
       updates["email"] = patch.email;
 
     if (patch.phone !== undefined)
       updates["phone"] = patch.phone || null;
+
+    if (patch.photoPath !== undefined)
+      updates["photo_url"] = patch.photoPath || null;
 
     if (patch.department !== undefined)
       updates["department"] = patch.department || null;
