@@ -50,24 +50,48 @@ interface MemberSummary {
 }
 
 function Overview() {
-
-  const { role, employees, orgs } = useTenant();
+  const { role, employees } = useTenant();
   const [liveOrgs, setLiveOrgs] = useState<OrgSummary[]>([]);
   const [liveMembers, setLiveMembers] = useState<MemberSummary[]>([]);
+  const [dashboardLoading, setDashboardLoading] = useState(false);
+  const [dashboardError, setDashboardError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (role !== "Super Admin") return;
+    if (role !== "Super Admin") {
+      setDashboardLoading(false);
+      return;
+    }
 
+    let active = true;
     const load = async () => {
-      const [{ data: orgData }, { data: memberData }] = await Promise.all([
-        supabase.from("organizations").select("id, name, status, plan, created_at"),
-        supabase.from("organization_members").select("organization_id, role, status"),
-      ]);
-      setLiveOrgs(orgData ?? []);
-      setLiveMembers(memberData ?? []);
+      setDashboardLoading(true);
+      setDashboardError(null);
+      try {
+        const [orgsResult, membersResult] = await Promise.all([
+          supabase.from("organizations").select("id, name, status, plan, created_at"),
+          supabase.from("organization_members").select("organization_id, role, status"),
+        ]);
+        if (orgsResult.error) throw orgsResult.error;
+        if (membersResult.error) throw membersResult.error;
+        if (!active) return;
+        setLiveOrgs(orgsResult.data ?? []);
+        setLiveMembers(membersResult.data ?? []);
+      } catch (error) {
+        console.error("Failed to load Super Admin overview:", error);
+        if (active) {
+          setLiveOrgs([]);
+          setLiveMembers([]);
+          setDashboardError("Unable to load platform overview. Please refresh the page.");
+        }
+      } finally {
+        if (active) setDashboardLoading(false);
+      }
     };
 
-    load();
+    void load();
+    return () => {
+      active = false;
+    };
   }, [role]);
 
   if (role === "Employee") return <EmployeeWorkspace />;
@@ -129,6 +153,11 @@ function Overview() {
             : "Organization overview at a glance."
         }
       />
+      {dashboardError && (
+        <p role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+          {dashboardError}
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
           <div key={s.l} className="rounded-xl border bg-card p-5 shadow-sm">
@@ -136,8 +165,20 @@ function Overview() {
               {s.l}
               <s.i className="h-4 w-4 text-primary" />
             </div>
-            <p className="mt-3 text-3xl font-semibold">{s.v}</p>
-            <p className="mt-1 text-xs text-success">{s.s}</p>
+            <p className="mt-3 text-3xl font-semibold">
+              {role === "Super Admin" && dashboardLoading
+                ? "Loading…"
+                : role === "Super Admin" && dashboardError
+                  ? "—"
+                  : s.v}
+            </p>
+            <p className="mt-1 text-xs text-success">
+              {role === "Super Admin" && dashboardLoading
+                ? "Loading data…"
+                : role === "Super Admin" && dashboardError
+                  ? "Data unavailable"
+                  : s.s}
+            </p>
           </div>
         ))}
       </div>
@@ -146,7 +187,15 @@ function Overview() {
         <div className="rounded-xl border bg-card p-6 shadow-sm lg:col-span-2">
           <h2 className="text-lg font-medium">Members per organization</h2>
           <div className="mt-4 h-64">
-            {orgChartData.length === 0 ? (
+            {role === "Super Admin" && dashboardLoading ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                Loading organization data…
+              </p>
+            ) : role === "Super Admin" && dashboardError ? (
+              <p role="alert" className="text-sm text-destructive">
+                Unable to load organization data.
+              </p>
+            ) : orgChartData.length === 0 ? (
               <p className="text-sm text-muted-foreground">No organization data yet.</p>
             ) : (
               <ResponsiveContainer>
@@ -165,34 +214,56 @@ function Overview() {
         <div className="rounded-xl border bg-card p-6 shadow-sm">
           <h2 className="text-lg font-medium">Roles split</h2>
           <div className="mt-4 h-52">
-            <ResponsiveContainer>
-              <PieChart>
-                <Pie data={pie} dataKey="v" nameKey="n" innerRadius={55} outerRadius={80} paddingAngle={3}>
-                  {pie.map((_, i) => (
-                    <Cell key={i} fill={i ? "var(--primary)" : "var(--success)"} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
+            {role === "Super Admin" && dashboardLoading ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                Loading member data…
+              </p>
+            ) : role === "Super Admin" && dashboardError ? (
+              <p role="alert" className="text-sm text-destructive">
+                Unable to load member data.
+              </p>
+            ) : totalMembers === 0 ? (
+              <p className="text-sm text-muted-foreground">No member data yet.</p>
+            ) : (
+              <ResponsiveContainer>
+                <PieChart>
+                  <Pie data={pie} dataKey="v" nameKey="n" innerRadius={55} outerRadius={80} paddingAngle={3}>
+                    {pie.map((_, i) => (
+                      <Cell key={i} fill={i ? "var(--primary)" : "var(--success)"} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
           </div>
-          <div className="flex justify-center gap-6 text-sm">
-            <span className="flex items-center gap-2">
-              <i className="h-2.5 w-2.5 rounded-full bg-success" />
-              Admins {admins}
-            </span>
-            <span className="flex items-center gap-2">
-              <i className="h-2.5 w-2.5 rounded-full bg-primary" />
-              Employees {Math.max(totalMembers - admins, 0)}
-            </span>
-          </div>
+          {totalMembers > 0 && !dashboardError && !dashboardLoading && (
+            <div className="flex justify-center gap-6 text-sm">
+              <span className="flex items-center gap-2">
+                <i className="h-2.5 w-2.5 rounded-full bg-success" />
+                Admins {admins}
+              </span>
+              <span className="flex items-center gap-2">
+                <i className="h-2.5 w-2.5 rounded-full bg-primary" />
+                Employees {Math.max(totalMembers - admins, 0)}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
       <div className="mt-6 rounded-xl border bg-card p-6 shadow-sm">
         <h2 className="text-lg font-medium">Tenant growth</h2>
         <div className="mt-4 h-60">
-          {orgChartData.length === 0 ? (
+        {role === "Super Admin" && dashboardLoading ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            Loading tenant data…
+          </p>
+        ) : role === "Super Admin" && dashboardError ? (
+          <p role="alert" className="text-sm text-destructive">
+            Unable to load tenant data.
+          </p>
+        ) : orgChartData.length === 0 ? (
             <p className="text-sm text-muted-foreground">No tenant data yet.</p>
           ) : (
             <ResponsiveContainer>

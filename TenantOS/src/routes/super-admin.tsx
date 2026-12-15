@@ -77,6 +77,7 @@ function SuperAdminDashboard() {
   const [organizations, setOrganizations] = useState<OrganizationRow[]>([]);
   const [memberCount, setMemberCount] = useState<number>(0);
   const [fetching, setFetching] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const fullName = user?.user_metadata?.["full_name"];
   const firstName = user?.user_metadata?.["first_name"];
@@ -107,6 +108,7 @@ function SuperAdminDashboard() {
   }, [loading, user, navigate]);
 
   const loadDashboardData = async () => {
+    setLoadError(null);
     try {
       setFetching(true);
 
@@ -125,7 +127,9 @@ function SuperAdminDashboard() {
       setMemberCount(membersRes.count ?? 0);
     } catch (error) {
       console.error("Super Admin load error:", error);
-      toast.error(getErrorMessage(error, "Failed to load dashboard data."));
+      const message = getErrorMessage(error, "Failed to load dashboard data.");
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setFetching(false);
     }
@@ -265,6 +269,11 @@ function SuperAdminDashboard() {
               </Button>
             </div>
           </header>
+          {loadError && (
+            <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+              Unable to load dashboard data: {loadError}
+            </p>
+          )}
 
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="rounded-2xl border bg-card p-6 shadow-sm">
@@ -272,7 +281,9 @@ function SuperAdminDashboard() {
                 <span className="text-sm text-muted-foreground">Total Organizations</span>
                 <Building2 className="h-5 w-5 text-muted-foreground" />
               </div>
-              <p className="mt-3 text-3xl font-semibold">{fetching ? "—" : organizations.length}</p>
+              <p className="mt-3 text-3xl font-semibold">
+                {fetching || loadError ? "—" : organizations.length}
+              </p>
             </div>
 
             <div className="rounded-2xl border bg-card p-6 shadow-sm">
@@ -280,7 +291,9 @@ function SuperAdminDashboard() {
                 <span className="text-sm text-muted-foreground">Total Members</span>
                 <Users className="h-5 w-5 text-muted-foreground" />
               </div>
-              <p className="mt-3 text-3xl font-semibold">{fetching ? "—" : memberCount}</p>
+              <p className="mt-3 text-3xl font-semibold">
+                {fetching || loadError ? "—" : memberCount}
+              </p>
             </div>
 
             <div className="rounded-2xl border bg-card p-6 shadow-sm">
@@ -315,10 +328,16 @@ function SuperAdminDashboard() {
                         Loading organizations...
                       </td>
                     </tr>
+                  ) : loadError ? (
+                    <tr>
+                      <td colSpan={4} role="alert" className="py-8 text-center text-destructive">
+                        Unable to load organizations. Use Refresh to try again.
+                      </td>
+                    </tr>
                   ) : organizations.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="py-8 text-center text-muted-foreground">
-                        No organizations found.
+                        No organizations yet.
                       </td>
                     </tr>
                   ) : (

@@ -30,65 +30,112 @@ export function EmployeeDashboard({
 }: EmployeeDashboardProps) {
   const { user } = useAuth();
   const [taskStats, setTaskStats] = useState({ done: 0, total: 0 });
+  const [tasksLoading, setTasksLoading] = useState(true);
+  const [tasksError, setTasksError] = useState<string | null>(null);
   const [leaveUpdates, setLeaveUpdates] = useState<LeaveUpdate[]>([]);
   const [leaveLoadError, setLeaveLoadError] = useState(false);
+  const [leaveLoading, setLeaveLoading] = useState(true);
   const [priorityTasks, setPriorityTasks] = useState<
     { id: string; title: string; priority: string; due_date?: string | null }[]
   >([]);
 
   useEffect(() => {
-    if (!user?.email) return;
-    const loadStats = async () => {
-      const { data: leaveData, error: leaveError } = await supabase
-        .from("leave_requests")
-        .select("id, leave_type, status, start_date")
-        .eq("employee_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(3);
-      if (leaveError) {
-        console.error("Failed to load employee leave updates:", leaveError);
-        setLeaveLoadError(true);
-      } else {
-        setLeaveLoadError(false);
-        setLeaveUpdates(leaveData ?? []);
+    if (!user?.email) {
+      setTasksLoading(false);
+      setLeaveLoading(false);
+      setTasksError(null);
+      setLeaveLoadError(false);
+      return;
+    }
+
+    let active = true;
+
+    const loadLeaveUpdates = async () => {
+      setLeaveLoading(true);
+      setLeaveLoadError(false);
+      try {
+        const { data: leaveData, error: leaveError } = await supabase
+          .from("leave_requests")
+          .select("id, leave_type, status, start_date")
+          .eq("employee_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(3);
+        if (leaveError) throw leaveError;
+        if (active) setLeaveUpdates(leaveData ?? []);
+      } catch (error) {
+        console.error("Failed to load employee leave updates:", error);
+        if (active) {
+          setLeaveUpdates([]);
+          setLeaveLoadError(true);
+        }
+      } finally {
+        if (active) setLeaveLoading(false);
       }
-
-      const { data: emp } = await supabase
-        .from("employees")
-        .select("id")
-        .eq("email", user.email)
-        .limit(1)
-        .maybeSingle();
-      if (!emp?.id) return;
-      const { data: tasks } = await supabase
-        .from("employee_tasks")
-        .select("id, title, priority, due_date, status")
-        .eq("employee_id", emp.id);
-      const total = (tasks ?? []).length;
-      const done = (tasks ?? []).filter((t) =>
-        ["done", "completed"].includes(String(t.status || "").toLowerCase())
-      ).length;
-      setTaskStats({ done, total });
-
-      const rank = (p: unknown) => {
-        const s = String(p || "Medium").toLowerCase();
-        if (s === "high") return 0;
-        if (s === "medium") return 1;
-        return 2;
-      };
-      const sorted = [...(tasks ?? [])]
-        .filter((t) => !["done", "completed"].includes(String(t.status || "").toLowerCase()))
-        .sort((a, b) => rank(a.priority) - rank(b.priority))
-        .slice(0, 5)
-        .map((t) => ({
-          id: String(t.id),
-          title: String(t.title || "Untitled task"),
-          priority: String(t.priority || "Medium"),
-          due_date: t.due_date ?? null,
-        }));
-      setPriorityTasks(sorted);
     };
-    loadStats();
+
+    const loadTasks = async () => {
+      setTasksLoading(true);
+      setTasksError(null);
+      try {
+        const { data: emp, error: employeeError } = await supabase
+          .from("employees")
+          .select("id")
+          .eq("email", user.email)
+          .limit(1)
+          .maybeSingle();
+        if (employeeError) throw employeeError;
+        if (!active) return;
+        if (!emp?.id) {
+          setTaskStats({ done: 0, total: 0 });
+          setPriorityTasks([]);
+          setTasksError("Your employee record could not be found.");
+          return;
+        }
+
+        const { data: tasks, error: tasksError } = await supabase
+          .from("employee_tasks")
+          .select("id, title, priority, due_date, status")
+          .eq("employee_id", emp.id);
+        if (tasksError) throw tasksError;
+        if (!active) return;
+
+        const taskRows = tasks ?? [];
+        const total = taskRows.length;
+        const done = taskRows.filter((t) =>
+          ["done", "completed"].includes(String(t.status || "").toLowerCase())
+        ).length;
+        setTaskStats({ done, total });
+
+        const rank = (priority: unknown) => {
+          const value = String(priority || "Medium").toLowerCase();
+          if (value === "high") return 0;
+          if (value === "medium") return 1;
+          return 2;
+        };
+        const sorted = taskRows
+          .filter((task) => !["done", "completed"].includes(String(task.status || "").toLowerCase()))
+          .sort((a, b) => rank(a.priority) - rank(b.priority))
+          .slice(0, 5)
+          .map((task) => ({
+            id: String(task.id),
+            title: String(task.title || "Untitled task"),
+            priority: String(task.priority || "Medium"),
+            due_date: task.due_date ?? null,
+          }));
+        setPriorityTasks(sorted);
+      } catch (error) {
+        console.error("Failed to load employee tasks:", error);
+        if (active) setTasksError("Unable to load your tasks. Please refresh the page.");
+      } finally {
+        if (active) setTasksLoading(false);
+      }
+    };
+
+    void loadLeaveUpdates();
+    void loadTasks();
+    return () => {
+      active = false;
+    };
   }, [user?.email, user?.id]);
 
   const firstName = employee?.firstName || "there";
@@ -125,8 +172,8 @@ export function EmployeeDashboard({
       <div className="emp-stats">
         <EmployeeStatCard
           label="Tasks"
-          value={`${taskStats.done} / ${taskStats.total}`}
-          helper="Tasks completed"
+          value={tasksLoading ? "Loading…" : tasksError ? "—" : `${taskStats.done} / ${taskStats.total}`}
+          helper={tasksError || "Tasks completed"}
           icon={ListTodo}
         />
         <EmployeeStatCard
@@ -152,7 +199,15 @@ export function EmployeeDashboard({
             </div>
           </div>
           <div className="emp-priority-list">
-            {priorityTasks.length === 0 ? (
+            {tasksLoading ? (
+              <p role="status" className="py-4 text-sm text-muted-foreground">
+                Loading your tasks…
+              </p>
+            ) : tasksError ? (
+              <p role="alert" className="py-4 text-sm text-destructive">
+                {tasksError}
+              </p>
+            ) : priorityTasks.length === 0 ? (
               <p className="py-4 text-sm text-muted-foreground">
                 No active tasks assigned yet.
               </p>
@@ -250,7 +305,11 @@ export function EmployeeDashboard({
               <p>Updates on your leave requests.</p>
             </div>
           </div>
-          {leaveLoadError ? (
+          {leaveLoading ? (
+            <p role="status" className="py-4 text-sm text-muted-foreground">
+              Loading leave updates…
+            </p>
+          ) : leaveLoadError ? (
             <p role="alert" className="py-4 text-sm text-destructive">
               Unable to load your leave updates. Please refresh the page.
             </p>
