@@ -9,6 +9,7 @@ import {
   Users,
   WalletCards,
 } from "lucide-react";
+import { EmployeeAvatar } from "@/components/employee/EmployeeAvatar";
 import {
   fetchEmployeeNamesById,
   fetchLeaveRequests,
@@ -275,6 +276,50 @@ export function OrganizationDashboard() {
           </div>
         ))}
       </div>
+
+      <section className="rounded-xl border bg-card p-5 shadow-sm">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Team members</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              A quick look at people in your organization.
+            </p>
+          </div>
+          <Link
+            to="/app/employees"
+            className="shrink-0 text-sm font-medium text-primary hover:underline"
+          >
+            View all
+          </Link>
+        </div>
+        {employees.length === 0 ? (
+          <p className="py-4 text-sm text-muted-foreground">
+            Add employees to see your team here.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {employees.slice(0, 6).map((employee) => (
+              <div
+                key={employee.id}
+                className="flex min-w-0 items-center gap-3 rounded-xl border bg-muted/20 p-3"
+              >
+                <EmployeeAvatar
+                  name={`${employee.firstName} ${employee.lastName}`}
+                  avatarPath={employee.avatarPath}
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">
+                    {employee.firstName} {employee.lastName}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {employee.department || employee.title || "Team member"}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section className="mt-6 grid gap-4 sm:grid-cols-3">
         <Link

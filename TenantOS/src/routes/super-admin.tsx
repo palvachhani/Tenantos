@@ -18,6 +18,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { TenantMark } from "@/components/tenant/TenantMark";
+import { ThemeToggle } from "@/components/tenant/ThemeToggle";
 import { useAuth } from "@/lib/auth-context";
 import { isSuperAdminEmail } from "@/lib/super-admin";
 import { supabase } from "@/lib/supabase";
@@ -253,6 +254,7 @@ function SuperAdminDashboard() {
 
             <div className="flex items-center gap-3">
               <span className="hidden text-sm text-muted-foreground sm:inline">{user?.email}</span>
+              <ThemeToggle />
               <Button variant="outline" size="sm" onClick={loadDashboardData} disabled={fetching}>
                 <RefreshCw className={`mr-1.5 h-4 w-4 ${fetching ? "animate-spin" : ""}`} />
                 Refresh

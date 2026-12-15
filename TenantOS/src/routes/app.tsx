@@ -25,6 +25,7 @@ import {
 
 import { Input } from "@/components/ui/input";
 import { TenantMark } from "@/components/tenant/TenantMark";
+import { ThemeToggle } from "@/components/tenant/ThemeToggle";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
@@ -259,6 +260,7 @@ function AppLayout() {
             </div>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-3">
+            <ThemeToggle />
             <button
               type="button"
               aria-label="Notifications"

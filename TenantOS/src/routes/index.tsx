@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -13,13 +13,14 @@ import {
   Headphones,
   Info,
   Layers,
-  LockKeyhole,
   LogIn,
   Mail,
   Menu,
+  Moon,
   Send,
   ShieldCheck,
   Sparkles,
+  Sun,
   UserPlus,
   Users,
   WalletCards,
@@ -43,10 +44,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ORGANIZATION_PLANS } from "@/lib/organization-details";
-import { ROLES } from "@/lib/tenant-store";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -120,9 +119,30 @@ const faqs = [
 function WelcomePage() {
   const [supportOpen, setSupportOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const savedTheme = window.localStorage.getItem("tenantos-theme");
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const initialTheme =
+      savedTheme === "dark" || savedTheme === "light"
+        ? savedTheme
+        : prefersDark
+          ? "dark"
+          : "light";
+    setTheme(initialTheme);
+    document.documentElement.classList.toggle("dark", initialTheme === "dark");
+  }, []);
+
+  const toggleTheme = () => {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    setTheme(nextTheme);
+    document.documentElement.classList.toggle("dark", nextTheme === "dark");
+    window.localStorage.setItem("tenantos-theme", nextTheme);
+  };
 
   const openSupport = () => {
     setSupportOpen(true);
@@ -157,15 +177,23 @@ function WelcomePage() {
   };
 
   return (
-    <div className="min-h-screen scroll-smooth bg-sky-50 text-foreground">
-      <header className="sticky top-0 z-30 border-b bg-white/90 backdrop-blur">
+    <div className="min-h-screen scroll-smooth bg-sky-50 text-foreground dark:bg-slate-950">
+      <header className="sticky top-0 z-30 border-b bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
         <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-5 px-5 sm:px-8">
           <a href="#welcome" aria-label="TenantOS home" className="shrink-0">
-            <img
-              src="/tenantos-auth-logo.svg"
-              alt="TenantOS — Multi-Tenant, Secure, Scalable"
-              className="h-12 w-auto"
-            />
+            <span className="block shrink-0">
+              <img
+                src="/tenantos-auth-logo.svg"
+                alt="TenantOS — Multi-Tenant, Secure, Scalable"
+                className="h-12 w-auto dark:hidden"
+              />
+              <img
+                src="/tenantos-auth-logo-dark.svg"
+                alt=""
+                aria-hidden="true"
+                className="hidden h-12 w-auto dark:block"
+              />
+            </span>
           </a>
 
           <nav
@@ -200,7 +228,18 @@ function WelcomePage() {
           </nav>
 
           <div className="hidden items-center gap-2 md:flex">
-            <Button asChild variant="outline" className="rounded-xl bg-white">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              className="rounded-xl bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              onClick={toggleTheme}
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </Button>
+            <Button asChild variant="outline" className="rounded-xl bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
               <Link to="/login">
                 <LogIn />
                 Log In
@@ -214,19 +253,31 @@ function WelcomePage() {
             </Button>
           </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-            className="md:hidden"
-            onClick={() => setMobileMenuOpen((open) => !open)}
-          >
-            {mobileMenuOpen ? <X /> : <Menu />}
-          </Button>
+          <div className="flex items-center gap-2 md:hidden">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              className="rounded-xl bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              onClick={toggleTheme}
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              className="rounded-xl dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              {mobileMenuOpen ? <X /> : <Menu />}
+            </Button>
+          </div>
         </div>
         {mobileMenuOpen && (
-          <div className="border-t bg-white px-5 py-4 md:hidden">
+          <div className="border-t bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900 md:hidden">
             <nav aria-label="Mobile navigation" className="flex flex-col gap-3">
               <a
                 href="#welcome"
@@ -251,7 +302,7 @@ function WelcomePage() {
                 Support
               </button>
               <div className="grid grid-cols-2 gap-2 pt-2">
-                <Button asChild variant="outline">
+                <Button asChild variant="outline" className="dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
                   <Link to="/login">Log In</Link>
                 </Button>
                 <Button asChild>
@@ -266,15 +317,17 @@ function WelcomePage() {
       <main className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
         <section
           id="welcome"
-          className="grid scroll-mt-24 gap-6 rounded-3xl border bg-white/70 p-4 shadow-sm lg:grid-cols-[1.08fr_0.92fr] lg:p-5"
+          className="grid scroll-mt-24 gap-6 rounded-3xl border bg-white/70 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 lg:grid-cols-[1.08fr_0.92fr] lg:p-5"
         >
-          <div className="flex min-h-[530px] flex-col justify-between rounded-2xl bg-gradient-to-br from-sky-100 to-slate-50 p-7 sm:p-9">
+          <div className="relative flex min-h-[530px] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-[#eef2ff] via-[#f8fafc] to-[#dbeafe] p-7 dark:from-slate-800 dark:via-slate-900 dark:to-indigo-950 sm:p-9">
+            <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-indigo-300/25 blur-2xl" />
+            <div className="absolute -bottom-24 -left-16 h-52 w-52 rounded-full bg-sky-300/25 blur-2xl" />
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-blue-100 px-3 py-1.5 text-xs font-semibold text-primary">
+              <span className="inline-flex items-center gap-2 rounded-full bg-blue-100 px-3 py-1.5 text-xs font-semibold text-primary dark:bg-blue-950 dark:text-blue-200">
                 <Sparkles className="h-4 w-4" />
                 Welcome to TenantOS
               </span>
-              <h1 className="mt-5 max-w-2xl text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+              <h1 className="relative mt-5 max-w-2xl text-4xl font-semibold leading-tight tracking-tight text-slate-900 dark:text-white sm:text-5xl">
                 One platform. Every organization. Completely isolated.
               </h1>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -292,116 +345,93 @@ function WelcomePage() {
                 </span>
               </div>
             </div>
-            <div className="mt-10 grid gap-3 sm:grid-cols-2">
-              <a
-                href="#about-us"
-                className="group rounded-2xl border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-              >
-                <span className="flex items-center justify-between">
-                  <Building2 className="h-5 w-5 text-primary" />
-                  <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
-                </span>
-                <span className="mt-3 block font-semibold">About Us</span>
-                <span className="mt-1 block text-sm text-muted-foreground">
-                  Learn about our mission and platform values.
-                </span>
-              </a>
-              <a
-                href="#further-information"
-                className="group rounded-2xl border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-              >
-                <span className="flex items-center justify-between">
-                  <Info className="h-5 w-5 text-primary" />
-                  <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
-                </span>
-                <span className="mt-3 block font-semibold">Further Information</span>
-                <span className="mt-1 block text-sm text-muted-foreground">
-                  Explore modules, onboarding, plans, and FAQs.
-                </span>
-              </a>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Button asChild size="lg" className="h-12 rounded-xl px-6 shadow-md shadow-primary/15">
+                <Link to="/signup">
+                  Get Started
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="h-12 rounded-xl border-primary/20 bg-white px-6 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
+                <a href="#further-information">
+                  Explore Features
+                  <ArrowUpRight className="h-4 w-4" />
+                </a>
+              </Button>
             </div>
           </div>
 
-          <div className="flex flex-col rounded-2xl border bg-white p-6 sm:p-8">
-            <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-primary">
-                <LockKeyhole className="h-5 w-5" />
-              </span>
+          <div className="relative flex min-h-[530px] flex-col overflow-hidden rounded-2xl bg-[#17233d] p-5 text-white sm:p-7">
+            <div className="absolute -right-16 -top-20 h-52 w-52 rounded-full bg-indigo-500/25 blur-3xl" />
+            <div className="absolute -bottom-20 -left-20 h-48 w-48 rounded-full bg-sky-400/15 blur-3xl" />
+            <div className="relative flex items-center justify-between">
               <div>
-                <h2 className="text-xl font-semibold">Workspace Access</h2>
-                <p className="text-sm text-muted-foreground">
-                  Log in or register a new organization
-                </p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-200">Live workspace</p>
+                <h2 className="mt-1 text-xl font-semibold">Organization overview</h2>
+              </div>
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 ring-1 ring-white/10">
+                <Layers className="h-5 w-5 text-indigo-200" />
+              </span>
+            </div>
+
+            <div className="relative mt-6 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur">
+                <Users className="h-5 w-5 text-sky-300" />
+                <strong className="mt-4 block text-2xl">248</strong>
+                <span className="mt-1 block text-xs text-slate-300">Active employees</span>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur">
+                <Check className="h-5 w-5 text-emerald-300" />
+                <strong className="mt-4 block text-2xl">94%</strong>
+                <span className="mt-1 block text-xs text-slate-300">Tasks on track</span>
               </div>
             </div>
 
-            <Tabs defaultValue="access" className="mt-6 flex-1">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="access">Log In / Sign Up</TabsTrigger>
-                <TabsTrigger value="roles">Platform Roles</TabsTrigger>
-              </TabsList>
-              <TabsContent value="access" className="mt-5 space-y-3">
-                <div className="rounded-2xl border bg-slate-50/70 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-semibold">New to TenantOS?</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                        Create your account, then configure your organization workspace.
-                      </p>
-                    </div>
-                    <UserPlus className="h-5 w-5 shrink-0 text-primary" />
-                  </div>
-                  <Button asChild className="mt-4 w-full rounded-xl">
-                    <Link to="/signup">Create Account (Sign Up)</Link>
-                  </Button>
+            <div className="relative mt-3 flex-1 rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-semibold">Weekly activity</p>
+                  <p className="mt-1 text-xs text-slate-400">Organization performance</p>
                 </div>
-                <div className="rounded-2xl border p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-semibold">Already have an account?</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                        Sign in as an Organization Admin or Employee to open your workspace.
-                      </p>
-                    </div>
-                    <LogIn className="h-5 w-5 shrink-0 text-primary" />
-                  </div>
-                  <Button asChild variant="outline" className="mt-4 w-full rounded-xl">
-                    <Link to="/login">Sign In (Log In)</Link>
-                  </Button>
-                </div>
-              </TabsContent>
-              <TabsContent value="roles" className="mt-5 space-y-3">
-                {ROLES.map((role) => (
-                  <div key={role.name} className="flex gap-3 rounded-xl border bg-slate-50/70 p-4">
-                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-                    <div>
-                      <h3 className="font-semibold">{role.name}</h3>
-                      <p className="text-sm text-muted-foreground">{role.desc}</p>
-                    </div>
+                <span className="rounded-full bg-emerald-400/15 px-2.5 py-1 text-xs font-medium text-emerald-300">
+                  +12.5%
+                </span>
+              </div>
+              <div className="mt-6 flex h-32 items-end justify-between gap-2" aria-hidden="true">
+                {[42, 58, 48, 72, 64, 86, 78].map((height, index) => (
+                  <div key={index} className="flex h-full flex-1 items-end">
+                    <div
+                      className="w-full rounded-t-md bg-gradient-to-t from-indigo-500 to-sky-300"
+                      style={{ height: `${height}%`, opacity: 0.55 + index * 0.06 }}
+                    />
                   </div>
                 ))}
-              </TabsContent>
-            </Tabs>
-            <div className="mt-5 flex items-center justify-between border-t pt-4 text-sm">
-              <span className="text-muted-foreground">Need help getting started?</span>
-              <button
-                type="button"
-                onClick={openSupport}
-                className="inline-flex items-center gap-2 font-medium text-primary"
-              >
-                <Headphones className="h-4 w-4" /> Contact Support
-              </button>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={openSupport}
+              className="relative mt-3 flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3 text-left transition hover:bg-white/10"
+            >
+              <span>
+                <span className="block text-sm font-medium">Need workspace support?</span>
+                <span className="mt-0.5 block text-xs text-slate-400">Our team is ready to help</span>
+              </span>
+              <span className="grid h-9 w-9 place-items-center rounded-lg bg-indigo-500/20 text-indigo-200">
+                <Headphones className="h-4 w-4" />
+              </span>
+            </button>
           </div>
         </section>
 
         <section
           id="about-us"
-          className="scroll-mt-24 rounded-3xl border bg-white p-6 shadow-sm sm:p-10"
+          className="scroll-mt-24 rounded-3xl border bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-10"
         >
           <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-sm font-medium text-primary">
+              <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-sm font-medium text-primary dark:bg-blue-950 dark:text-blue-200">
                 <Building2 className="h-4 w-4" /> About Us
               </span>
               <h2 className="mt-4 text-3xl font-semibold tracking-tight">
@@ -443,8 +473,8 @@ function WelcomePage() {
                   text: "Manage HR, attendance, leaves, payroll, tasks, and documents.",
                 },
               ].map((item) => (
-                <article key={item.title} className="rounded-2xl border bg-slate-50/70 p-5">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-100 text-primary">
+                <article key={item.title} className="rounded-2xl border bg-slate-50/70 p-5 dark:border-slate-700 dark:bg-slate-800">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-100 text-primary dark:bg-blue-950 dark:text-blue-200">
                     <item.icon className="h-5 w-5" />
                   </span>
                   <h3 className="mt-4 font-semibold">{item.title}</h3>
@@ -456,8 +486,8 @@ function WelcomePage() {
         </section>
 
         <section id="further-information" className="scroll-mt-24 space-y-6">
-          <div className="rounded-3xl border bg-white p-6 shadow-sm sm:p-10">
-            <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-sm font-medium text-primary">
+          <div className="rounded-3xl border bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-10">
+            <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-sm font-medium text-primary dark:bg-blue-950 dark:text-blue-200">
               <Info className="h-4 w-4" /> Further Information
             </span>
             <h2 className="mt-4 text-3xl font-semibold tracking-tight">
@@ -469,8 +499,8 @@ function WelcomePage() {
             </p>
             <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {modules.map((module) => (
-                <article key={module.title} className="rounded-2xl border bg-slate-50/70 p-5">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-100 text-primary">
+                <article key={module.title} className="rounded-2xl border bg-slate-50/70 p-5 dark:border-slate-700 dark:bg-slate-800">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-100 text-primary dark:bg-blue-950 dark:text-blue-200">
                     <module.icon className="h-5 w-5" />
                   </span>
                   <h3 className="mt-4 font-semibold">{module.title}</h3>
@@ -483,7 +513,7 @@ function WelcomePage() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-3xl border bg-white p-6 shadow-sm sm:p-8">
+            <div className="rounded-3xl border bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
               <h3 className="text-xl font-semibold">How Onboarding Works</h3>
               <div className="mt-5 space-y-3">
                 {[
@@ -503,7 +533,7 @@ function WelcomePage() {
                     "Bring your team in and open your role-based workspace.",
                   ],
                 ].map(([step, title, description]) => (
-                  <div key={step} className="flex gap-4 rounded-xl border p-4">
+                  <div key={step} className="flex gap-4 rounded-xl border p-4 dark:border-slate-700 dark:bg-slate-800/60">
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-sm font-semibold text-white">
                       {step}
                     </span>
@@ -515,7 +545,7 @@ function WelcomePage() {
                 ))}
               </div>
             </div>
-            <div className="rounded-3xl border bg-white p-6 shadow-sm sm:p-8">
+            <div className="rounded-3xl border bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
               <h3 className="text-xl font-semibold">Workspace Plans</h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 Choose the plan that fits your organization during setup.
@@ -524,13 +554,13 @@ function WelcomePage() {
                 {ORGANIZATION_PLANS.map((plan) => (
                   <div
                     key={plan.value}
-                    className="flex items-center justify-between gap-3 rounded-xl border p-4"
+                    className="flex items-center justify-between gap-3 rounded-xl border p-4 dark:border-slate-700 dark:bg-slate-800/60"
                   >
                     <div>
                       <h4 className="font-semibold">{plan.label}</h4>
                       <p className="text-sm text-muted-foreground">{plan.description}</p>
                     </div>
-                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-primary">
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-primary dark:bg-blue-950 dark:text-blue-200">
                       Included
                     </span>
                   </div>
@@ -539,7 +569,7 @@ function WelcomePage() {
             </div>
           </div>
 
-          <div className="rounded-3xl border bg-white p-6 shadow-sm sm:p-8">
+          <div className="rounded-3xl border bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
             <h3 className="text-xl font-semibold">Frequently Asked Questions</h3>
             <Accordion type="single" collapsible className="mt-4">
               {faqs.map((faq, index) => (
@@ -555,9 +585,17 @@ function WelcomePage() {
         </section>
       </main>
 
-      <footer className="border-t bg-white">
+      <footer className="border-t bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <img src="/tenantos-auth-logo.svg" alt="TenantOS" className="h-10 w-auto self-start" />
+          <span className="block self-start">
+            <img src="/tenantos-auth-logo.svg" alt="TenantOS" className="h-10 w-auto dark:hidden" />
+            <img
+              src="/tenantos-auth-logo-dark.svg"
+              alt=""
+              aria-hidden="true"
+              className="hidden h-10 w-auto dark:block"
+            />
+          </span>
           <div className="flex flex-wrap items-center gap-5 text-sm text-muted-foreground">
             <a href="#about-us" className="hover:text-primary">About Us</a>
             <a href="#further-information" className="hover:text-primary">Further Information</a>
@@ -575,9 +613,9 @@ function WelcomePage() {
       </footer>
 
       <Dialog open={supportOpen} onOpenChange={setSupportOpen}>
-        <DialogContent className="rounded-2xl sm:max-w-lg">
+        <DialogContent className="rounded-2xl dark:border-slate-700 dark:bg-slate-900 sm:max-w-lg">
           <DialogHeader>
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-primary">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-primary dark:bg-blue-950 dark:text-blue-200">
               <Headphones className="h-5 w-5" />
             </span>
             <DialogTitle>TenantOS Support</DialogTitle>
@@ -585,7 +623,7 @@ function WelcomePage() {
               Have questions or need help setting up your organization? Contact our support team.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-3 rounded-xl border bg-slate-50 p-4 sm:grid-cols-2">
+          <div className="grid gap-3 rounded-xl border bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800 sm:grid-cols-2">
             <div className="flex gap-2">
               <Mail className="mt-0.5 h-4 w-4 text-primary" />
               <div>

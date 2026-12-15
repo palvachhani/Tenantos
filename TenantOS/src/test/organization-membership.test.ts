@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isActiveEmployeeAccount,
   mapMembershipRole,
   selectActiveMembership,
   selectMembershipForLogin,
@@ -53,5 +54,27 @@ describe("organization membership selection", () => {
   it("maps organization role variants consistently", () => {
     expect(mapMembershipRole("OWNER")).toBe("Organization Admin");
     expect(mapMembershipRole("employee")).toBe("Employee");
+  });
+
+  it("allows only active employee profiles with an organization to use employee login", () => {
+    expect(isActiveEmployeeAccount(employeeMembership)).toBe(true);
+    expect(
+      isActiveEmployeeAccount({
+        ...employeeMembership,
+        status: "suspended",
+      }),
+    ).toBe(false);
+    expect(
+      isActiveEmployeeAccount({
+        ...employeeMembership,
+        role: "admin",
+      }),
+    ).toBe(false);
+    expect(
+      isActiveEmployeeAccount({
+        ...employeeMembership,
+        organization_id: "",
+      }),
+    ).toBe(false);
   });
 });

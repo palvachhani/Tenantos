@@ -96,15 +96,30 @@ export function EmployeeDashboard({
     month: "short",
     day: "numeric",
   }).format(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0));
+  const today = new Intl.DateTimeFormat("en", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  }).format(new Date());
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   return (
     <>
       <section className="emp-welcome">
-        <div>
-          <h1>Good to see you, {firstName}!</h1>
+        <div className="emp-welcome-copy">
+          <span className="emp-welcome-eyebrow">EMPLOYEE OVERVIEW</span>
+          <h1>{greeting}, {firstName}!</h1>
           <p>Here’s a quick look at your employee workspace.</p>
         </div>
-        <span>{employee?.department || "Your workspace"}</span>
+        <div className="emp-welcome-summary">
+          <CalendarCheck2 size={21} aria-hidden="true" />
+          <div>
+            <small>Today</small>
+            <strong>{today}</strong>
+          </div>
+          <span>{employee?.department || "Your workspace"}</span>
+        </div>
       </section>
 
       <div className="emp-stats">

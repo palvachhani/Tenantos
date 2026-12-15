@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, ChevronLeft, LogOut } from "lucide-react";
+import { EmployeeAvatar } from "@/components/employee/EmployeeAvatar";
+import { ThemeToggle } from "@/components/tenant/ThemeToggle";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import {
@@ -121,6 +123,7 @@ export function EmployeeHeader({
         <p>{activePage === "dashboard" ? `Welcome back, ${name} · ${date}` : date}</p>
       </div>
       <div className="emp-header-right">
+        <ThemeToggle />
         <button
           type="button"
           className="emp-notification relative"
@@ -142,8 +145,11 @@ export function EmployeeHeader({
           )}
         </button>
         <div className="emp-header-user">
-          <strong>{name}</strong>
-          <small>Employee</small>
+          <EmployeeAvatar name={name} className="emp-header-avatar" />
+          <div>
+            <strong>{name}</strong>
+            <small>Employee</small>
+          </div>
         </div>
         <button
           type="button"

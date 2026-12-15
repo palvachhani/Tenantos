@@ -118,6 +118,12 @@
 
 .dark {
   color-scheme: dark;
+  --gradient-sky: linear-gradient(
+    160deg,
+    oklch(0.22 0.035 255),
+    oklch(0.17 0.03 265) 50%,
+    oklch(0.14 0.025 265)
+  );
   --background: oklch(0.129 0.042 264.695);
   --foreground: oklch(0.984 0.003 247.858);
   --card: oklch(0.208 0.042 265.755);
@@ -166,6 +172,73 @@
 
 @utility bg-sky {
   background-image: var(--gradient-sky);
+}
+
+@layer utilities {
+  :where(.dark) .bg-white {
+    background-color: var(--color-card);
+  }
+
+  :where(.dark) .bg-slate-50,
+  :where(.dark) .bg-gray-50,
+  :where(.dark) .bg-slate-100,
+  :where(.dark) .bg-gray-100 {
+    background-color: var(--color-muted);
+  }
+
+  :where(.dark) .text-black,
+  :where(.dark) .text-slate-950,
+  :where(.dark) .text-slate-900,
+  :where(.dark) .text-slate-800,
+  :where(.dark) .text-gray-950,
+  :where(.dark) .text-gray-900,
+  :where(.dark) .text-gray-800 {
+    color: var(--color-foreground);
+  }
+
+  :where(.dark) .text-slate-700,
+  :where(.dark) .text-slate-600,
+  :where(.dark) .text-gray-700,
+  :where(.dark) .text-gray-600 {
+    color: var(--color-muted-foreground);
+  }
+
+  :where(.dark) .border-slate-200,
+  :where(.dark) .border-gray-200,
+  :where(.dark) .border-slate-100,
+  :where(.dark) .border-gray-100 {
+    border-color: var(--color-border);
+  }
+}
+
+.dark .tenant-mark {
+  background-color: #ffffff;
+}
+
+.employee-avatar {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.employee-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.employee-avatar-large {
+  width: 64px;
+  height: 64px;
 }
 
 .admin-sidebar-nav {

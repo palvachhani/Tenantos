@@ -9,6 +9,16 @@ export type MembershipRole =
   | "Organization Admin"
   | "Employee";
 
+export function isActiveEmployeeAccount(
+  account: OrganizationMembership | null | undefined,
+): account is OrganizationMembership {
+  return (
+    Boolean(account?.organization_id) &&
+    (account?.status || "").trim().toLowerCase() === "active" &&
+    (account?.role || "").trim().toLowerCase() === "employee"
+  );
+}
+
 export function mapMembershipRole(
   value: string | null | undefined,
 ): MembershipRole {
