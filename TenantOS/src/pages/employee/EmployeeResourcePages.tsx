@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Mail } from "lucide-react";
 import { EmployeeDemoNotice } from "@/components/employee/EmployeeDemoNotice";
+import { SUPPORT_EMAIL_RECIPIENTS } from "@/lib/support-contacts";
 import { formatAnnouncementAudience } from "@/lib/announcement-audience";
 import { fetchEmployeeAnnouncements } from "@/lib/employee-announcements";
 import { useAuth } from "@/lib/auth-context";
@@ -337,7 +338,7 @@ function EmployeeSupportPage() {
         </p>
         <a
           className="emp-outline-btn"
-          href="mailto:support@tenantos.io?subject=TenantOS%20employee%20support"
+          href={`mailto:${SUPPORT_EMAIL_RECIPIENTS}?subject=TenantOS%20employee%20support`}
         >
           <Mail size={16} aria-hidden="true" />
           Email support

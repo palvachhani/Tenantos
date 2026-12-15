@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { AuthLogo } from "@/components/tenant/AuthLogo";
 
 import { useAuth } from "@/lib/auth-context";
+import { findEmployeeAccount } from "@/lib/employee-account";
 import { supabase } from "@/lib/supabase";
 import { isSuperAdminEmail } from "@/lib/super-admin";
 import {
@@ -25,6 +26,7 @@ import {
   useTenant,
 } from "@/lib/tenant-store";
 import {
+  isActiveEmployeeAccount,
   mapMembershipRole,
   selectMembershipForLogin,
 } from "@/lib/organization-membership";
@@ -131,6 +133,24 @@ function Login() {
       );
       const membership = selectMembershipForLogin(activeMemberships, loginAs);
 
+      if (membershipList.length === 0) {
+        const employeeAccount = await findEmployeeAccount(user.id, user.email);
+        if (employeeAccount && employeeAccount.role?.toLowerCase() === "employee") {
+          if (!isActiveEmployeeAccount(employeeAccount)) {
+            throw new Error(
+              "Your employee account is not active. Please contact your organization admin.",
+            );
+          }
+
+          rememberPreferredOrganizationId(employeeAccount.organization_id);
+          rememberPreferredLoginRole("Employee");
+          setRole("Employee");
+          toast.success("Login successful!");
+          await navigate({ to: "/app" });
+          return;
+        }
+      }
+
       if (membershipList.length && !activeMemberships.length) {
         throw new Error(
           "Your organization membership is not active. Please contact your organization admin."
@@ -144,6 +164,12 @@ function Login() {
             `This account is assigned the ${availableRole} role. Select ${availableRole} to log in.`
           );
         }
+      }
+
+      if (membershipList.length === 0 && loginAs === "Employee") {
+        throw new Error(
+          "No employee account is linked to these credentials. Please contact your organization admin.",
+        );
       }
 
       toast.success("Login successful!");

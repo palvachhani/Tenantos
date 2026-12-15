@@ -1,7 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { ImagePlus } from "lucide-react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { Camera, LoaderCircle, UserRound } from "lucide-react";
 import { toast } from "sonner";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import type { Employee } from "@/lib/tenant-store";
@@ -12,77 +11,156 @@ type EmployeeProfileProps = {
 };
 
 export function EmployeeProfile({ employee, onSave }: EmployeeProfileProps) {
-  const [saving, setSaving] = useState(false);
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [photoPreview, setPhotoPreview] = useState<string | null>(employee?.photoUrl ?? null);
   const { user } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [photoPath, setPhotoPath] = useState("");
+
+  const savedPhotoPath =
+    typeof user?.user_metadata?.["avatar_path"] === "string"
+      ? user.user_metadata["avatar_path"]
+      : employee?.avatarPath || "";
 
   useEffect(() => {
-    if (!photoFile) {
-      setPhotoPreview(employee?.photoUrl ?? null);
+    let active = true;
+
+    if (!savedPhotoPath) {
+      setPhotoPath("");
+      setPhotoUrl("");
+      return () => {
+        active = false;
+      };
+    }
+
+    const loadPhoto = async () => {
+      const { data, error } = await supabase.storage
+        .from("employee-avatars")
+        .createSignedUrl(savedPhotoPath, 60 * 60);
+      if (error) {
+        console.error("Failed to load employee profile photo:", error);
+        if (active) toast.error("Could not load your profile photo.");
+        return;
+      }
+      if (active) {
+        setPhotoPath(savedPhotoPath);
+        setPhotoUrl(data.signedUrl);
+      }
+    };
+
+    void loadPhoto();
+    return () => {
+      active = false;
+    };
+  }, [savedPhotoPath]);
+
+  async function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+
+    if (!user || !employee) {
+      toast.error("Sign in to add a profile photo.");
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      toast.error("Choose a JPG, PNG, or WebP image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Profile photos must be 5 MB or smaller.");
       return;
     }
 
-    const previewUrl = URL.createObjectURL(photoFile);
-    setPhotoPreview(previewUrl);
-    return () => URL.revokeObjectURL(previewUrl);
-  }, [employee?.photoUrl, photoFile]);
+    const extensionByType: Record<string, string> = {
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+    };
+    if (!employee.organizationId) {
+      toast.error("Your employee profile is not linked to an organization.");
+      return;
+    }
+
+    const nextPath = `${employee.organizationId}/${employee.id}/profile-${Date.now()}.${extensionByType[file.type]}`;
+    setUploadingPhoto(true);
+    let photoUploaded = false;
+    let employeePhotoSaved = false;
+
+    try {
+      const { error: uploadError } = await supabase.storage
+        .from("employee-avatars")
+        .upload(nextPath, file, {
+          contentType: file.type,
+          upsert: false,
+        });
+      if (uploadError) throw uploadError;
+      photoUploaded = true;
+
+      const { data: signedUrlData, error: signedUrlError } = await supabase.storage
+        .from("employee-avatars")
+        .createSignedUrl(nextPath, 60 * 60);
+      if (signedUrlError) throw signedUrlError;
+
+      await onSave({ avatarPath: nextPath });
+      employeePhotoSaved = true;
+
+      const { error: metadataError } = await supabase.auth.updateUser({
+        data: { avatar_path: nextPath },
+      });
+      if (metadataError) throw metadataError;
+
+      if (photoPath && photoPath !== nextPath) {
+        const { error: removeError } = await supabase.storage
+          .from("employee-avatars")
+          .remove([photoPath]);
+        if (removeError) {
+          console.error("Failed to remove the previous employee profile photo:", removeError);
+        }
+      }
+
+      setPhotoPath(nextPath);
+      setPhotoUrl(signedUrlData.signedUrl);
+      toast.success("Profile photo updated.");
+    } catch (error) {
+      if (employeePhotoSaved) {
+        try {
+          await onSave({ avatarPath: employee.avatarPath || null });
+        } catch (rollbackError) {
+          console.error("Failed to restore employee photo link:", rollbackError);
+        }
+      }
+      if (photoUploaded) {
+        const { error: cleanupError } = await supabase.storage
+          .from("employee-avatars")
+          .remove([nextPath]);
+        if (cleanupError) {
+          console.error("Failed to clean up an unlinked employee photo:", cleanupError);
+        }
+      }
+      console.error("Failed to upload employee profile photo:", error);
+      toast.error(error instanceof Error ? error.message : "Could not upload your profile photo.");
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!employee) return;
 
     const formData = new FormData(event.currentTarget);
-    const patch: Partial<Employee> = {
+    const patch = {
       firstName: String(formData.get("firstName") || "").trim(),
       lastName: String(formData.get("lastName") || "").trim(),
       phone: String(formData.get("phone") || "").trim(),
     };
 
     setSaving(true);
-    let uploadedPath: string | null = null;
-    let saved = false;
     try {
-      if (photoFile) {
-        if (!employee.organizationId || !user?.id || employee.authUserId !== user.id) {
-          throw new Error("Your employee account is not linked correctly. Ask your organization admin for help.");
-        }
-        if (!["image/jpeg", "image/png", "image/webp"].includes(photoFile.type)) {
-          throw new Error("Choose a JPG, PNG, or WebP photo.");
-        }
-        if (photoFile.size > 5 * 1024 * 1024) {
-          throw new Error("The photo must be 5 MB or smaller.");
-        }
-
-        const extension = photoFile.type === "image/jpeg" ? "jpg" : photoFile.type.split("/")[1];
-        uploadedPath = `${employee.organizationId}/${user.id}/${crypto.randomUUID()}.${extension}`;
-        const { error: uploadError } = await supabase.storage
-          .from("employee-photos")
-          .upload(uploadedPath, photoFile, { contentType: photoFile.type });
-        if (uploadError) throw uploadError;
-        patch.photoPath = uploadedPath;
-      }
-
       await onSave(patch);
-      saved = true;
-      if (
-        uploadedPath &&
-        employee.photoPath?.startsWith(`${employee.organizationId}/${user?.id}/`)
-      ) {
-        const { error: removeError } = await supabase.storage
-          .from("employee-photos")
-          .remove([employee.photoPath]);
-        if (removeError) console.error("Failed to remove replaced profile photo:", removeError);
-      }
-      setPhotoFile(null);
       toast.success("Profile updated");
     } catch (error) {
-      if (uploadedPath && !saved) {
-        const { error: cleanupError } = await supabase.storage
-          .from("employee-photos")
-          .remove([uploadedPath]);
-        if (cleanupError) console.error("Failed to clean up employee profile photo:", cleanupError);
-      }
       toast.error(error instanceof Error ? error.message : "Could not update your profile");
     } finally {
       setSaving(false);
@@ -100,24 +178,32 @@ export function EmployeeProfile({ employee, onSave }: EmployeeProfileProps) {
         </div>
       ) : (
         <form onSubmit={handleSubmit}>
-          <div className="mb-6 flex items-center gap-4">
-            <Avatar className="emp-profile-avatar">
-              <AvatarImage src={photoPreview ?? undefined} alt={`${employee.firstName} ${employee.lastName}`} className="object-cover" />
-              <AvatarFallback>{employee.firstName[0]}{employee.lastName[0]}</AvatarFallback>
-            </Avatar>
-            <div>
-              <label className="emp-primary-btn inline-flex cursor-pointer items-center gap-2">
-                <ImagePlus size={16} aria-hidden="true" />
-                {photoPreview ? "Change photo" : "Add photo"}
+          <div className="emp-profile-photo">
+            <div className="emp-profile-photo-preview">
+              {photoUrl ? (
+                <img src={photoUrl} alt={`${employee.firstName} ${employee.lastName}`} />
+              ) : (
+                <UserRound size={32} aria-hidden="true" />
+              )}
+            </div>
+            <div className="emp-profile-photo-details">
+              <strong>Profile photo</strong>
+              <span>JPG, PNG, or WebP · up to 5 MB</span>
+              <label className="emp-outline-btn emp-profile-photo-button">
+                {uploadingPhoto ? (
+                  <LoaderCircle size={15} className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Camera size={15} aria-hidden="true" />
+                )}
+                {uploadingPhoto ? "Uploading..." : photoUrl ? "Change photo" : "Add photo"}
                 <input
                   type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="sr-only"
-                  disabled={saving}
-                  onChange={(event) => setPhotoFile(event.currentTarget.files?.[0] ?? null)}
+                  accept="image/jpeg,image/png,image/webp"
+                  aria-label="Add or change profile photo"
+                  disabled={uploadingPhoto}
+                  onChange={handlePhotoChange}
                 />
               </label>
-              <p className="mt-2 text-sm text-muted-foreground">JPG, PNG or WebP, up to 5 MB</p>
             </div>
           </div>
           <div className="emp-form-grid">

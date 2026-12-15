@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Download, FileText, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth-context";
+import { useTenant } from "@/lib/tenant-store";
 import {
   Select,
   SelectContent,
@@ -28,6 +29,7 @@ type ProjectOption = {
 
 export function EmployeeDocuments() {
   const { user } = useAuth();
+  const { activeOrganizationId } = useTenant();
   const [docs, setDocs] = useState<DocRow[]>([]);
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState("");
@@ -128,6 +130,7 @@ export function EmployeeDocuments() {
       });
 
       const { error } = await supabase.from("project_documents").insert({
+        organization_id: activeOrganizationId,
         project_id: selectedProjectId || null,
         uploaded_by_email: user?.email ?? null,
         uploaded_by_name: empName,

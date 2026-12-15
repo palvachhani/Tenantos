@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { supabase } from "@/lib/supabase";
+import { SUPPORT_EMAIL_LIST } from "@/lib/support-contacts";
 import { useTenant } from "@/lib/tenant-store";
 import {
   ORGANIZATION_COUNTRIES,
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/app/settings")({
 function SettingsPage() {
   const { role, activeOrganizationId, orgs, refresh } = useTenant();
   const [platformName, setPlatformName] = useState("TenantOS");
-  const [supportEmail, setSupportEmail] = useState("support@tenantos.io");
+  const [supportEmail, setSupportEmail] = useState(SUPPORT_EMAIL_LIST);
   const [defaultPlan, setDefaultPlan] = useState("Trial");
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -330,10 +331,10 @@ function SettingsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="supportEmail">Global Support Email</Label>
+              <Label htmlFor="supportEmail">Global Support Emails</Label>
               <Input
                 id="supportEmail"
-                type="email"
+                type="text"
                 value={supportEmail}
                 onChange={(e) => setSupportEmail(e.target.value)}
               />

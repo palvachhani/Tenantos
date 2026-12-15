@@ -29,86 +29,142 @@ export function EmployeeDashboard({
 }: EmployeeDashboardProps) {
   const { user } = useAuth();
   const [taskStats, setTaskStats] = useState({ done: 0, total: 0 });
+  const [tasksLoading, setTasksLoading] = useState(true);
+  const [tasksError, setTasksError] = useState<string | null>(null);
   const [leaveUpdates, setLeaveUpdates] = useState<LeaveUpdate[]>([]);
   const [leaveLoadError, setLeaveLoadError] = useState(false);
+  const [leaveLoading, setLeaveLoading] = useState(true);
   const [priorityTasks, setPriorityTasks] = useState<
     { id: string; title: string; priority: string; due_date?: string | null }[]
   >([]);
 
   useEffect(() => {
-    if (!user?.email) return;
-    const loadStats = async () => {
-      const { data: leaveData, error: leaveError } = await supabase
-        .from("leave_requests")
-        .select("id, leave_type, status, start_date")
-        .eq("employee_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(3);
-      if (leaveError) {
-        console.error("Failed to load employee leave updates:", leaveError);
-        setLeaveLoadError(true);
-      } else {
-        setLeaveLoadError(false);
-        setLeaveUpdates(leaveData ?? []);
-      }
+    if (!user?.id) {
+      setTasksLoading(false);
+      setLeaveLoading(false);
+      setTasksError(null);
+      setLeaveLoadError(false);
+      return;
+    }
 
-      if (!employee?.id) return;
-      const { data: tasks, error: taskError } = await supabase
-        .from("employee_tasks")
-        .select("id, title, priority, due_date, status")
-        .eq("employee_id", employee.id);
-      if (taskError) {
-        console.error("Failed to load employee dashboard tasks:", taskError);
-        return;
-      }
-      const total = (tasks ?? []).length;
-      const done = (tasks ?? []).filter((t) =>
-        ["done", "completed"].includes(String(t.status || "").toLowerCase()),
-      ).length;
-      setTaskStats({ done, total });
+    let active = true;
 
-      const rank = (p: unknown) => {
-        const s = String(p || "Medium").toLowerCase();
-        if (s === "high") return 0;
-        if (s === "medium") return 1;
-        return 2;
-      };
-      const sorted = [...(tasks ?? [])]
-        .filter((t) => !["done", "completed"].includes(String(t.status || "").toLowerCase()))
-        .sort((a, b) => rank(a.priority) - rank(b.priority))
-        .slice(0, 5)
-        .map((t) => ({
-          id: String(t.id),
-          title: String(t.title || "Untitled task"),
-          priority: String(t.priority || "Medium"),
-          due_date: t.due_date ?? null,
-        }));
-      setPriorityTasks(sorted);
+    const loadLeaveUpdates = async () => {
+      setLeaveLoading(true);
+      setLeaveLoadError(false);
+      try {
+        const { data: leaveData, error: leaveError } = await supabase
+          .from("leave_requests")
+          .select("id, leave_type, status, start_date")
+          .eq("employee_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(3);
+        if (leaveError) throw leaveError;
+        if (active) setLeaveUpdates(leaveData ?? []);
+      } catch (error) {
+        console.error("Failed to load employee leave updates:", error);
+        if (active) {
+          setLeaveUpdates([]);
+          setLeaveLoadError(true);
+        }
+      } finally {
+        if (active) setLeaveLoading(false);
+      }
     };
-    loadStats();
-  }, [employee?.id, taskRefreshKey, user?.email, user?.id]);
+
+    const loadTasks = async () => {
+      setTasksLoading(true);
+      setTasksError(null);
+      try {
+        if (!employee?.id) {
+          setTaskStats({ done: 0, total: 0 });
+          setPriorityTasks([]);
+          setTasksError("Your employee record could not be found.");
+          return;
+        }
+
+        const { data: tasks, error: tasksError } = await supabase
+          .from("employee_tasks")
+          .select("id, title, priority, due_date, status")
+          .eq("employee_id", employee.id);
+        if (tasksError) throw tasksError;
+        if (!active) return;
+
+        const taskRows = tasks ?? [];
+        const total = taskRows.length;
+        const done = taskRows.filter((t) =>
+          ["done", "completed"].includes(String(t.status || "").toLowerCase())
+        ).length;
+        setTaskStats({ done, total });
+
+        const rank = (priority: unknown) => {
+          const value = String(priority || "Medium").toLowerCase();
+          if (value === "high") return 0;
+          if (value === "medium") return 1;
+          return 2;
+        };
+        const sorted = taskRows
+          .filter((task) => !["done", "completed"].includes(String(task.status || "").toLowerCase()))
+          .sort((a, b) => rank(a.priority) - rank(b.priority))
+          .slice(0, 5)
+          .map((task) => ({
+            id: String(task.id),
+            title: String(task.title || "Untitled task"),
+            priority: String(task.priority || "Medium"),
+            due_date: task.due_date ?? null,
+          }));
+        setPriorityTasks(sorted);
+      } catch (error) {
+        console.error("Failed to load employee tasks:", error);
+        if (active) setTasksError("Unable to load your tasks. Please refresh the page.");
+      } finally {
+        if (active) setTasksLoading(false);
+      }
+    };
+
+    void loadLeaveUpdates();
+    void loadTasks();
+    return () => {
+      active = false;
+    };
+  }, [employee?.id, taskRefreshKey, user?.id]);
 
   const firstName = employee?.firstName || "there";
   const payDate = new Intl.DateTimeFormat("en", {
     month: "short",
     day: "numeric",
   }).format(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0));
+  const today = new Intl.DateTimeFormat("en", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  }).format(new Date());
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   return (
     <>
       <section className="emp-welcome">
-        <div>
-          <h1>Good to see you, {firstName}!</h1>
+        <div className="emp-welcome-copy">
+          <span className="emp-welcome-eyebrow">EMPLOYEE OVERVIEW</span>
+          <h1>{greeting}, {firstName}!</h1>
           <p>Here’s a quick look at your employee workspace.</p>
         </div>
-        <span>{employee?.department || "Your workspace"}</span>
+        <div className="emp-welcome-summary">
+          <CalendarCheck2 size={21} aria-hidden="true" />
+          <div>
+            <small>Today</small>
+            <strong>{today}</strong>
+          </div>
+          <span>{employee?.department || "Your workspace"}</span>
+        </div>
       </section>
 
       <div className="emp-stats">
         <EmployeeStatCard
           label="Tasks"
-          value={`${taskStats.done} / ${taskStats.total}`}
-          helper="Tasks completed"
+          value={tasksLoading ? "Loading…" : tasksError ? "—" : `${taskStats.done} / ${taskStats.total}`}
+          helper={tasksError || "Tasks completed"}
           icon={ListTodo}
         />
         <EmployeeStatCard
@@ -134,8 +190,18 @@ export function EmployeeDashboard({
             </div>
           </div>
           <div className="emp-priority-list">
-            {priorityTasks.length === 0 ? (
-              <p className="py-4 text-sm text-muted-foreground">No active tasks assigned yet.</p>
+            {tasksLoading ? (
+              <p role="status" className="py-4 text-sm text-muted-foreground">
+                Loading your tasks…
+              </p>
+            ) : tasksError ? (
+              <p role="alert" className="py-4 text-sm text-destructive">
+                {tasksError}
+              </p>
+            ) : priorityTasks.length === 0 ? (
+              <p className="py-4 text-sm text-muted-foreground">
+                No active tasks assigned yet.
+              </p>
             ) : (
               priorityTasks.map((t) => {
                 const pLower = t.priority.toLowerCase();
@@ -232,7 +298,11 @@ export function EmployeeDashboard({
               <p>Updates on your leave requests.</p>
             </div>
           </div>
-          {leaveLoadError ? (
+          {leaveLoading ? (
+            <p role="status" className="py-4 text-sm text-muted-foreground">
+              Loading leave updates…
+            </p>
+          ) : leaveLoadError ? (
             <p role="alert" className="py-4 text-sm text-destructive">
               Unable to load your leave updates. Please refresh the page.
             </p>

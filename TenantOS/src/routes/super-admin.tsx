@@ -6,6 +6,8 @@ import {
   FileText,
   LayoutGrid,
   LifeBuoy,
+  LogOut,
+  RefreshCw,
   ShieldCheck,
   Sliders,
   UserCog,
@@ -14,7 +16,9 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
 import { TenantMark } from "@/components/tenant/TenantMark";
+import { ThemeToggle } from "@/components/tenant/ThemeToggle";
 import { useAuth } from "@/lib/auth-context";
 import { isSuperAdminEmail } from "@/lib/super-admin";
 import { supabase } from "@/lib/supabase";
@@ -73,7 +77,16 @@ function SuperAdminDashboard() {
   const [organizations, setOrganizations] = useState<OrganizationRow[]>([]);
   const [memberCount, setMemberCount] = useState<number>(0);
   const [fetching, setFetching] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const handleSignOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error(getErrorMessage(error, "Failed to sign out."));
+      return;
+    }
+    navigate({ to: "/login" });
+  };
   const fullName = user?.user_metadata?.["full_name"];
   const firstName = user?.user_metadata?.["first_name"];
   const lastName = user?.user_metadata?.["last_name"];
@@ -103,6 +116,7 @@ function SuperAdminDashboard() {
   }, [loading, user, navigate]);
 
   const loadDashboardData = async () => {
+    setLoadError(null);
     try {
       setFetching(true);
 
@@ -121,7 +135,9 @@ function SuperAdminDashboard() {
       setMemberCount(membersRes.count ?? 0);
     } catch (error) {
       console.error("Super Admin load error:", error);
-      toast.error(getErrorMessage(error, "Failed to load dashboard data."));
+      const message = getErrorMessage(error, "Failed to load dashboard data.");
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setFetching(false);
     }
@@ -201,7 +217,7 @@ function SuperAdminDashboard() {
             >
               <span
                 aria-hidden="true"
-                className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-[#e9e6ff] text-sm font-bold text-[#6558e8]"
+                className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary"
               >
                 {profileInitials || "S"}
               </span>
@@ -219,16 +235,54 @@ function SuperAdminDashboard() {
       </div>
       <main className="min-w-0 flex-1 px-6 py-8">
         <div className="mx-auto max-w-6xl space-y-6">
-          <div className="flex flex-wrap items-center justify-start gap-4">
-            <h1 className="text-base font-semibold">Dashboard</h1>
-          </div>
+          <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border bg-card px-6 py-4 shadow-sm">
+            <div className="flex items-center gap-4">
+              <TenantMark className="h-9 w-9 md:hidden" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Super Admin
+              </span>
+              <div className="flex items-center gap-2 md:hidden">
+                <Link
+                  to="/app/profile"
+                  aria-label="Profile & Settings"
+                  title="Profile & Settings"
+                  className="grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                >
+                  {profileInitials || "S"}
+                </Link>
+                <span className="max-w-36 truncate text-sm font-medium">{profileName}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="hidden text-sm text-muted-foreground sm:inline">{user?.email}</span>
+              <ThemeToggle />
+              <Button variant="outline" size="sm" onClick={loadDashboardData} disabled={fetching}>
+                <RefreshCw className={`mr-1.5 h-4 w-4 ${fetching ? "animate-spin" : ""}`} />
+                Refresh
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleSignOut}>
+                <LogOut className="mr-1.5 h-4 w-4" />
+                Sign out
+              </Button>
+            </div>
+          </header>
+          {loadError && (
+            <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+              Unable to load dashboard data: {loadError}
+            </p>
+          )}
+
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="rounded-2xl border bg-card p-6 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Total Organizations</span>
                 <Building2 className="h-5 w-5 text-muted-foreground" />
               </div>
-              <p className="mt-3 text-3xl font-semibold">{fetching ? "—" : organizations.length}</p>
+              <p className="mt-3 text-3xl font-semibold">
+                {fetching || loadError ? "—" : organizations.length}
+              </p>
             </div>
 
             <div className="rounded-2xl border bg-card p-6 shadow-sm">
@@ -236,7 +290,9 @@ function SuperAdminDashboard() {
                 <span className="text-sm text-muted-foreground">Total Members</span>
                 <Users className="h-5 w-5 text-muted-foreground" />
               </div>
-              <p className="mt-3 text-3xl font-semibold">{fetching ? "—" : memberCount}</p>
+              <p className="mt-3 text-3xl font-semibold">
+                {fetching || loadError ? "—" : memberCount}
+              </p>
             </div>
 
             <div className="rounded-2xl border bg-card p-6 shadow-sm">
@@ -271,10 +327,16 @@ function SuperAdminDashboard() {
                         Loading organizations...
                       </td>
                     </tr>
+                  ) : loadError ? (
+                    <tr>
+                      <td colSpan={4} role="alert" className="py-8 text-center text-destructive">
+                        Unable to load organizations. Use Refresh to try again.
+                      </td>
+                    </tr>
                   ) : organizations.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="py-8 text-center text-muted-foreground">
-                        No organizations found.
+                        No organizations yet.
                       </td>
                     </tr>
                   ) : (

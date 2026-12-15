@@ -147,7 +147,7 @@ export function EmployeeWorkspace() {
         onNavigate={setActivePage}
         name={name}
         email={employee?.email || user?.email || ""}
-        photoUrl={employee?.photoUrl}
+        avatarPath={employee?.avatarPath}
       />
       <div className="emp-main">
         <EmployeeHeader activePage={activePage} name={name} onNavigate={setActivePage} />

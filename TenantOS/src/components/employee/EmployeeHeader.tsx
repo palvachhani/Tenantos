@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, ChevronLeft, LogOut } from "lucide-react";
+import { ThemeToggle } from "@/components/tenant/ThemeToggle";
 import { useAuth } from "@/lib/auth-context";
 import { fetchEmployeeAnnouncements } from "@/lib/employee-announcements";
 import { supabase } from "@/lib/supabase";
@@ -117,6 +118,7 @@ export function EmployeeHeader({ activePage, name, onNavigate }: EmployeeHeaderP
         <p>{activePage === "dashboard" ? `Welcome back, ${name} · ${date}` : date}</p>
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-3">
+        <ThemeToggle />
         <button
           type="button"
           className="relative shrink-0 rounded-lg p-2 hover:bg-muted"

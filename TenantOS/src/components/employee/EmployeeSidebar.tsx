@@ -18,7 +18,7 @@ import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { TenantMark } from "@/components/tenant/TenantMark";
 import { fetchEmployeeAnnouncements } from "@/lib/employee-announcements";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { EmployeeAvatar } from "@/components/employee/EmployeeAvatar";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 import { useTenant } from "@/lib/tenant-store";
@@ -59,10 +59,10 @@ type EmployeeSidebarProps = {
   onNavigate: (page: EmployeePageKey) => void;
   name: string;
   email: string;
-  photoUrl?: string | null;
+  avatarPath?: string | null;
 };
 
-export function EmployeeSidebar({ activePage, onNavigate, name, email, photoUrl }: EmployeeSidebarProps) {
+export function EmployeeSidebar({ activePage, onNavigate, name, email, avatarPath }: EmployeeSidebarProps) {
   const [hasNewNotif, setHasNewNotif] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const { user } = useAuth();
@@ -116,14 +116,6 @@ export function EmployeeSidebar({ activePage, onNavigate, name, email, photoUrl 
     void checkNew();
   }, [activeOrganizationId, activePage, user?.email, userId]);
 
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
   return (
     <aside
       data-expanded={sidebarExpanded}
@@ -170,10 +162,7 @@ export function EmployeeSidebar({ activePage, onNavigate, name, email, photoUrl 
         title="My Profile"
         onClick={() => onNavigate("profile")}
       >
-        <Avatar className="emp-avatar" aria-hidden="true">
-          <AvatarImage src={photoUrl ?? undefined} alt="" className="object-cover" />
-          <AvatarFallback className="bg-[#e9e6ff] text-[#6558e8]">{initials || "E"}</AvatarFallback>
-        </Avatar>
+        <EmployeeAvatar name={name} avatarPath={avatarPath ?? null} />
         <div className="emp-sidebar-identity">
           <strong>{name}</strong>
           <small>{email || "Employee account"}</small>

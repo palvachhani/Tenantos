@@ -23,6 +23,7 @@ import {
 
 import { TenantMark } from "@/components/tenant/TenantMark";
 import { useEffect, useState, type FormEvent } from "react";
+import { ThemeToggle } from "@/components/tenant/ThemeToggle";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import {
@@ -222,7 +223,7 @@ function AppLayout() {
             >
               <span
                 aria-hidden="true"
-                className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-[#e9e6ff] text-sm font-bold text-[#6558e8]"
+                className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary"
               >
                 {profileInitials || "A"}
               </span>
@@ -246,25 +247,28 @@ function AppLayout() {
               <h1 className="truncate text-base font-semibold">{currentFeature}</h1>
             </div>
           )}
-          <form onSubmit={handleSearchSubmit} className="relative w-full max-w-md">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => {
-                const val = e.target.value;
-                setSearchQuery(val);
-                const target =
-                  role === "Super Admin" ? "/app/organizations" : "/app/employees";
-                navigate({
-                  to: target,
-                  search: val.trim() ? { q: val.trim() } : undefined,
-                } as never);
-              }}
-              placeholder="Search employees, organizations…"
-              className="bg-card pl-9"
-            />
-          </form>
+          {role !== "Organization Admin" && (
+            <form onSubmit={handleSearchSubmit} className="relative w-full max-w-md">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSearchQuery(val);
+                  const target =
+                    role === "Super Admin" ? "/app/organizations" : "/app/employees";
+                  navigate({
+                    to: target,
+                    search: val.trim() ? { q: val.trim() } : undefined,
+                  } as never);
+                }}
+                placeholder="Search employees, organizations…"
+                className="bg-card pl-9"
+              />
+            </form>
+          )}
           <div className="ml-auto flex shrink-0 items-center gap-3">
+            <ThemeToggle />
             <button
               type="button"
               aria-label="Notifications"
