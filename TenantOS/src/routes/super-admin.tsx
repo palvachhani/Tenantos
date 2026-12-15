@@ -20,8 +20,8 @@ import { Button } from "@/components/ui/button";
 import { TenantMark } from "@/components/tenant/TenantMark";
 import { ThemeToggle } from "@/components/tenant/ThemeToggle";
 import { useAuth } from "@/lib/auth-context";
-import { isSuperAdminEmail } from "@/lib/super-admin";
 import { supabase } from "@/lib/supabase";
+import { useTenant } from "@/lib/tenant-store";
 
 export const Route = createFileRoute("/super-admin")({
   head: () => ({
@@ -72,6 +72,8 @@ function getErrorMessage(error: unknown, fallback: string): string {
 function SuperAdminDashboard() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
+  const { role, loading: tenantLoading } = useTenant();
+  const isSuperAdmin = role === "Super Admin";
   const path = useRouterState({ select: (state) => state.location.pathname });
 
   const [organizations, setOrganizations] = useState<OrganizationRow[]>([]);
@@ -110,10 +112,10 @@ function SuperAdminDashboard() {
   }, [path]);
 
   useEffect(() => {
-    if (!loading && !isSuperAdminEmail(user?.email)) {
+    if (!loading && !tenantLoading && !isSuperAdmin) {
       navigate({ to: "/login" });
     }
-  }, [loading, user, navigate]);
+  }, [loading, tenantLoading, isSuperAdmin, navigate]);
 
   const loadDashboardData = async () => {
     setLoadError(null);
@@ -144,12 +146,12 @@ function SuperAdminDashboard() {
   };
 
   useEffect(() => {
-    if (!loading && isSuperAdminEmail(user?.email)) {
+    if (!loading && !tenantLoading && isSuperAdmin) {
       loadDashboardData();
     }
-  }, [loading, user]);
+  }, [loading, tenantLoading, isSuperAdmin, user]);
 
-  if (loading || !isSuperAdminEmail(user?.email)) {
+  if (loading || tenantLoading || !isSuperAdmin) {
     return null;
   }
 

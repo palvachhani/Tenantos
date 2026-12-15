@@ -9,14 +9,17 @@ vi.mock("@/lib/auth-context", () => ({
 }));
 
 vi.mock("@/lib/super-admin", () => ({
-  isSuperAdminEmail: (email?: string | null) =>
-    email?.toLowerCase() === "admin@example.com",
-  SUPER_ADMIN_EMAILS: ["admin@example.com"],
+  isSuperAdminUserId: async (userId?: string | null) =>
+    userId === "super-admin",
 }));
 
 vi.mock("@/lib/supabase", () => ({
   supabase: {
-    from: vi.fn(),
+    from: vi.fn(() => ({
+      select: () => ({
+        eq: async () => ({ data: [], error: null }),
+      }),
+    })),
   },
 }));
 
@@ -44,6 +47,6 @@ describe("Super Admin role", () => {
     await waitFor(() => {
       expect(screen.getByText("Super Admin")).toBeInTheDocument();
     });
-    expect(supabase.from).not.toHaveBeenCalled();
+    expect(supabase.from).toHaveBeenCalledWith("organization_members");
   });
 });
