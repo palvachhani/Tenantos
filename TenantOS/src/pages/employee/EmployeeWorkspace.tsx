@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { EmployeeHeader } from "@/components/employee/EmployeeHeader";
 import { EmployeeSidebar, type EmployeePageKey } from "@/components/employee/EmployeeSidebar";
-import { EmployeeAttendance } from "@/pages/employee/EmployeeAttendance";
 import { EmployeeDashboard } from "@/pages/employee/EmployeeDashboard";
 import { EmployeeDocuments } from "@/pages/employee/EmployeeDocuments";
 import { EmployeeLeave } from "@/pages/employee/EmployeeLeave";
@@ -167,12 +166,6 @@ export function EmployeeWorkspace() {
               onSave={(patch) =>
                 employee ? updateEmployee(employee.id, patch) : Promise.resolve()
               }
-            />
-          </div>
-          <div className="emp-page-view" hidden={activePage !== "attendance"}>
-            <EmployeeAttendance
-              employeeId={employee?.id ?? null}
-              organizationId={employeeOrganizationId}
             />
           </div>
           <div className="emp-page-view" hidden={activePage !== "tasks"}>

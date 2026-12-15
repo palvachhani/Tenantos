@@ -20,7 +20,6 @@ const pageTitles: Record<EmployeePageKey, string> = {
   documents: "Documents",
   support: "Help & Support",
   settings: "Settings",
-  attendance: "Attendance",
   leave: "Leave",
   salary: "Salary",
 };
@@ -117,11 +116,11 @@ export function EmployeeHeader({ activePage, name, onNavigate }: EmployeeHeaderP
         <h3>{pageTitles[activePage]}</h3>
         <p>{activePage === "dashboard" ? `Welcome back, ${name} · ${date}` : date}</p>
       </div>
-      <div className="emp-header-right">
+      <div className="ml-auto flex shrink-0 items-center gap-3">
         <button
           type="button"
-          className="emp-notification relative"
-          aria-label="View notifications"
+          className="relative shrink-0 rounded-lg p-2 hover:bg-muted"
+          aria-label="Notifications"
           onClick={() => {
             setHasNewNotif(false);
             if (typeof window !== "undefined") {
@@ -133,7 +132,7 @@ export function EmployeeHeader({ activePage, name, onNavigate }: EmployeeHeaderP
             onNavigate("notifications");
           }}
         >
-          <Bell size={18} />
+          <Bell className="h-5 w-5" />
           {hasNewNotif && (
             <span
               className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full"
@@ -141,12 +140,13 @@ export function EmployeeHeader({ activePage, name, onNavigate }: EmployeeHeaderP
             />
           )}
         </button>
-        <div className="emp-header-user">
-          <strong>{name}</strong>
-          <small>Employee</small>
-        </div>
-        <button type="button" className="emp-signout" onClick={handleSignOut} disabled={signingOut}>
-          <LogOut size={16} aria-hidden="true" />
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={signingOut}
+          className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border bg-card px-3 py-1.5 text-sm font-medium transition hover:bg-muted disabled:opacity-60"
+        >
+          <LogOut className="h-4 w-4" aria-hidden="true" />
           <span>{signingOut ? "Signing out..." : "Sign out"}</span>
         </button>
       </div>

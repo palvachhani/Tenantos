@@ -7,25 +7,22 @@ import {
   LayoutGrid,
   LifeBuoy,
   LogOut,
-  Search,
   Settings,
   ShieldCheck,
   Sliders,
   UserCog,
   Users,
-  UserPlus,
-  CalendarDays,
   ChartNoAxesCombined, 
   ClipboardCheck,
   Megaphone,
   WalletCards, 
   BriefcaseBusiness,
+  Search,
   type LucideIcon,
 } from "lucide-react";
 
-import { Input } from "@/components/ui/input";
 import { TenantMark } from "@/components/tenant/TenantMark";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import {
@@ -34,6 +31,7 @@ import {
   useTenant,
   type Role,
 } from "@/lib/tenant-store";
+import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/app")({ component: AppLayout });
 
@@ -53,12 +51,9 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: "/app", label: "Overview", icon: LayoutGrid },
     { to: "/app/employees", label: "Employees", icon: Users },
     { to: "/app/departments", label: "Departments", icon: Building2 },
-    { to: "/app/attendance", label: "Attendance", icon: CalendarDays },
     { to: "/app/leaves", label: "Leave Management", icon: BriefcaseBusiness },
     { to: "/app/tasks", label: "Tasks & Projects", icon: ClipboardCheck },
     { to: "/app/payroll", label: "Payroll", icon: WalletCards },
-    { to: "/app/recruitment", label: "Recruitment", icon: UserPlus },
-    { to: "/app/performance", label: "Performance", icon: ChartNoAxesCombined },
     { to: "/app/reports", label: "Reports & Analytics", icon: ChartNoAxesCombined },
     { to: "/app/documents", label: "Documents", icon: FileText },
     { to: "/app/notifications", label: "Notifications", icon: Megaphone },
@@ -75,19 +70,24 @@ const navByRole: Record<Role, NavItem[]> = {
 
 function AppLayout() {
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { signOut, user, loading: authLoading } = useAuth();
   const { role } = useTenant();
-  const [signingOut, setSigningOut] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     const target = role === "Super Admin" ? "/app/organizations" : "/app/employees";
-    navigate({
-      to: target,
-      search: searchQuery.trim() ? { q: searchQuery.trim() } : undefined,
-    } as never);
+    const query = searchQuery.trim();
+    navigate({ to: target, search: query ? { q: query } : undefined } as never);
   };
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate({ to: "/login" });
+    }
+  }, [authLoading, user, navigate]);
+  const [signingOut, setSigningOut] = useState(false);
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -105,6 +105,12 @@ function AppLayout() {
   };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [hasNewNotif, setHasNewNotif] = useState(false);
+  const currentFeature =
+    navByRole[role].find(
+      (item) =>
+        item.to === path ||
+        (item.to !== "/app" && path.startsWith(`${item.to}/`)),
+    )?.label ?? navByRole[role][0]?.label ?? "Dashboard";
 
   useEffect(() => {
     if (path === "/app/notifications") {
@@ -132,13 +138,29 @@ function AppLayout() {
     };
     checkNew();
   }, [path]);
+
   if (role === "Employee" && (path === "/app" || path === "/app/")) {
     return <Outlet />;
   }
-  const initials = role.split(" ").map((w) => w[0]).join("");
+
+  const profileName =
+    typeof user?.user_metadata?.["full_name"] === "string"
+      ? user.user_metadata["full_name"]
+      : user?.email?.split("@")[0] || role;
+  const profileInitials = profileName
+    .split(" ")
+    .filter(Boolean)
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  if (authLoading || !user) {
+    return null;
+  }
+
   return (
     <div className="flex min-h-screen">
-<<<<<<< HEAD
       <div className="sticky top-0 z-20 hidden h-screen w-20 shrink-0 md:block">
         <aside
           data-expanded={sidebarExpanded}
@@ -165,14 +187,19 @@ function AppLayout() {
                 n.to === "/app"
                   ? path === "/app" || path === "/app/"
                   : path === n.to || path.startsWith(`${n.to}/`);
-              return (
+              if (authLoading || !user) {
+    return null;
+  }
+
+  return (
                 <Link
                   key={n.to}
                   to={n.to as never}
+                  activeOptions={{ exact: n.to === "/app" }}
                   aria-label={n.label}
                   className={`app-sidebar-nav-item group/nav-item ${active ? "active" : ""}`}
                 >
-                  <n.icon className="h-6 w-6 shrink-0" />
+                  <n.icon className="h-7 w-7 shrink-0" />
                   <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap opacity-0 transition-[opacity,transform] duration-300 group-data-[expanded=true]:w-auto group-data-[expanded=true]:flex-1 group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
                     {n.label}
                   </span>
@@ -211,51 +238,14 @@ function AppLayout() {
           </div>
         </aside>
       </div>
+
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex items-center gap-4 border-b bg-background/90 px-6 py-3 backdrop-blur">
-          {role !== "Super Admin" && (
-            <div className="relative w-full max-w-md">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Search employees, organizations…" className="bg-card pl-9" />
+        <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b bg-background/90 px-6 py-3 backdrop-blur">
+          {(role === "Super Admin" || role === "Organization Admin") && (
+            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+              <h1 className="truncate text-base font-semibold">{currentFeature}</h1>
             </div>
           )}
-=======
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
-        <div className="border-b border-sidebar-border px-5 py-5">
-          <div className="flex items-center gap-2">
-            <TenantMark className="h-16 w-20" />
-            <span className="text-lg font-semibold tracking-tight text-sidebar-foreground">
-              TenantOS
-            </span>
-          </div>
-        </div>
-        <div className="mx-3 mt-4 rounded-lg bg-sidebar-accent px-3 py-2 text-xs">
-          <p className="opacity-70">Tenant</p>
-          <p className="font-medium text-sidebar-accent-foreground">{role === "Super Admin" ? "Platform (all tenants)" : "Fellow Technology"}</p>
-        </div>
-        <nav className="mt-4 flex-1 space-y-1 px-3">
-          {navByRole[role].map((n) => {
-            const active =
-              n.to === "/app"
-                ? path === "/app" || path === "/app/"
-                : path === n.to || path.startsWith(`${n.to}/`);
-            return (
-              <Link key={n.to} to={n.to as never} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60"}`}>
-                <n.icon className="h-4 w-4" />
-                <span className="flex-1">{n.label}</span>
-                {n.to === "/app/notifications" && hasNewNotif && (
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: "#f59e0b" }}
-                  />
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex items-center gap-4 border-b bg-background/90 px-6 py-3 backdrop-blur">
           <form onSubmit={handleSearchSubmit} className="relative w-full max-w-md">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
@@ -274,7 +264,6 @@ function AppLayout() {
               className="bg-card pl-9"
             />
           </form>
->>>>>>> origin/member/pal
           <div className="ml-auto flex shrink-0 items-center gap-3">
             <button
               type="button"
@@ -296,10 +285,6 @@ function AppLayout() {
                 />
               )}
             </button>
-            <div className="hidden items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-sm sm:flex">
-              <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{initials}</span>
-              <span className="whitespace-nowrap font-medium">{role}</span>
-            </div>
             <button
               type="button"
               onClick={handleSignOut}

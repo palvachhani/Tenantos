@@ -1,12 +1,15 @@
-<<<<<<< HEAD
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, Search, Users } from "lucide-react";
-=======
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { Fragment, useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, Search, Shield, UserCheck, UserX } from "lucide-react";
->>>>>>> origin/member/pal
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  Search,
+  Shield,
+  UserCheck,
+  Users,
+  UserX,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import {
@@ -148,6 +151,10 @@ function Orgs() {
   const organizationEmployees = employees.filter(
     (employee) => employee.organization_id === selectedOrganization?.id,
   );
+  const openOrganization = (organizationId: string) => {
+    setSelectedOrgId(organizationId);
+    setEmployeesExpanded(false);
+  };
 
   return (
     <div>
@@ -335,15 +342,19 @@ function Orgs() {
                   </tr>
                 ) : (
                   list.map((organization) => (
-                    <tr key={organization.id} className="border-b last:border-0 hover:bg-muted/40">
+                    <tr
+                      key={organization.id}
+                      onClick={() => openOrganization(organization.id)}
+                      className="cursor-pointer border-b last:border-0 hover:bg-muted/40"
+                    >
                       <td className="px-5 py-3">
                         <button
                           type="button"
-                          onClick={() => {
-                            setSelectedOrgId(organization.id);
-                            setEmployeesExpanded(false);
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            openOrganization(organization.id);
                           }}
-                          className="flex items-center gap-3 text-left"
+                          className="flex items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
                         >
                           <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-xs font-semibold text-primary">
                             {(organization.name || "Untitled")

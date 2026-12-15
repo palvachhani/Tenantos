@@ -1,7 +1,6 @@
 import {
   Bell,
   BriefcaseBusiness,
-  CalendarDays,
   CalendarRange,
   ClipboardList,
   FileText,
@@ -36,7 +35,6 @@ export type EmployeePageKey =
   | "documents"
   | "support"
   | "settings"
-  | "attendance"
   | "leave"
   | "salary";
 
@@ -52,7 +50,6 @@ const navigation: { id: EmployeePageKey; label: string; icon: LucideIcon }[] = [
   { id: "documents", label: "Documents", icon: FileText },
   { id: "support", label: "Help & Support", icon: LifeBuoy },
   { id: "settings", label: "Settings", icon: Settings },
-  { id: "attendance", label: "Attendance", icon: CalendarDays },
   { id: "leave", label: "Leave", icon: BriefcaseBusiness },
   { id: "salary", label: "Salary", icon: Wallet },
 ];
