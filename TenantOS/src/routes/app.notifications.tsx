@@ -1,6 +1,13 @@
+<<<<<<< HEAD
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { AlertTriangle, CalendarClock, CheckCircle2, Megaphone, Palmtree } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+=======
+import { createFileRoute } from "@tanstack/react-router";
+import { AlertTriangle, CalendarClock, Megaphone, Palmtree } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useTenant } from "@/lib/tenant-store";
+>>>>>>> origin/member/pal
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -19,8 +26,12 @@ import {
 } from "@/lib/announcement-audience";
 import {
   createNotification,
+<<<<<<< HEAD
   fetchProjects,
   fetchEmployeeNamesById,
+=======
+  fetchEmployeeNameMap,
+>>>>>>> origin/member/pal
   fetchLeaveRequests,
   fetchNotifications,
   fetchPayroll,
@@ -45,17 +56,27 @@ type AudienceOption = {
 };
 
 function Notifications() {
+<<<<<<< HEAD
   const { activeOrganizationId } = useTenant();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+=======
+  const { role, loading: tenantLoading } = useTenant();
+>>>>>>> origin/member/pal
   const [items, setItems] = useState<AlertItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
+<<<<<<< HEAD
   const [audienceType, setAudienceType] = useState<AnnouncementAudienceType | "">("");
   const [selectedTarget, setSelectedTarget] = useState("");
   const [departments, setDepartments] = useState<AudienceOption[]>([]);
   const [projects, setProjects] = useState<AudienceOption[]>([]);
+=======
+  const [audience, setAudience] = useState(
+    role === "Super Admin" ? "Organizations" : "All Employees"
+  );
+>>>>>>> origin/member/pal
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -100,6 +121,7 @@ function Notifications() {
   const loadAllNotifications = useCallback(async () => {
     try {
       setLoading(true);
+<<<<<<< HEAD
       const [notifData, leaveData, projData, payData, empMap, empRes] = await Promise.all([
         fetchNotifications(),
         fetchLeaveRequests().catch((error) => {
@@ -120,6 +142,22 @@ function Notifications() {
         }),
         supabase.from("employees").select("id, first_name, last_name, email, department"),
       ]);
+=======
+      if (role === "Super Admin") {
+        setItems([]);
+        return;
+      }
+
+      const [notifData, leaveData, projData, payData, empMap, empRes] =
+        await Promise.all([
+          fetchNotifications().catch(() => []),
+          fetchLeaveRequests().catch(() => []),
+          fetchProjects().catch(() => []),
+          fetchPayroll().catch(() => []),
+          fetchEmployeeNameMap().catch(() => new Map<string, string>()),
+          supabase.from("employees").select("id, first_name, last_name, email, department"),
+        ]);
+>>>>>>> origin/member/pal
 
       const alerts: AlertItem[] = [];
 
@@ -136,13 +174,9 @@ function Notifications() {
 
       for (const r of leaveData) {
         if (String(r.status || "Pending").toLowerCase() === "pending") {
-          const employeeRecordId = r.employee_record_id;
+          const empKey = r.employee_id || r.user_id;
           const empName =
-            (employeeRecordId && empMap.get(employeeRecordId)) ||
-            r.employee_name ||
-            r.employee_id ||
-            r.user_id ||
-            "An employee";
+            (empKey && empMap.get(empKey)) || r.employee_name || empKey || "An employee";
           alerts.push({
             id: `leave-${r.id}`,
             kind: "leave",
@@ -215,6 +249,7 @@ function Notifications() {
   }, [loadAllNotifications, pathname]);
 
   useEffect(() => {
+<<<<<<< HEAD
     const refreshOnFocus = () => {
       void loadAllNotifications();
     };
@@ -222,6 +257,11 @@ function Notifications() {
     window.addEventListener("focus", refreshOnFocus);
     return () => window.removeEventListener("focus", refreshOnFocus);
   }, [loadAllNotifications]);
+=======
+    if (tenantLoading) return;
+    loadAllNotifications();
+  }, [role, tenantLoading]);
+>>>>>>> origin/member/pal
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
