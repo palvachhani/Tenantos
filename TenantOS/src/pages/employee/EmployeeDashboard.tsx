@@ -1,20 +1,17 @@
 import { useEffect, useState } from "react";
-import {
-  ArrowRight,
-  CalendarCheck2,
-  Clock3,
-  ListTodo,
-  Palmtree,
-} from "lucide-react";
+import { ArrowRight, CalendarCheck2, Clock3, ListTodo, Palmtree } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import type { Employee } from "@/lib/tenant-store";
 import { EmployeeStatCard } from "@/components/employee/EmployeeStatCard";
+import { EmployeeTaskCompletionAction } from "@/components/employee/EmployeeTaskCompletionAction";
 import type { EmployeePageKey } from "@/components/employee/EmployeeSidebar";
 
 type EmployeeDashboardProps = {
   employee: Employee | null;
   onNavigate: (page: EmployeePageKey) => void;
+  onTaskUpdated: () => void;
+  taskRefreshKey: number;
 };
 
 type LeaveUpdate = {
@@ -27,6 +24,8 @@ type LeaveUpdate = {
 export function EmployeeDashboard({
   employee,
   onNavigate,
+  onTaskUpdated,
+  taskRefreshKey,
 }: EmployeeDashboardProps) {
   const { user } = useAuth();
   const [taskStats, setTaskStats] = useState({ done: 0, total: 0 });
@@ -40,7 +39,7 @@ export function EmployeeDashboard({
   >([]);
 
   useEffect(() => {
-    if (!user?.email) {
+    if (!user?.id) {
       setTasksLoading(false);
       setLeaveLoading(false);
       setTasksError(null);
@@ -77,15 +76,7 @@ export function EmployeeDashboard({
       setTasksLoading(true);
       setTasksError(null);
       try {
-        const { data: emp, error: employeeError } = await supabase
-          .from("employees")
-          .select("id")
-          .eq("email", user.email)
-          .limit(1)
-          .maybeSingle();
-        if (employeeError) throw employeeError;
-        if (!active) return;
-        if (!emp?.id) {
+        if (!employee?.id) {
           setTaskStats({ done: 0, total: 0 });
           setPriorityTasks([]);
           setTasksError("Your employee record could not be found.");
@@ -95,7 +86,7 @@ export function EmployeeDashboard({
         const { data: tasks, error: tasksError } = await supabase
           .from("employee_tasks")
           .select("id, title, priority, due_date, status")
-          .eq("employee_id", emp.id);
+          .eq("employee_id", employee.id);
         if (tasksError) throw tasksError;
         if (!active) return;
 
@@ -136,7 +127,7 @@ export function EmployeeDashboard({
     return () => {
       active = false;
     };
-  }, [user?.email, user?.id]);
+  }, [employee?.id, taskRefreshKey, user?.id]);
 
   const firstName = employee?.firstName || "there";
   const payDate = new Intl.DateTimeFormat("en", {
@@ -215,17 +206,9 @@ export function EmployeeDashboard({
               priorityTasks.map((t) => {
                 const pLower = t.priority.toLowerCase();
                 const dotClass =
-                  pLower === "high"
-                    ? "orange"
-                    : pLower === "medium"
-                      ? "purple"
-                      : "green";
+                  pLower === "high" ? "orange" : pLower === "medium" ? "purple" : "green";
                 const badgeClass =
-                  pLower === "high"
-                    ? "warning"
-                    : pLower === "medium"
-                      ? "info"
-                      : "success";
+                  pLower === "high" ? "warning" : pLower === "medium" ? "info" : "success";
                 return (
                   <div className="emp-priority-item" key={t.id}>
                     <span className={`emp-priority-dot ${dotClass}`} />
@@ -237,17 +220,27 @@ export function EmployeeDashboard({
                           : "No due date"}
                       </small>
                     </div>
-                    <span className={`emp-status ${badgeClass}`}>{t.priority}</span>
+                    <div className="flex items-center gap-2">
+                      <span className={`emp-status ${badgeClass}`}>{t.priority}</span>
+                      <EmployeeTaskCompletionAction
+                        task={{ id: t.id, title: t.title, dueDate: t.due_date ?? null }}
+                        employee={employee}
+                        onCompleted={() => {
+                          setPriorityTasks((current) => current.filter((task) => task.id !== t.id));
+                          setTaskStats((current) => ({
+                            ...current,
+                            done: current.done + 1,
+                          }));
+                          onTaskUpdated();
+                        }}
+                      />
+                    </div>
                   </div>
                 );
               })
             )}
           </div>
-          <button
-            type="button"
-            className="emp-text-link"
-            onClick={() => onNavigate("tasks")}
-          >
+          <button type="button" className="emp-text-link" onClick={() => onNavigate("tasks")}>
             View all tasks <ArrowRight size={15} aria-hidden="true" />
           </button>
         </section>
@@ -291,8 +284,8 @@ export function EmployeeDashboard({
           <div className="emp-announcement">
             <strong>Quarterly town hall</strong>
             <p>
-              Join the company town hall this Friday at 3:00 PM to hear team
-              updates, celebrate wins, and ask leadership questions.
+              Join the company town hall this Friday at 3:00 PM to hear team updates, celebrate
+              wins, and ask leadership questions.
             </p>
             <span className="emp-status info">Company update · Sample</span>
           </div>
@@ -314,26 +307,20 @@ export function EmployeeDashboard({
               Unable to load your leave updates. Please refresh the page.
             </p>
           ) : leaveUpdates.length === 0 ? (
-            <p className="py-4 text-sm text-muted-foreground">
-              No leave updates yet.
-            </p>
+            <p className="py-4 text-sm text-muted-foreground">No leave updates yet.</p>
           ) : (
             <div className="space-y-3">
               {leaveUpdates.map((leave) => (
                 <div key={leave.id} className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium">
-                      {leave.leave_type || "Leave"} request
-                    </p>
+                    <p className="text-sm font-medium">{leave.leave_type || "Leave"} request</p>
                     <p className="text-xs text-muted-foreground">
                       {leave.start_date
                         ? new Date(leave.start_date).toLocaleDateString()
                         : "Date not set"}
                     </p>
                   </div>
-                  <span className="emp-status info">
-                    {leave.status || "Pending"}
-                  </span>
+                  <span className="emp-status info">{leave.status || "Pending"}</span>
                 </div>
               ))}
             </div>

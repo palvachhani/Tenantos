@@ -3,7 +3,7 @@ export function AuthLogo() {
     <span className="block">
       <img
         src="/tenantos-auth-logo.svg"
-        alt="TenantOS — Multi-Tenant, Secure, Scalable"
+        alt="TenantOS — Multi-Tenant HR Workspace"
         className="h-auto w-full max-w-[360px] dark:hidden"
       />
       <img

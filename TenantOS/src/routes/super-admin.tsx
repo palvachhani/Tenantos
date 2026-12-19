@@ -71,7 +71,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
 
 function SuperAdminDashboard() {
   const navigate = useNavigate();
-  const { user, loading, signOut } = useAuth();
+  const { user, loading } = useAuth();
   const path = useRouterState({ select: (state) => state.location.pathname });
 
   const [organizations, setOrganizations] = useState<OrganizationRow[]>([]);
@@ -79,6 +79,14 @@ function SuperAdminDashboard() {
   const [fetching, setFetching] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const handleSignOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error(getErrorMessage(error, "Failed to sign out."));
+      return;
+    }
+    navigate({ to: "/login" });
+  };
   const fullName = user?.user_metadata?.["full_name"];
   const firstName = user?.user_metadata?.["first_name"];
   const lastName = user?.user_metadata?.["last_name"];
@@ -140,15 +148,6 @@ function SuperAdminDashboard() {
       loadDashboardData();
     }
   }, [loading, user]);
-
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-      await navigate({ to: "/login" });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to sign out.");
-    }
-  };
 
   if (loading || !isSuperAdminEmail(user?.email)) {
     return null;
@@ -218,7 +217,7 @@ function SuperAdminDashboard() {
             >
               <span
                 aria-hidden="true"
-                className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-[#e9e6ff] text-sm font-bold text-[#6558e8]"
+                className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary"
               >
                 {profileInitials || "S"}
               </span>
@@ -248,7 +247,7 @@ function SuperAdminDashboard() {
                   to="/app/profile"
                   aria-label="Profile & Settings"
                   title="Profile & Settings"
-                  className="grid h-9 w-9 place-items-center rounded-full bg-[#e9e6ff] text-xs font-bold text-[#6558e8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                  className="grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
                 >
                   {profileInitials || "S"}
                 </Link>

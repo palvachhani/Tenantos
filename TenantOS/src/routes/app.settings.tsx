@@ -6,7 +6,15 @@ import { OrganizationSection } from "@/pages/organization/OrganizationSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { supabase } from "@/lib/supabase";
+import { SUPPORT_EMAIL_LIST } from "@/lib/support-contacts";
 import { useTenant } from "@/lib/tenant-store";
 import {
   ORGANIZATION_COUNTRIES,
@@ -24,7 +32,7 @@ export const Route = createFileRoute("/app/settings")({
 function SettingsPage() {
   const { role, activeOrganizationId, orgs, refresh } = useTenant();
   const [platformName, setPlatformName] = useState("TenantOS");
-  const [supportEmail, setSupportEmail] = useState("support@tenantos.io");
+  const [supportEmail, setSupportEmail] = useState(SUPPORT_EMAIL_LIST);
   const [defaultPlan, setDefaultPlan] = useState("Trial");
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -41,10 +49,11 @@ function SettingsPage() {
   const [address, setAddress] = useState("");
   const [taxId, setTaxId] = useState("");
   const [savingOrganization, setSavingOrganization] = useState(false);
+  const [initializedOrganizationId, setInitializedOrganizationId] = useState<string | null>(null);
 
   useEffect(() => {
     const organization = orgs.find((item) => item.id === activeOrganizationId);
-    if (!organization) return;
+    if (!organization || initializedOrganizationId === organization.id) return;
     setOrganizationName(organization.name);
     setSlug(organization.slug);
     setIndustry(organization.industry);
@@ -57,7 +66,8 @@ function SettingsPage() {
     setWebsite(organization.website);
     setAddress(organization.address);
     setTaxId(organization.taxId);
-  }, [activeOrganizationId, orgs]);
+    setInitializedOrganizationId(organization.id);
+  }, [activeOrganizationId, initializedOrganizationId, orgs]);
 
   useEffect(() => {
     if (role !== "Super Admin") return;
@@ -216,48 +226,57 @@ function SettingsPage() {
               </label>
               <label className="text-sm">
                 Team size
-                <select
-                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                <Select
                   value={teamSize}
-                  onChange={(event) => setTeamSize(event.target.value)}
+                  onValueChange={setTeamSize}
                 >
-                  <option value="">Select team size</option>
-                  {ORGANIZATION_TEAM_SIZES.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="mt-2 w-full rounded-lg bg-background">
+                    <SelectValue placeholder="Select team size" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ORGANIZATION_TEAM_SIZES.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </label>
               <label className="text-sm">
                 Country / Region
-                <select
-                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                <Select
                   value={country}
-                  onChange={(event) => setCountry(event.target.value)}
+                  onValueChange={setCountry}
                 >
-                  <option value="">Select country</option>
-                  {ORGANIZATION_COUNTRIES.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="mt-2 w-full rounded-lg bg-background">
+                    <SelectValue placeholder="Select country" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ORGANIZATION_COUNTRIES.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </label>
               <label className="text-sm">
                 Timezone
-                <select
-                  className="mt-2 w-full rounded-lg border bg-background px-3 py-2"
+                <Select
                   value={timezone}
-                  onChange={(event) => setTimezone(event.target.value)}
+                  onValueChange={setTimezone}
                 >
-                  <option value="">Select timezone</option>
-                  {ORGANIZATION_TIMEZONES.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="mt-2 w-full rounded-lg bg-background">
+                    <SelectValue placeholder="Select timezone" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ORGANIZATION_TIMEZONES.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </label>
               <label className="text-sm">
                 Company website
@@ -312,10 +331,10 @@ function SettingsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="supportEmail">Global Support Email</Label>
+              <Label htmlFor="supportEmail">Global Support Emails</Label>
               <Input
                 id="supportEmail"
-                type="email"
+                type="text"
                 value={supportEmail}
                 onChange={(e) => setSupportEmail(e.target.value)}
               />

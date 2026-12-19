@@ -15,15 +15,23 @@ function Calendar({
   buttonVariant = "ghost",
   formatters,
   components,
+  disabled,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"];
 }) {
   const defaultClassNames = getDefaultClassNames();
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const disabledDays = [
+    { before: today },
+    ...(Array.isArray(disabled) ? disabled : disabled ? [disabled] : []),
+  ];
 
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
+      disabled={disabledDays}
       className={cn(
         "bg-background group/calendar p-3 [--cell-size:2rem] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
