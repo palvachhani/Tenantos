@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   ClipboardCheck,
   Megaphone,
   Palmtree,
+  ShieldCheck,
   UserPlus,
-  Users,
   WalletCards,
 } from "lucide-react";
 import {
@@ -14,6 +14,7 @@ import {
   fetchLeaveRequests,
   fetchPayroll,
   fetchProjects,
+  fetchTasks,
 } from "@/lib/org-api";
 import { supabase } from "@/lib/supabase";
 import { useTenant } from "@/lib/tenant-store";
@@ -35,6 +36,44 @@ type DashboardNotification = {
   kind: "leave" | "announcement";
 };
 
+type ActivityRange = "7D" | "30D" | "90D";
+
+function getProjectActivity(createdAtValues: string[], range: ActivityRange) {
+  const days = range === "7D" ? 7 : range === "30D" ? 30 : 90;
+  const bucketCount = range === "7D" ? 7 : range === "30D" ? 5 : 6;
+  const dayInMs = 24 * 60 * 60 * 1000;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = new Date(today);
+  start.setDate(start.getDate() - days + 1);
+
+  const buckets = Array.from({ length: bucketCount }, (_, index) => {
+    const bucketDate = new Date(start);
+    bucketDate.setDate(start.getDate() + Math.floor((index * days) / bucketCount));
+    return {
+      label:
+        range === "7D"
+          ? bucketDate.toLocaleDateString(undefined, { weekday: "short" })
+          : range === "30D"
+            ? `Week ${index + 1}`
+            : bucketDate.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+      count: 0,
+    };
+  });
+
+  for (const createdAt of createdAtValues) {
+    const createdDate = new Date(createdAt);
+    if (Number.isNaN(createdDate.getTime())) continue;
+    const ageInDays = Math.floor((createdDate.getTime() - start.getTime()) / dayInMs);
+    if (ageInDays < 0 || ageInDays >= days) continue;
+    const bucketIndex = Math.min(bucketCount - 1, Math.floor((ageInDays / days) * bucketCount));
+    const bucket = buckets[bucketIndex];
+    if (bucket) bucket.count += 1;
+  }
+
+  return buckets;
+}
+
 export function OrganizationDashboard() {
   const { employees, loading: employeesLoading, error: employeesError } = useTenant();
   const { user } = useAuth();
@@ -43,13 +82,16 @@ export function OrganizationDashboard() {
   const [overviewError, setOverviewError] = useState<string | null>(null);
   const [live, setLive] = useState({
     pendingLeaves: 0,
-    completedProjects: 0,
+    completedTasks: 0,
+    totalTasks: 0,
     totalProjects: 0,
     payrollPaid: 0,
     payrollLeft: 0,
     isDelayed: false,
     openRoles: 0,
   });
+  const [projectCreatedAt, setProjectCreatedAt] = useState<string[]>([]);
+  const [activityRange, setActivityRange] = useState<ActivityRange>("90D");
   const [pendingLeaves, setPendingLeaves] = useState<PendingLeaveRequest[]>([]);
   const [pendingLeaveCount, setPendingLeaveCount] = useState(0);
   const [leavesLoading, setLeavesLoading] = useState(true);
@@ -66,10 +108,11 @@ export function OrganizationDashboard() {
       setOverviewLoading(true);
       setOverviewError(null);
       try {
-        const [leaves, projects, payroll, empRes, deptRes] = await Promise.all([
+        const [leaves, projects, payroll, tasks, empRes, deptRes] = await Promise.all([
           fetchLeaveRequests(),
           fetchProjects(),
           fetchPayroll(),
+          fetchTasks(),
           supabase.from("employees").select("id"),
           supabase.from("departments").select("open_roles"),
         ]);
@@ -78,8 +121,8 @@ export function OrganizationDashboard() {
         const pendingLeaveTotal = leaves.filter(
           (leave) => String(leave.status || "Pending").toLowerCase() === "pending",
         ).length;
-        const completedProjects = projects.filter((project) =>
-          ["completed", "done"].includes(String(project.status || "").toLowerCase()),
+        const completedTasks = tasks.filter((task) =>
+          ["completed", "done"].includes(String(task.status || "").toLowerCase()),
         ).length;
         const paidEmployees = new Set(
           payroll
@@ -102,13 +145,19 @@ export function OrganizationDashboard() {
 
         setLive({
           pendingLeaves: pendingLeaveTotal,
-          completedProjects,
+          completedTasks,
+          totalTasks: tasks.length,
           totalProjects: projects.length,
           payrollPaid,
           payrollLeft: Math.max(0, totalEmployees - payrollPaid),
           isDelayed: new Date().getDate() > payDay,
           openRoles,
         });
+        setProjectCreatedAt(
+          projects.flatMap((project) =>
+            typeof project.created_at === "string" ? [project.created_at] : [],
+          ),
+        );
       } catch (error) {
         console.error("Failed to load organization overview metrics:", error);
         setOverviewError("Unable to load dashboard metrics. Please refresh the page.");
@@ -241,6 +290,17 @@ export function OrganizationDashboard() {
   }, [notificationLastSeenKey]);
 
   const invited = employees.filter((employee) => employee.status === "Invited").length;
+  const activeEmployees = employees.filter(
+    (employee) => employee.status.toLowerCase() === "active",
+  ).length;
+  const projectActivity = useMemo(
+    () => getProjectActivity(projectCreatedAt, activityRange),
+    [activityRange, projectCreatedAt],
+  );
+  const maxActivity = Math.max(...projectActivity.map((bucket) => bucket.count), 1);
+  const hasProjectActivity = projectActivity.some((bucket) => bucket.count > 0);
+  const taskCompletionPercent =
+    live.totalTasks > 0 ? Math.round((live.completedTasks / live.totalTasks) * 100) : null;
   const dashboardNotifications = [...unreadLeaveNotifications, ...unreadNotifications]
     .sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime())
     .slice(0, 5);
@@ -257,45 +317,167 @@ export function OrganizationDashboard() {
         </div>
       </header>
       {(overviewError || employeesError) && (
-        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+        >
           {overviewError || "Unable to load organization employees. Please refresh the page."}
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Link
-          to="/app/employees"
-          className="rounded-xl border bg-card p-5 text-left shadow-sm transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">Total employees</span>
-            <Users className="h-5 w-5 text-primary" />
+      <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+          <div>
+            <h2 className="text-lg font-semibold">Organization Overview</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Live workspace · Your organization</p>
           </div>
-          <p className="mt-3 text-3xl font-semibold">
-            {employeesLoading ? "Loading…" : employeesError ? "—" : employees.length}
-          </p>
-          <p className="mt-1 text-xs font-medium text-success">
-            {employeesLoading ? "Loading organization data" : "View employees by department →"}
-          </p>
-        </Link>
-        <Link
-          to="/app/departments"
-          className="rounded-xl border bg-card p-5 text-left shadow-sm transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">Open roles</span>
-            <UserPlus className="h-5 w-5 text-info" />
+          <div className="flex items-center gap-1 rounded-full border bg-background p-1">
+            {(["7D", "30D", "90D"] as const).map((range) => (
+              <button
+                key={range}
+                type="button"
+                aria-pressed={activityRange === range}
+                onClick={() => setActivityRange(range)}
+                className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                  activityRange === range ? "bg-muted text-foreground" : "text-muted-foreground"
+                }`}
+              >
+                {range}
+              </button>
+            ))}
           </div>
-          <p className="mt-3 text-3xl font-semibold">
-            {overviewLoading ? "Loading…" : overviewError ? "—" : live.openRoles}
-          </p>
-          <p className="mt-1 text-xs font-medium text-success">
-            {overviewLoading ? "Loading organization data" : "View departments →"}
-          </p>
-        </Link>
-      </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <Link
+            to="/app/employees"
+            className="rounded-xl border bg-background p-4 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="text-sm text-muted-foreground">Active Employees</span>
+            <p className="mt-2 text-3xl font-semibold">
+              {employeesLoading ? "Loading…" : employeesError ? "—" : activeEmployees}
+            </p>
+            <span className="mt-1 block text-xs text-muted-foreground">
+              View employee directory
+            </span>
+          </Link>
+
+          <Link
+            to="/app/tasks"
+            className="rounded-xl border bg-background p-4 transition hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm text-muted-foreground">Tasks Completed</span>
+              <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
+            </div>
+            <p className="mt-2 text-3xl font-semibold">
+              {overviewLoading
+                ? "Loading…"
+                : overviewError
+                  ? "—"
+                  : taskCompletionPercent === null
+                    ? "—"
+                    : `${taskCompletionPercent}%`}
+            </p>
+            <div
+              className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
+              role="progressbar"
+              aria-label="Task completion"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={taskCompletionPercent ?? 0}
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-[width]"
+                style={{ width: `${taskCompletionPercent ?? 0}%` }}
+              />
+            </div>
+            <span className="mt-1 block text-xs text-muted-foreground">
+              {overviewLoading
+                ? "Loading task data"
+                : overviewError
+                  ? "Task data unavailable"
+                  : `${live.completedTasks} of ${live.totalTasks} tasks`}
+            </span>
+          </Link>
+
+          <div className="rounded-xl border bg-background p-4">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <ShieldCheck className="h-4 w-4" />
+              Tenant Isolation
+            </div>
+            <p className="mt-2 text-xl font-semibold">Organization-level</p>
+            <span className="mt-1 block text-xs text-muted-foreground">
+              Role-based workspace access
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-xl border bg-background p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold">Project Activity</h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Projects created in the selected period
+              </p>
+            </div>
+            <span className="text-xs text-muted-foreground">
+              {overviewLoading ? "Loading…" : `${live.totalProjects} total projects`}
+            </span>
+          </div>
+          {overviewError ? (
+            <p role="alert" className="mt-4 text-sm text-destructive">
+              Project activity is unavailable. Please refresh the page.
+            </p>
+          ) : !overviewLoading && !hasProjectActivity ? (
+            <p className="mt-4 flex h-36 items-center justify-center rounded-lg border border-dashed px-4 text-center text-sm text-muted-foreground">
+              No projects were created during this period.
+            </p>
+          ) : (
+            <div
+              className="mt-4 flex h-40 items-end justify-between gap-2"
+              role="img"
+              aria-label={`Project activity for the last ${activityRange}`}
+            >
+              {projectActivity.map((bucket) => (
+                <div
+                  key={bucket.label}
+                  className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"
+                  title={`${bucket.label}: ${bucket.count} project${bucket.count === 1 ? "" : "s"}`}
+                >
+                  <div className="flex h-full w-full items-end">
+                    <div
+                      className="w-full rounded-t-md bg-primary/70 transition-[height]"
+                      style={{
+                        height: hasProjectActivity
+                          ? `${Math.max((bucket.count / maxActivity) * 100, bucket.count ? 8 : 0)}%`
+                          : "0%",
+                      }}
+                    />
+                  </div>
+                  <span className="text-[11px] text-muted-foreground">{bucket.label}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
 
       <section className="mt-6 grid gap-4 sm:grid-cols-3">
+        <Link
+          to="/app/departments"
+          className="rounded-xl border bg-card p-5 shadow-sm transition hover:border-primary/50"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-muted-foreground">Open Roles</span>
+            <UserPlus className="h-4 w-4 text-info" />
+          </div>
+          <p className="mt-2 text-2xl font-semibold">
+            {overviewLoading ? "Loading…" : overviewError ? "—" : live.openRoles}
+          </p>
+          <p className="mt-1 text-xs text-primary">View departments →</p>
+        </Link>
+
         <Link
           to="/app/leaves"
           className="rounded-xl border bg-card p-5 shadow-sm transition hover:border-primary/50"
@@ -308,24 +490,6 @@ export function OrganizationDashboard() {
             {overviewLoading ? "Loading…" : overviewError ? "—" : live.pendingLeaves}
           </p>
           <p className="mt-1 text-xs text-primary">Review pending requests →</p>
-        </Link>
-
-        <Link
-          to="/app/tasks"
-          className="rounded-xl border bg-card p-5 shadow-sm transition hover:border-primary/50"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-muted-foreground">Projects Completed</span>
-            <ClipboardCheck className="h-4 w-4 text-success" />
-          </div>
-          <p className="mt-2 text-2xl font-semibold">
-            {overviewLoading
-              ? "Loading…"
-              : overviewError
-                ? "—"
-                : `${live.completedProjects} / ${live.totalProjects}`}
-          </p>
-          <p className="mt-1 text-xs text-primary">View projects &amp; tasks →</p>
         </Link>
 
         <Link

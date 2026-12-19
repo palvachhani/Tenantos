@@ -16,6 +16,7 @@ type LeaveRequest = {
   id: string;
   type: string;
   dates: string;
+  startDate: string;
   days: number;
   status: "Pending" | "Approved" | "Rejected";
   note?: string;
@@ -67,6 +68,7 @@ function mapLeaveRequest(row: {
       row.start_date === row.end_date
         ? formatDate(row.start_date)
         : `${formatDate(row.start_date)} – ${formatDate(row.end_date)}`,
+    startDate: row.start_date,
     days: row.days,
     status: row.status,
     note: row.note || undefined,
@@ -82,6 +84,39 @@ export function EmployeeLeave({
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  let policy = { annual: 15, sick: 8, personal: 5 };
+  if (typeof window !== "undefined") {
+    try {
+      const saved = window.localStorage.getItem("tenantos_leave_policy");
+      if (saved) policy = { ...policy, ...JSON.parse(saved) };
+    } catch {
+      // ignore
+    }
+  }
+  const currentMonth = new Date().toISOString().slice(0, 7);
+  const usedByType = (keyword: string) =>
+    requests
+      .filter(
+        (r) =>
+          r.status === "Approved" &&
+          r.startDate.startsWith(currentMonth) &&
+          r.type.toLowerCase().includes(keyword)
+      )
+      .reduce((sum, r) => sum + (Number(r.days) || 0), 0);
+
+  const annualLeft = Math.max(0, policy.annual - usedByType("annual"));
+  const sickLeft = Math.max(0, policy.sick - usedByType("sick"));
+  const personalLeft = Math.max(
+    0,
+    policy.personal - (usedByType("personal") + usedByType("casual"))
+  );
+
+  const availableLeaveTypes = [
+    ...(annualLeft > 0 ? ["Annual leave"] : []),
+    ...(sickLeft > 0 ? ["Sick leave"] : []),
+    ...(personalLeft > 0 ? ["Personal day"] : []),
+  ];
 
   // Load employee leave requests
   useEffect(() => {
@@ -282,31 +317,6 @@ export function EmployeeLeave({
 
       {/* Leave balances */}
       {(() => {
-        let policy = { annual: 15, sick: 8, personal: 5 };
-        if (typeof window !== "undefined") {
-          try {
-            const saved = window.localStorage.getItem("tenantos_leave_policy");
-            if (saved) policy = { ...policy, ...JSON.parse(saved) };
-          } catch {
-            // ignore
-          }
-        }
-        const usedByType = (keyword: string) =>
-          requests
-            .filter(
-              (r) =>
-                r.status === "Approved" &&
-                r.type.toLowerCase().includes(keyword)
-            )
-            .reduce((sum, r) => sum + (Number(r.days) || 0), 0);
-
-        const annualLeft = Math.max(0, policy.annual - usedByType("annual"));
-        const sickLeft = Math.max(0, policy.sick - usedByType("sick"));
-        const personalLeft = Math.max(
-          0,
-          policy.personal - (usedByType("personal") + usedByType("casual"))
-        );
-
         const pct = (left: number, total: number) =>
           total > 0 ? `${Math.min(100, Math.round((left / total) * 100))}%` : "0%";
 
@@ -366,14 +376,16 @@ export function EmployeeLeave({
           >
             <label>
               Leave type
-              <Select name="type" defaultValue="Annual leave">
+              <Select name="type" defaultValue={availableLeaveTypes[0] ?? ""}>
                 <SelectTrigger className="mt-1 w-full">
-                  <SelectValue />
+                  <SelectValue placeholder="No leave balance left" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Annual leave">Annual leave</SelectItem>
-                  <SelectItem value="Sick leave">Sick leave</SelectItem>
-                  <SelectItem value="Personal day">Personal day</SelectItem>
+                  {availableLeaveTypes.map((leaveOption) => (
+                    <SelectItem key={leaveOption} value={leaveOption}>
+                      {leaveOption}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </label>

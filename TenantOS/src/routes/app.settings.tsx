@@ -4,6 +4,7 @@ import { Save } from "lucide-react";
 import { toast } from "sonner";
 import { OrganizationSection } from "@/pages/organization/OrganizationSection";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/tenant/ThemeToggle";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -158,6 +159,22 @@ function SettingsPage() {
 
   return (
     <div className="space-y-10">
+      <section>
+        <h2 className="mb-1 text-xl font-semibold">Appearance</h2>
+        <p className="mb-4 text-sm text-muted-foreground">
+          Choose the color theme for your dashboard.
+        </p>
+        <div className="flex max-w-2xl items-center justify-between rounded-xl border bg-card p-4">
+          <div>
+            <p className="text-sm font-medium">Color theme</p>
+            <p className="text-xs text-muted-foreground">
+              Switch between light and dark mode.
+            </p>
+          </div>
+          <ThemeToggle />
+        </div>
+      </section>
+
       {role !== "Super Admin" && (
         <OrganizationSection
           title="Organization Settings"

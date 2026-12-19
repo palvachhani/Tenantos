@@ -1,9 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Building2, Users, Shield, Layers } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { AuthButton as Button } from "@/components/tenant/AuthButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -13,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Logo } from "@/components/tenant/Logo";
+import { AuthPageShell } from "@/components/tenant/AuthPageShell";
 
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
@@ -81,32 +80,19 @@ function Onboarding() {
     const draft = loadSignupStep1Draft();
     const meta = user?.user_metadata;
 
-    const metaFullName =
-      typeof meta?.["full_name"] === "string" ? meta["full_name"].trim() : "";
-    const metaFirst =
-      typeof meta?.["first_name"] === "string"
-        ? meta["first_name"].trim()
-        : "";
-    const metaLast =
-      typeof meta?.["last_name"] === "string" ? meta["last_name"].trim() : "";
+    const metaFullName = typeof meta?.["full_name"] === "string" ? meta["full_name"].trim() : "";
+    const metaFirst = typeof meta?.["first_name"] === "string" ? meta["first_name"].trim() : "";
+    const metaLast = typeof meta?.["last_name"] === "string" ? meta["last_name"].trim() : "";
     const draftFullName = draft
       ? [draft.firstName, draft.lastName].filter(Boolean).join(" ").trim()
       : "";
 
     const resolvedFullName =
-      metaFullName ||
-      [metaFirst, metaLast].filter(Boolean).join(" ").trim() ||
-      draftFullName;
+      metaFullName || [metaFirst, metaLast].filter(Boolean).join(" ").trim() || draftFullName;
 
     const resolvedEmail = (user?.email || draft?.email || "").trim();
-    const metaPhone =
-      typeof meta?.["phone"] === "string" ? meta["phone"].trim() : "";
-    const resolvedPhone = (
-      metaPhone ||
-      user?.phone ||
-      draft?.phone ||
-      ""
-    ).trim();
+    const metaPhone = typeof meta?.["phone"] === "string" ? meta["phone"].trim() : "";
+    const resolvedPhone = (metaPhone || user?.phone || draft?.phone || "").trim();
     const suggestedWebsite = inferWebsiteFromWorkEmail(resolvedEmail);
 
     if (resolvedEmail) {
@@ -149,8 +135,7 @@ function Onboarding() {
     }
 
     const trimmedName = organizationName.trim();
-    const resolvedIndustry =
-      industry === "Other" ? customIndustry.trim() : industry.trim();
+    const resolvedIndustry = industry === "Other" ? customIndustry.trim() : industry.trim();
     const cleanSlug = slugifyOrganizationName(slug || trimmedName);
     const cleanEmail = orgEmail.trim().toLowerCase();
     const cleanOwner = ownerName.trim();
@@ -279,138 +264,109 @@ function Onboarding() {
   };
 
   return (
-    <div className="grid min-h-screen bg-sky lg:grid-cols-[1.15fr_0.85fr]">
-      <div className="flex flex-col px-6 py-8 sm:px-10 lg:px-14">
-        <Logo />
+    <AuthPageShell contentClassName="max-w-3xl">
+      <form className="auth-panel w-full rounded-3xl p-5 sm:p-8" onSubmit={handleSubmit}>
+        <p className="text-sm font-medium text-primary">Step 2 of 2</p>
 
-        <form
-          className="my-auto w-full max-w-2xl py-8"
-          onSubmit={handleSubmit}
-        >
-          <p className="text-sm font-medium text-primary">Step 2 of 2</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Create your Organization</h1>
 
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-            Create your Organization
-          </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Add your organization details to set up your tenant workspace.
+        </p>
 
-          <p className="mt-2 text-sm text-muted-foreground">
-            Add your organization details to set up your tenant workspace.
-          </p>
+        {!authLoading && !user && (
+          <div className="mt-6 flex items-center justify-between rounded-xl border bg-card p-4 text-sm">
+            <span className="text-muted-foreground">
+              Please sign in to create your organization.
+            </span>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/login">Go to Login</Link>
+            </Button>
+          </div>
+        )}
 
-          {!authLoading && !user && (
-            <div className="mt-6 flex items-center justify-between rounded-xl border bg-card p-4 text-sm">
-              <span className="text-muted-foreground">
-                Please sign in to create your organization.
-              </span>
-              <Button asChild size="sm" variant="outline">
-                <Link to="/login">Go to Login</Link>
-              </Button>
+        <div className="mt-7 space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="org">
+                Organization Name <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="org"
+                required
+                autoFocus
+                value={organizationName}
+                onChange={(e) => handleOrgNameChange(e.target.value)}
+                placeholder="Acme Technologies Pvt. Ltd."
+                maxLength={100}
+                className="h-11 rounded-xl bg-background"
+              />
             </div>
-          )}
 
-          <div className="mt-7 space-y-5 rounded-2xl border bg-card/90 p-6 shadow-sm">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="org-slug">
+                Workspace Slug <span className="text-destructive">*</span>
+              </Label>
+              <div className="flex h-11 items-center overflow-hidden rounded-xl border border-input bg-background focus-within:ring-1 focus-within:ring-ring">
+                <span className="border-r bg-muted/50 px-3 py-2.5 text-xs text-muted-foreground">
+                  tenantos.app/
+                </span>
+                <input
+                  id="org-slug"
+                  required
+                  value={slug}
+                  onChange={(e) => {
+                    setSlugEdited(true);
+                    setSlug(slugifyOrganizationName(e.target.value));
+                  }}
+                  placeholder="acme-tech"
+                  maxLength={60}
+                  className="h-full w-full bg-transparent px-3 text-sm focus:outline-hidden"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="org-industry">
+                Industry <span className="text-destructive">*</span>
+              </Label>
+              <Select value={industry} onValueChange={setIndustry}>
+                <SelectTrigger id="org-industry" className="h-11 rounded-xl bg-background">
+                  <SelectValue placeholder="Select industry" />
+                </SelectTrigger>
+                <SelectContent className="auth-popover">
+                  {ORGANIZATION_INDUSTRIES.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {industry === "Other" ? (
               <div className="space-y-1.5">
-                <Label htmlFor="org">
-                  Organization Name <span className="text-destructive">*</span>
+                <Label htmlFor="org-custom-industry">
+                  Specify Industry <span className="text-destructive">*</span>
                 </Label>
                 <Input
-                  id="org"
+                  id="org-custom-industry"
                   required
-                  autoFocus
-                  value={organizationName}
-                  onChange={(e) => handleOrgNameChange(e.target.value)}
-                  placeholder="Acme Technologies Pvt. Ltd."
-                  maxLength={100}
+                  value={customIndustry}
+                  onChange={(e) => setCustomIndustry(e.target.value)}
+                  placeholder="e.g. Logistics & Supply Chain"
                   className="h-11 rounded-xl bg-background"
                 />
               </div>
-
+            ) : (
               <div className="space-y-1.5">
-                <Label htmlFor="org-slug">
-                  Workspace Slug <span className="text-destructive">*</span>
-                </Label>
-                <div className="flex h-11 items-center overflow-hidden rounded-xl border border-input bg-background focus-within:ring-1 focus-within:ring-ring">
-                  <span className="border-r bg-muted/50 px-3 py-2.5 text-xs text-muted-foreground">
-                    tenantos.app/
-                  </span>
-                  <input
-                    id="org-slug"
-                    required
-                    value={slug}
-                    onChange={(e) => {
-                      setSlugEdited(true);
-                      setSlug(slugifyOrganizationName(e.target.value));
-                    }}
-                    placeholder="acme-tech"
-                    maxLength={60}
-                    className="h-full w-full bg-transparent px-3 text-sm focus:outline-hidden"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="org-industry">
-                  Industry <span className="text-destructive">*</span>
-                </Label>
-                <Select value={industry} onValueChange={setIndustry}>
-                  <SelectTrigger
-                    id="org-industry"
-                    className="h-11 rounded-xl bg-background"
-                  >
-                    <SelectValue placeholder="Select industry" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ORGANIZATION_INDUSTRIES.map((item) => (
-                      <SelectItem key={item} value={item}>
-                        {item}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {industry === "Other" ? (
-                <div className="space-y-1.5">
-                  <Label htmlFor="org-custom-industry">
-                    Specify Industry <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="org-custom-industry"
-                    required
-                    value={customIndustry}
-                    onChange={(e) => setCustomIndustry(e.target.value)}
-                    placeholder="e.g. Logistics & Supply Chain"
-                    className="h-11 rounded-xl bg-background"
-                  />
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <Label htmlFor="org-email">
-                    Official Email <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="org-email"
-                    type="email"
-                    required
-                    value={orgEmail}
-                    onChange={(e) => setOrgEmail(e.target.value)}
-                    placeholder="contact@company.com"
-                    className="h-11 rounded-xl bg-background"
-                  />
-                </div>
-              )}
-            </div>
-
-            {industry === "Other" && (
-              <div className="space-y-1.5">
-                <Label htmlFor="org-email-other">
+                <Label htmlFor="org-email">
                   Official Email <span className="text-destructive">*</span>
                 </Label>
                 <Input
-                  id="org-email-other"
+                  id="org-email"
                   type="email"
                   required
                   value={orgEmail}
@@ -420,234 +376,203 @@ function Onboarding() {
                 />
               </div>
             )}
+          </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="org-owner">
-                  Primary Admin / Owner Name{" "}
-                  <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="org-owner"
-                  required
-                  value={ownerName}
-                  onChange={(e) => setOwnerName(e.target.value)}
-                  placeholder="Full name of owner"
-                  className="h-11 rounded-xl bg-background"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="org-phone">
-                  Organization Phone{" "}
-                  <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="org-phone"
-                  type="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
-                  className="h-11 rounded-xl bg-background"
-                />
-              </div>
-            </div>
-
+          {industry === "Other" && (
             <div className="space-y-1.5">
-              <Label>
-                Team Size <span className="text-destructive">*</span>
-              </Label>
-
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {ORGANIZATION_TEAM_SIZES.map((s) => (
-                  <button
-                    type="button"
-                    key={s}
-                    onClick={() => setSize(s)}
-                    className={`h-10 rounded-xl border text-sm transition ${
-                      size === s
-                        ? "border-primary bg-primary/10 font-medium text-primary"
-                        : "bg-background hover:bg-muted/50"
-                    }`}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>
-                Workspace Plan <span className="text-destructive">*</span>
-              </Label>
-
-              <div className="grid gap-2 sm:grid-cols-3">
-                {ORGANIZATION_PLANS.map((item) => (
-                  <button
-                    type="button"
-                    key={item.value}
-                    onClick={() => setPlan(item.value)}
-                    className={`rounded-xl border p-3 text-left transition ${
-                      plan === item.value
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "bg-background hover:bg-muted/50"
-                    }`}
-                  >
-                    <p className="text-sm font-medium">{item.label}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {item.description}
-                    </p>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="org-country">
-                  Country / Region <span className="text-destructive">*</span>
-                </Label>
-                <Select value={country} onValueChange={handleCountryChange}>
-                  <SelectTrigger
-                    id="org-country"
-                    className="h-11 rounded-xl bg-background"
-                  >
-                    <SelectValue placeholder="Select country" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ORGANIZATION_COUNTRIES.map((item) => (
-                      <SelectItem key={item} value={item}>
-                        {item}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="org-timezone">Timezone</Label>
-                <Select value={timezone} onValueChange={setTimezone}>
-                  <SelectTrigger
-                    id="org-timezone"
-                    className="h-11 rounded-xl bg-background"
-                  >
-                    <SelectValue placeholder="Select timezone" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ORGANIZATION_TIMEZONES.map((tz) => (
-                      <SelectItem key={tz} value={tz}>
-                        {tz}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="org-address">
-                Business Address / City{" "}
-                <span className="text-destructive">*</span>
+              <Label htmlFor="org-email-other">
+                Official Email <span className="text-destructive">*</span>
               </Label>
               <Input
-                id="org-address"
+                id="org-email-other"
+                type="email"
                 required
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="123 Business Park, Ahmedabad, Gujarat"
+                value={orgEmail}
+                onChange={(e) => setOrgEmail(e.target.value)}
+                placeholder="contact@company.com"
+                className="h-11 rounded-xl bg-background"
+              />
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="org-owner">
+                Primary Admin / Owner Name <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="org-owner"
+                required
+                value={ownerName}
+                onChange={(e) => setOwnerName(e.target.value)}
+                placeholder="Full name of owner"
                 className="h-11 rounded-xl bg-background"
               />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="org-website">Company Website</Label>
-                <Input
-                  id="org-website"
-                  type="url"
-                  value={website}
-                  onChange={(e) => setWebsite(e.target.value)}
-                  placeholder="https://company.com"
-                  className="h-11 rounded-xl bg-background"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="org-tax-id">GST / Tax Registration ID</Label>
-                <Input
-                  id="org-tax-id"
-                  value={taxId}
-                  onChange={(e) => setTaxId(e.target.value)}
-                  placeholder="Optional (e.g. 24AAACC1206D1ZM)"
-                  className="h-11 rounded-xl bg-background"
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="org-phone">
+                Organization Phone <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="org-phone"
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 98765 43210"
+                className="h-11 rounded-xl bg-background"
+              />
             </div>
           </div>
 
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            <Button
-              asChild
-              variant="outline"
-              className="h-11 rounded-full bg-card"
-              disabled={submitting}
-            >
-              <Link to="/">Back</Link>
-            </Button>
+          <div className="space-y-1.5">
+            <Label>
+              Team Size <span className="text-destructive">*</span>
+            </Label>
 
-            <Button
-              type="submit"
-              className="h-11 rounded-full"
-              disabled={submitting || authLoading || !organizationName.trim()}
-            >
-              {submitting ? "Creating..." : "Create Organization"}
-            </Button>
-          </div>
-        </form>
-      </div>
-
-      <div className="hidden items-center justify-center p-12 lg:flex">
-        <div className="relative grid w-full max-w-md grid-cols-2 gap-4">
-          {[
-            {
-              i: Building2,
-              t: "Organization",
-              d: "Your isolated tenant",
-            },
-            {
-              i: Users,
-              t: "Members",
-              d: "Invite your team",
-            },
-            {
-              i: Shield,
-              t: "Roles",
-              d: "Control who sees what",
-            },
-            {
-              i: Layers,
-              t: "Modules",
-              d: "Enable features per tenant",
-            },
-          ].map((c, idx) => (
-            <div
-              key={c.t}
-              className={`rounded-2xl border bg-card p-6 shadow-sm ${
-                idx % 2 ? "translate-y-8" : ""
-              }`}
-            >
-              <div className="grid h-12 w-12 place-items-center rounded-xl bg-primary text-primary-foreground">
-                <c.i className="h-6 w-6" />
-              </div>
-
-              <p className="mt-4 font-semibold">{c.t}</p>
-
-              <p className="text-sm text-muted-foreground">{c.d}</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {ORGANIZATION_TEAM_SIZES.map((s) => (
+                <Button
+                  type="button"
+                  key={s}
+                  variant="ghost"
+                  aria-pressed={size === s}
+                  onClick={() => setSize(s)}
+                  className={`auth-selection-button h-10 w-full rounded-xl border text-sm ${
+                    size === s
+                      ? "border-primary bg-primary/10 font-medium text-primary"
+                      : "bg-background hover:bg-muted/50"
+                  }`}
+                >
+                  {s}
+                </Button>
+              ))}
             </div>
-          ))}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>
+              Workspace Plan <span className="text-destructive">*</span>
+            </Label>
+
+            <div className="grid gap-2 sm:grid-cols-3">
+              {ORGANIZATION_PLANS.map((item) => (
+                <Button
+                  type="button"
+                  key={item.value}
+                  variant="ghost"
+                  aria-pressed={plan === item.value}
+                  onClick={() => setPlan(item.value)}
+                  className={`auth-selection-button h-auto w-full justify-start rounded-xl border p-3 text-left ${
+                    plan === item.value
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "bg-background hover:bg-muted/50"
+                  }`}
+                >
+                  <p className="text-sm font-medium">{item.label}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{item.description}</p>
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="org-country">
+                Country / Region <span className="text-destructive">*</span>
+              </Label>
+              <Select value={country} onValueChange={handleCountryChange}>
+                <SelectTrigger id="org-country" className="h-11 rounded-xl bg-background">
+                  <SelectValue placeholder="Select country" />
+                </SelectTrigger>
+                <SelectContent className="auth-popover">
+                  {ORGANIZATION_COUNTRIES.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="org-timezone">Timezone</Label>
+              <Select value={timezone} onValueChange={setTimezone}>
+                <SelectTrigger id="org-timezone" className="h-11 rounded-xl bg-background">
+                  <SelectValue placeholder="Select timezone" />
+                </SelectTrigger>
+                <SelectContent className="auth-popover">
+                  {ORGANIZATION_TIMEZONES.map((tz) => (
+                    <SelectItem key={tz} value={tz}>
+                      {tz}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="org-address">
+              Business Address / City <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              id="org-address"
+              required
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="123 Business Park, Ahmedabad, Gujarat"
+              className="h-11 rounded-xl bg-background"
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="org-website">Company Website</Label>
+              <Input
+                id="org-website"
+                type="url"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                placeholder="https://company.com"
+                className="h-11 rounded-xl bg-background"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="org-tax-id">GST / Tax Registration ID</Label>
+              <Input
+                id="org-tax-id"
+                value={taxId}
+                onChange={(e) => setTaxId(e.target.value)}
+                placeholder="Optional (e.g. 24AAACC1206D1ZM)"
+                className="h-11 rounded-xl bg-background"
+              />
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <Button
+            asChild
+            variant="outline"
+            className="h-11 rounded-full bg-card"
+            disabled={submitting}
+          >
+            <Link to="/">Back</Link>
+          </Button>
+
+          <Button
+            type="submit"
+            className="auth-submit h-11 rounded-full"
+            disabled={submitting || authLoading || !organizationName.trim()}
+            aria-busy={submitting}
+          >
+            {submitting ? "Creating..." : "Create Organization"}
+          </Button>
+        </div>
+      </form>
+    </AuthPageShell>
   );
 }

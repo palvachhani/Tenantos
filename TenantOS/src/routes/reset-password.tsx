@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { AuthButton as Button } from "@/components/tenant/AuthButton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AuthLogo } from "@/components/tenant/AuthLogo";
+import { AuthPageShell } from "@/components/tenant/AuthPageShell";
 
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
@@ -40,9 +40,7 @@ function ResetPassword() {
     let mounted = true;
 
     const searchParams = new URLSearchParams(window.location.search);
-    const hashParams = new URLSearchParams(
-      window.location.hash.replace(/^#/, "")
-    );
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
 
     const urlError =
       searchParams.get("error_description") ||
@@ -91,9 +89,7 @@ function ResetPassword() {
 
         // Allow brief time for Supabase URL/PKCE detection to finish if code/hash exists.
         const hasAuthParams =
-          searchParams.has("code") ||
-          hashParams.has("access_token") ||
-          hashParams.has("type");
+          searchParams.has("code") || hashParams.has("access_token") || hashParams.has("type");
 
         if (hasAuthParams) {
           setTimeout(async () => {
@@ -111,7 +107,7 @@ function ResetPassword() {
         setLinkError(
           err instanceof Error
             ? err.message
-            : "This password reset link is invalid or has expired."
+            : "This password reset link is invalid or has expired.",
         );
         setChecking(false);
       }
@@ -151,11 +147,7 @@ function ResetPassword() {
       }
     } catch (error) {
       console.error("Password update error:", error);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to update your password."
-      );
+      toast.error(error instanceof Error ? error.message : "Unable to update your password.");
     } finally {
       setSubmitting(false);
     }
@@ -175,29 +167,21 @@ function ResetPassword() {
       toast.success("New password reset link sent! Check your email.");
       await navigate({ to: "/login" });
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to send password reset link."
-      );
+      toast.error(error instanceof Error ? error.message : "Unable to send password reset link.");
     } finally {
       setResending(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-sky px-5 py-10">
-      <div className="w-full max-w-md rounded-3xl border bg-card p-8 shadow-sm">
-        <AuthLogo />
-
+    <AuthPageShell contentClassName="max-w-[460px]">
+      <div className="auth-panel w-full rounded-3xl p-6 sm:p-8">
         {checking ? (
           <div className="mt-8 py-6 text-center">
             <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-muted">
               <KeyRound className="h-6 w-6 animate-pulse" />
             </div>
-            <h1 className="mt-5 text-2xl font-semibold tracking-tight">
-              Verifying reset link
-            </h1>
+            <h1 className="mt-5 text-2xl font-semibold tracking-tight">Verifying reset link</h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Please wait while we verify your password recovery session...
             </p>
@@ -205,16 +189,13 @@ function ResetPassword() {
         ) : updated ? (
           <div className="mt-8">
             <div className="grid h-12 w-12 place-items-center rounded-xl bg-primary/10 text-primary">
-              <CheckCircle2 className="h-6 w-6" />
+              <CheckCircle2 className="auth-feedback-icon h-6 w-6" />
             </div>
-            <h1 className="mt-6 text-3xl font-semibold tracking-tight">
-              Password updated
-            </h1>
+            <h1 className="mt-6 text-3xl font-semibold tracking-tight">Password updated</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Your password has been changed. You can now sign in with your new
-              password.
+              Your password has been changed. You can now sign in with your new password.
             </p>
-            <Button asChild className="mt-7 h-11 w-full rounded-xl">
+            <Button asChild className="auth-submit mt-7 h-11 w-full rounded-xl">
               <Link to="/login">Go to Sign In</Link>
             </Button>
           </div>
@@ -224,9 +205,7 @@ function ResetPassword() {
               <KeyRound className="h-6 w-6" />
             </div>
 
-            <h1 className="mt-6 text-3xl font-semibold tracking-tight">
-              Set new password
-            </h1>
+            <h1 className="mt-6 text-3xl font-semibold tracking-tight">Set new password</h1>
 
             <p className="mt-2 text-sm text-muted-foreground">
               Choose a strong new password for your TenantOS account.
@@ -247,25 +226,21 @@ function ResetPassword() {
                     onChange={(e) => setPassword(e.target.value)}
                     className="h-11 rounded-xl pr-10"
                   />
-                  <button
+                  <Button
                     type="button"
                     aria-label="Toggle new password visibility"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-3 text-muted-foreground"
+                    variant="ghost"
+                    size="icon"
+                    className="auth-password-toggle absolute right-1 top-1 h-9 w-9 rounded-lg text-muted-foreground"
                   >
-                    {showPassword ? (
-                      <EyeOff className="h-5 w-5" />
-                    ) : (
-                      <Eye className="h-5 w-5" />
-                    )}
-                  </button>
+                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  </Button>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="confirm-new-password">
-                  Confirm New Password
-                </Label>
+                <Label htmlFor="confirm-new-password">Confirm New Password</Label>
                 <div className="relative">
                   <Input
                     id="confirm-new-password"
@@ -278,25 +253,24 @@ function ResetPassword() {
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     className="h-11 rounded-xl pr-10"
                   />
-                  <button
+                  <Button
                     type="button"
                     aria-label="Toggle confirm password visibility"
                     onClick={() => setShowConfirm(!showConfirm)}
-                    className="absolute right-3 top-3 text-muted-foreground"
+                    variant="ghost"
+                    size="icon"
+                    className="auth-password-toggle absolute right-1 top-1 h-9 w-9 rounded-lg text-muted-foreground"
                   >
-                    {showConfirm ? (
-                      <EyeOff className="h-5 w-5" />
-                    ) : (
-                      <Eye className="h-5 w-5" />
-                    )}
-                  </button>
+                    {showConfirm ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  </Button>
                 </div>
               </div>
 
               <Button
                 type="submit"
                 disabled={submitting}
-                className="h-11 w-full rounded-xl"
+                aria-busy={submitting}
+                className="auth-submit h-11 w-full rounded-xl"
               >
                 {submitting ? "Updating password..." : "Update Password"}
               </Button>
@@ -305,7 +279,7 @@ function ResetPassword() {
         ) : (
           <div className="mt-8">
             <div className="grid h-12 w-12 place-items-center rounded-xl bg-destructive/10 text-destructive">
-              <AlertCircle className="h-6 w-6" />
+              <AlertCircle className="auth-feedback-icon h-6 w-6" />
             </div>
 
             <h1 className="mt-6 text-2xl font-semibold tracking-tight">
@@ -333,7 +307,8 @@ function ResetPassword() {
               <Button
                 type="submit"
                 disabled={resending}
-                className="h-11 w-full rounded-xl"
+                aria-busy={resending}
+                className="auth-submit h-11 w-full rounded-xl"
               >
                 {resending ? "Sending..." : "Send new reset link"}
               </Button>
@@ -348,6 +323,6 @@ function ResetPassword() {
           </div>
         )}
       </div>
-    </div>
+    </AuthPageShell>
   );
 }

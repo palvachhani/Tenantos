@@ -2,14 +2,18 @@ import type { FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
-  ArrowUpRight,
   Check,
-  Headphones,
+  Building2,
+  CalendarDays,
+  ClipboardCheck,
+  FileText,
   Layers,
   MessageCircle,
   Send,
   Sparkles,
   Users,
+  WalletCards,
+  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { PublicSiteLayout } from "@/components/tenant/PublicSiteLayout";
 import { Textarea } from "@/components/ui/textarea";
 import { SUPPORT_EMAIL_RECIPIENTS } from "@/lib/support-contacts";
+import { ORGANIZATION_PLANS } from "@/lib/organization-details";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -45,126 +50,331 @@ function WelcomePage() {
   };
 
   return (
-    <PublicSiteLayout>
+    <PublicSiteLayout interactive>
       <section
         id="welcome"
-        className="grid gap-6 rounded-3xl border bg-card/70 p-4 shadow-sm lg:grid-cols-[1.08fr_0.92fr] lg:p-5"
+        className="grid gap-8 py-4 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:py-8"
       >
-        <div className="relative flex min-h-[530px] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-blue-50 via-slate-50 to-sky-100 p-7 dark:from-slate-800 dark:via-slate-900 dark:to-blue-950 sm:p-9">
-          <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-blue-300/25 blur-2xl dark:bg-blue-500/15" />
-          <div className="absolute -bottom-24 -left-16 h-52 w-52 rounded-full bg-sky-300/25 blur-2xl dark:bg-sky-400/10" />
+        <div className="flex flex-col justify-between p-2 sm:p-5">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-blue-100 px-3 py-1.5 text-xs font-semibold text-primary dark:bg-blue-950 dark:text-blue-200">
+            <span className="inline-flex items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-xs font-semibold">
               <Sparkles className="h-4 w-4" />
-              Welcome to TenantOS
+              Multi-Tenant B2B Workspace
             </span>
-            <h1 className="relative mt-5 max-w-2xl text-4xl font-semibold leading-tight tracking-tight text-slate-900 dark:text-white sm:text-5xl">
-              One platform. Every organization. Completely isolated.
+            <h1 className="relative mt-5 max-w-2xl text-4xl font-semibold leading-tight tracking-tight text-foreground sm:text-5xl">
+              One platform. Every organization. One focused workspace.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              TenantOS is a multi-tenant B2B workspace built to manage organizations, employees,
-              attendance, leaves, payroll, tasks, and role-based access from one secure hub.
+              TenantOS brings organization management and everyday team operations together. Manage
+              employees, attendance, leave, payroll, tasks, and documents in one workspace.
             </p>
-            <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5">
-                <Check className="h-4 w-4 text-primary" />
-                Tenant isolation
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Check className="h-4 w-4 text-primary" />
-                Role-based access
-              </span>
-            </div>
-          </div>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Button asChild size="lg" className="h-12 rounded-xl px-6 shadow-md shadow-primary/15">
-              <Link to="/signup">
-                Get Started
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="h-12 rounded-xl px-6">
-              <Link to="/further-information">
-                Explore Features
-                <ArrowUpRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
-        </div>
-
-        <div className="relative flex min-h-[530px] flex-col overflow-hidden rounded-2xl bg-slate-950 p-5 text-white sm:p-7">
-          <div className="absolute -right-16 -top-20 h-52 w-52 rounded-full bg-blue-500/20 blur-3xl" />
-          <div className="absolute -bottom-20 -left-20 h-48 w-48 rounded-full bg-sky-400/10 blur-3xl" />
-          <div className="relative flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-200">
-                Live workspace
-              </p>
-              <h2 className="mt-1 text-xl font-semibold">Organization overview</h2>
-            </div>
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 ring-1 ring-white/10">
-              <Layers className="h-5 w-5 text-blue-200" />
-            </span>
-          </div>
-
-          <div className="relative mt-6 grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur">
-              <Users className="h-5 w-5 text-sky-300" />
-              <strong className="mt-4 block text-2xl">248</strong>
-              <span className="mt-1 block text-xs text-slate-300">Active employees</span>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur">
-              <Check className="h-5 w-5 text-blue-300" />
-              <strong className="mt-4 block text-2xl">94%</strong>
-              <span className="mt-1 block text-xs text-slate-300">Tasks on track</span>
-            </div>
-          </div>
-
-          <div className="relative mt-3 flex-1 rounded-2xl border border-white/10 bg-white/[0.07] p-4 backdrop-blur">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-semibold">Weekly activity</p>
-                <p className="mt-1 text-xs text-slate-400">Organization performance</p>
-              </div>
-              <span className="rounded-full bg-blue-400/15 px-2.5 py-1 text-xs font-medium text-blue-200">
-                +12.5%
-              </span>
-            </div>
-            <div className="mt-6 flex h-32 items-end justify-between gap-2" aria-hidden="true">
-              {[42, 58, 48, 72, 64, 86, 78].map((height, index) => (
-                <div key={index} className="flex h-full flex-1 items-end">
-                  <div
-                    className="w-full rounded-t-md bg-gradient-to-t from-blue-700 to-sky-300"
-                    style={{ height: `${height}%`, opacity: 0.55 + index * 0.06 }}
-                  />
-                </div>
+            <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+              {["Organization management", "Role-based access", "Team operations"].map((item) => (
+                <span key={item} className="inline-flex items-center gap-1.5">
+                  <Check className="h-4 w-4" />
+                  {item}
+                </span>
               ))}
             </div>
           </div>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Button ripple asChild size="lg" className="h-12 rounded-xl px-6">
+              <Link to="/signup">
+                Start Your Organization
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
+        </div>
 
-          <Link
-            to="/support"
-            className="relative mt-3 flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3 text-left transition hover:bg-white/10"
-          >
-            <span>
-              <span className="block text-sm font-medium">Need workspace support?</span>
-              <span className="mt-0.5 block text-xs text-slate-400">Our team is ready to help</span>
+        <div
+          data-cursor-glow
+          className="flex min-h-[440px] flex-col rounded-2xl border bg-card p-5 shadow-sm sm:p-7"
+        >
+          <div className="relative flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Organization Workspace
+              </p>
+              <h2 className="mt-1 text-xl font-semibold">Your team, organized</h2>
+              <p className="mt-1 text-xs text-muted-foreground">Everyday tools in one place</p>
+            </div>
+            <span className="grid h-10 w-10 place-items-center rounded-xl border bg-background">
+              <Building2 className="h-5 w-5" />
             </span>
-            <span className="grid h-9 w-9 place-items-center rounded-lg bg-blue-500/20 text-blue-200">
-              <Headphones className="h-4 w-4" />
-            </span>
-          </Link>
+          </div>
+
+          <div className="mt-6 grid flex-1 gap-3 sm:grid-cols-2">
+            {[
+              { icon: Users, title: "Employees", detail: "Team directory and roles" },
+              {
+                icon: CalendarDays,
+                title: "Attendance & leave",
+                detail: "Track time and requests",
+              },
+              { icon: ClipboardCheck, title: "Tasks & projects", detail: "Coordinate team work" },
+              {
+                icon: WalletCards,
+                title: "Payroll & documents",
+                detail: "Keep records together",
+              },
+            ].map(({ icon: Icon, title, detail }) => (
+              <div
+                key={title}
+                className="flex items-start gap-3 rounded-xl border bg-background p-4"
+              >
+                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
+                <div>
+                  <h3 className="text-sm font-semibold">{title}</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="grid gap-6 rounded-3xl border bg-card p-6 shadow-sm sm:p-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-10">
+      <section className="grid gap-4 border-y py-6 sm:grid-cols-[0.8fr_1.2fr] sm:items-center">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Built for growing teams
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            The tools your organization uses every day
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium">
+          {["Organizations", "Employees", "Attendance & leave", "Payroll", "Projects"].map(
+            (item) => (
+              <span key={item}>{item}</span>
+            ),
+          )}
+        </div>
+      </section>
+
+      <section className="grid gap-8 py-8 sm:py-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
+        <div className="max-w-xl">
+          <span className="inline-flex items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-xs font-semibold">
+            <Building2 className="h-4 w-4" />
+            About TenantOS
+          </span>
+          <h2 className="mt-4 text-3xl font-semibold tracking-tight">
+            Built for modern organizations and growing teams.
+          </h2>
+          <p className="mt-4 leading-relaxed text-muted-foreground">
+            TenantOS brings organization management and everyday team operations together in one
+            workspace. Admins and employees get a clear place to manage their work across an
+            organization.
+          </p>
+          <p className="mt-3 leading-relaxed text-muted-foreground">
+            From onboarding a small team to coordinating multiple departments, keep people,
+            requests, payroll, tasks, and documents organized.
+          </p>
+          <Button ripple asChild className="mt-6 rounded-xl">
+            <Link to="/about">
+              Learn About TenantOS
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[
+            {
+              icon: ShieldCheck,
+              title: "Organization workspaces",
+              text: "Keep each organization's records in its own workspace.",
+            },
+            {
+              icon: Users,
+              title: "Role-based access",
+              text: "Support Super Admin, Organization Admin, and Employee roles.",
+            },
+            {
+              icon: Sparkles,
+              title: "Guided onboarding",
+              text: "Set up an account and organization profile step by step.",
+            },
+            {
+              icon: Layers,
+              title: "Team operations",
+              text: "Manage people, leave, payroll, tasks, and documents together.",
+            },
+          ].map(({ icon: Icon, title, text }) => (
+            <article data-cursor-glow key={title} className="rounded-2xl border bg-card p-5">
+              <Icon className="h-5 w-5 text-muted-foreground" />
+              <h3 className="mt-4 font-semibold">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section data-cursor-glow className="rounded-3xl border bg-card p-6 shadow-sm sm:p-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Workspace Suite
+          </span>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight">
+            Everything included in your TenantOS workspace
+          </h2>
+          <p className="mt-3 text-muted-foreground">
+            Manage employees, approvals, projects, payroll, documents, and reporting from one
+            isolated workspace.
+          </p>
+        </div>
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            {
+              icon: Users,
+              title: "Employees & Departments",
+              text: "Maintain a team directory, assign departments, and manage member statuses.",
+            },
+            {
+              icon: CalendarDays,
+              title: "Leave Management",
+              text: "Submit, review, and track employee leave requests.",
+            },
+            {
+              icon: ClipboardCheck,
+              title: "Tasks & Projects",
+              text: "Create projects, assign tasks, and track progress.",
+            },
+            {
+              icon: WalletCards,
+              title: "Payroll",
+              text: "Manage payroll summaries and employee salary information.",
+            },
+            {
+              icon: FileText,
+              title: "Documents",
+              text: "Keep company policies and employee documents organized.",
+            },
+            {
+              icon: Layers,
+              title: "Reports & Analytics",
+              text: "Download summary reports for employees, payroll, projects, and tasks.",
+            },
+          ].map(({ icon: Icon, title, text }) => (
+            <div key={title} className="rounded-2xl border bg-background p-5">
+              <Icon className="h-5 w-5 text-muted-foreground" />
+              <h3 className="mt-4 font-semibold">{title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid gap-8 py-8 sm:py-12 lg:grid-cols-2">
+        <div data-cursor-glow className="rounded-3xl border bg-card p-6 sm:p-8">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Quick Setup
+          </span>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight">How Onboarding Works</h2>
+          <div className="mt-6 space-y-5">
+            {[
+              [
+                "01",
+                "Create Your Account",
+                "Sign up with your name, work email, and secure password.",
+              ],
+              [
+                "02",
+                "Configure Your Organization",
+                "Add your company profile and choose a workspace plan.",
+              ],
+              [
+                "03",
+                "Invite & Manage Your Team",
+                "Bring your team in and open your role-based workspace.",
+              ],
+            ].map(([number, title, text]) => (
+              <div key={number} className="flex gap-4">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border text-sm font-semibold">
+                  {number}
+                </span>
+                <div>
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div data-cursor-glow className="rounded-3xl border bg-card p-6 sm:p-8">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-semibold">Workspace Plans</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Choose the plan that fits your organization during setup.
+              </p>
+            </div>
+            <Layers className="h-5 w-5 shrink-0 text-muted-foreground" />
+          </div>
+          <div className="mt-5 space-y-3">
+            {ORGANIZATION_PLANS.map((plan) => (
+              <div
+                key={plan.value}
+                className="flex items-center justify-between gap-3 rounded-xl border bg-background p-4"
+              >
+                <div>
+                  <h3 className="font-semibold">{plan.label}</h3>
+                  <p className="text-sm text-muted-foreground">{plan.description}</p>
+                </div>
+                <span className="rounded-full border px-3 py-1 text-xs font-medium">Available</span>
+              </div>
+            ))}
+          </div>
+          <Button ripple asChild className="mt-5 rounded-xl">
+            <Link to="/signup">
+              Continue to Sign Up
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-3xl py-8 sm:py-12">
+        <div className="text-center">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            FAQ
+          </span>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight">Frequently Asked Questions</h2>
+        </div>
+        <div className="mt-6 divide-y rounded-2xl border bg-card px-5 sm:px-7">
+          {[
+            [
+              "How is each organization's data kept separate?",
+              "Each organization has its own workspace and records, protected by tenant-aware access controls.",
+            ],
+            [
+              "Which roles can use TenantOS?",
+              "Super Admins manage the platform, Organization Admins manage their organization, and Employees access permitted team features.",
+            ],
+            [
+              "How do I set up a workspace?",
+              "Create your account, then complete your organization profile during onboarding.",
+            ],
+          ].map(([question, answer]) => (
+            <details key={question} className="group py-4">
+              <summary className="cursor-pointer list-none text-sm font-semibold">
+                {question}
+              </summary>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section
+        data-cursor-glow
+        className="grid gap-6 rounded-3xl border bg-card p-6 shadow-sm sm:p-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-10"
+      >
         <div className="flex flex-col justify-center">
           <span className="grid h-12 w-12 place-items-center rounded-xl bg-primary/10 text-primary">
             <MessageCircle className="h-6 w-6" />
           </span>
-          <h2 className="mt-4 text-2xl font-semibold tracking-tight">
-            Have a question? Ask here.
-          </h2>
+          <h2 className="mt-4 text-2xl font-semibold tracking-tight">Have a question? Ask here.</h2>
           <p className="mt-2 max-w-md text-muted-foreground">
             Send our team your question and we'll get back to you. Your email app will open so you
             can send it directly to TenantOS Support.
@@ -192,7 +402,7 @@ function WelcomePage() {
               placeholder="What would you like to know?"
             />
           </div>
-          <Button type="submit">
+          <Button ripple type="submit">
             <Send />
             Send Question
           </Button>

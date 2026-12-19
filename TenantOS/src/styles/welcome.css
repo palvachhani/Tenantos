@@ -1,0 +1,216 @@
+.welcome-page {
+  position: relative;
+  isolation: isolate;
+}
+
+.welcome-page::before,
+.welcome-page::after {
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  content: "";
+}
+
+.welcome-page::before {
+  inset: 0;
+  opacity: 0.12;
+  background-image:
+    linear-gradient(oklch(0.5 0.02 280 / 10%) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(0.5 0.02 280 / 10%) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: linear-gradient(to bottom, black, transparent 72%);
+}
+
+.welcome-page::after {
+  top: 0;
+  left: 0;
+  width: 42rem;
+  height: 42rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    oklch(0.58 0.17 275 / 22%) 0%,
+    oklch(0.58 0.17 275 / 10%) 34%,
+    transparent 70%
+  );
+  transform: translate3d(var(--welcome-pointer-x, 78vw), var(--welcome-pointer-y, 18vh), 0)
+    translate(-50%, -50%);
+  transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+
+.welcome-page [data-cursor-glow] {
+  position: relative;
+  isolation: isolate;
+}
+
+.welcome-page [data-cursor-glow]::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    280px circle at var(--cursor-x, 50%) var(--cursor-y, 50%),
+    oklch(0.64 0.16 260 / 20%),
+    transparent 74%
+  );
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.welcome-page [data-cursor-glow]:hover::before {
+  opacity: 1;
+}
+
+.welcome-page [data-cursor-glow] > * {
+  position: relative;
+  z-index: 1;
+}
+
+.welcome-page > header,
+.welcome-page > main,
+.welcome-page > footer {
+  position: relative;
+  z-index: 1;
+}
+
+.welcome-page a,
+.welcome-page button {
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.welcome-page input,
+.welcome-page textarea {
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+.welcome-page input:focus-visible,
+.welcome-page textarea:focus-visible {
+  border-color: oklch(0.64 0.16 260) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px oklch(0.64 0.16 260 / 22%) !important;
+}
+
+.welcome-page label {
+  transition:
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.welcome-page label:has(+ input:focus-visible),
+.welcome-page label:has(+ textarea:focus-visible) {
+  color: oklch(0.64 0.16 260);
+  transform: translateX(2px);
+}
+
+.welcome-page main > section {
+  animation: welcome-enter 520ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.welcome-page main > section:nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.welcome-page main > section:nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.welcome-page main > section:nth-child(4) {
+  animation-delay: 150ms;
+}
+
+.welcome-page main > section:nth-child(5) {
+  animation-delay: 200ms;
+}
+
+.welcome-page main > section:nth-child(6) {
+  animation-delay: 250ms;
+}
+
+.welcome-page main > section:nth-child(7) {
+  animation-delay: 300ms;
+}
+
+.welcome-page article,
+.welcome-page details,
+.welcome-page #welcome > div:nth-child(2),
+.welcome-page main > section.rounded-3xl {
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.welcome-page button:focus-visible,
+.welcome-page a:focus-visible {
+  outline: 2px solid oklch(0.64 0.16 260) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 4px oklch(0.64 0.16 260 / 18%) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .welcome-page a:not([aria-label]):hover,
+  .welcome-page button:not(:disabled):hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 10px 26px oklch(0 0 0 / 14%);
+  }
+
+  .welcome-page article:hover,
+  .welcome-page details:hover,
+  .welcome-page #welcome > div:nth-child(2):hover,
+  .welcome-page main > section.rounded-3xl:hover {
+    border-color: oklch(0.64 0.16 260 / 38%);
+    box-shadow:
+      0 20px 52px oklch(0 0 0 / 12%),
+      0 0 24px oklch(0.64 0.16 260 / 15%);
+    transform: translateY(-3px);
+  }
+
+  .welcome-page [data-cursor-glow]:hover {
+    box-shadow:
+      0 20px 52px oklch(0 0 0 / 12%),
+      0 0 24px oklch(0.64 0.16 260 / 15%);
+  }
+}
+
+.welcome-page a:active,
+.welcome-page button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@keyframes welcome-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-page,
+  .welcome-page *,
+  .welcome-page *::before,
+  .welcome-page *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .welcome-page::after {
+    will-change: auto;
+  }
+}

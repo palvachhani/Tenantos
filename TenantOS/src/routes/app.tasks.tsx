@@ -46,7 +46,7 @@ function getProjectBadgeClass(status: string, rawDueDate?: string | null) {
       return "bg-destructive/15 text-destructive";
     }
   }
-  return "bg-yellow-500/15 text-yellow-600";
+  return "bg-warning/15 text-warning";
 }
 
 type TaskRow = {

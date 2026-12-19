@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Mail } from "lucide-react";
 import { EmployeeDemoNotice } from "@/components/employee/EmployeeDemoNotice";
+import { ThemeToggle } from "@/components/tenant/ThemeToggle";
 import { SUPPORT_EMAIL_RECIPIENTS } from "@/lib/support-contacts";
 import { formatAnnouncementAudience } from "@/lib/announcement-audience";
 import { fetchEmployeeAnnouncements } from "@/lib/employee-announcements";
@@ -362,6 +363,15 @@ function EmployeeSettingsPage() {
         </div>
       </div>
       <EmployeeDemoNotice />
+      <section className="emp-card">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2>Appearance</h2>
+            <p>Choose the color theme for your workspace.</p>
+          </div>
+          <ThemeToggle />
+        </div>
+      </section>
       <section className="emp-card">
         <h2>Notifications</h2>
         <div className="emp-notification-list">

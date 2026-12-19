@@ -7,6 +7,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  useRouterState,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
@@ -128,7 +129,7 @@ export const Route = createRootRouteWithContext<{
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className="dark">
       <head>
         <HeadContent />
       </head>
@@ -142,18 +143,19 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("tenantos-theme");
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const theme =
-      savedTheme === "dark" || savedTheme === "light"
-        ? savedTheme
-        : prefersDark
-          ? "dark"
-          : "light";
+    const isDashboardRoute =
+      pathname === "/app" ||
+      pathname.startsWith("/app/") ||
+      pathname === "/super-admin" ||
+      pathname.startsWith("/super-admin/");
+    const theme = isDashboardRoute && savedTheme === "light" ? "light" : "dark";
     document.documentElement.classList.toggle("dark", theme === "dark");
-  }, []);
+    document.documentElement.classList.toggle("light", theme === "light");
+  }, [pathname]);
 
   return (
     <QueryClientProvider client={queryClient}>

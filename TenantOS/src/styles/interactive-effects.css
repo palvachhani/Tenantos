@@ -1,0 +1,32 @@
+.interactive-ripple-button {
+  position: relative;
+  background-image: radial-gradient(
+    circle,
+    oklch(1 0 0 / 28%) 0%,
+    oklch(1 0 0 / 14%) 24%,
+    transparent 66%
+  );
+  background-repeat: no-repeat;
+  background-position: var(--ripple-x, 50%) var(--ripple-y, 50%);
+  background-size: 0 0;
+}
+
+.interactive-ripple-button[data-ripple-active="true"] {
+  animation: interactive-button-ripple 560ms ease-out;
+}
+
+@keyframes interactive-button-ripple {
+  from {
+    background-size: 0 0;
+  }
+
+  to {
+    background-size: 28rem 28rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interactive-ripple-button[data-ripple-active="true"] {
+    animation: none;
+  }
+}

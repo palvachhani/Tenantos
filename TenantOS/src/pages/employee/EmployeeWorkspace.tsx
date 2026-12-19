@@ -15,6 +15,11 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { useTenant, type Employee } from "@/lib/tenant-store";
 import { findEmployeeForAccount, mapEmployeeRecord } from "@/lib/employee-identity";
+import {
+  clearDashboardPointer,
+  triggerDashboardRipple,
+  updateDashboardPointer,
+} from "@/lib/dashboard-interactions";
 import { supabase } from "@/lib/supabase";
 import "@/styles/employee/employee.css";
 
@@ -141,7 +146,12 @@ export function EmployeeWorkspace() {
   }
 
   return (
-    <div className="emp-workspace">
+    <div
+      className="emp-workspace dashboard-interactive"
+      onPointerMove={updateDashboardPointer}
+      onPointerLeave={clearDashboardPointer}
+      onPointerDownCapture={triggerDashboardRipple}
+    >
       <EmployeeSidebar
         activePage={activePage}
         onNavigate={setActivePage}

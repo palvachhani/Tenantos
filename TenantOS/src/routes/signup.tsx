@@ -1,13 +1,9 @@
-
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   Eye,
   EyeOff,
   UserCircle2,
-  Building2,
-  Users,
-  ShieldCheck,
   Headphones,
   Mail,
   Copy,
@@ -18,7 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { AuthButton as Button } from "@/components/tenant/AuthButton";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -30,7 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { AuthLogo } from "@/components/tenant/AuthLogo";
+import { AuthPageShell } from "@/components/tenant/AuthPageShell";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import {
@@ -38,10 +34,7 @@ import {
   SUPPORT_EMAIL_LIST,
   SUPPORT_EMAIL_RECIPIENTS,
 } from "@/lib/support-contacts";
-import {
-  loadSignupStep1Draft,
-  saveSignupStep1Draft,
-} from "@/lib/organization-details";
+import { loadSignupStep1Draft, saveSignupStep1Draft } from "@/lib/organization-details";
 
 export const Route = createFileRoute("/signup")({
   head: () => ({
@@ -77,9 +70,7 @@ function SignUp() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [legalDialog, setLegalDialog] = useState<"terms" | "privacy" | null>(
-    null
-  );
+  const [legalDialog, setLegalDialog] = useState<"terms" | "privacy" | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const passwordRules = [
@@ -150,7 +141,7 @@ function SignUp() {
       .join("\n");
 
     const mailtoUrl = `mailto:${SUPPORT_EMAIL_RECIPIENTS}?subject=${encodeURIComponent(
-      subject
+      subject,
     )}&body=${encodeURIComponent(bodyText)}`;
 
     window.location.href = mailtoUrl;
@@ -223,13 +214,7 @@ function SignUp() {
       });
 
       // Create the Supabase authentication account.
-      await signUp(
-        cleanEmail,
-        password,
-        cleanFirstName,
-        cleanLastName,
-        cleanPhone
-      );
+      await signUp(cleanEmail, password, cleanFirstName, cleanLastName, cleanPhone);
 
       // Check whether Supabase created an active session.
       const { data, error } = await supabase.auth.getSession();
@@ -243,349 +228,256 @@ function SignUp() {
 
         await navigate({ to: "/onboarding" });
       } else {
-        toast.success(
-          "Account created. Please verify your email, then log in."
-        );
+        toast.success("Account created. Please verify your email, then log in.");
 
         await navigate({ to: "/login" });
       }
     } catch (error) {
       console.error("Signup error:", error);
 
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to create your account."
-      );
+      toast.error(error instanceof Error ? error.message : "Unable to create your account.");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-sky px-6 py-8">
-      <header className="mx-auto flex max-w-6xl items-center justify-between">
-        <div>
-          <AuthLogo />
-        </div>
-
+    <AuthPageShell contentClassName="max-w-[620px]">
+      <div className="mb-4 flex justify-end">
         <Button
           type="button"
           variant="outline"
           onClick={openSupportDialog}
-          className="rounded-xl bg-card/70"
+          className="rounded-xl border-white/10 bg-white/[0.04] text-white hover:bg-white/[0.08]"
         >
           <Headphones className="h-4 w-4" />
           Get Support
         </Button>
-      </header>
+      </div>
+      <form className="auth-panel rounded-3xl p-6 sm:p-8" onSubmit={handleSubmit}>
+        <div className="flex items-center justify-between">
+          <div className="grid h-12 w-12 place-items-center rounded-xl bg-muted">
+            <UserCircle2 className="h-6 w-6" />
+          </div>
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+            Step 1 of 2
+          </span>
+        </div>
 
-      <div className="mx-auto mt-8 grid max-w-6xl gap-6 rounded-3xl border bg-card/50 p-4 shadow-sm backdrop-blur lg:grid-cols-[1.1fr_1fr]">
-        <div className="relative hidden overflow-hidden rounded-2xl bg-sky p-8 lg:block">
-          <p className="text-sm font-medium text-primary">
-            One platform. Every tenant.
-          </p>
+        <h1 className="mt-6 text-3xl font-semibold tracking-tight">Create an account</h1>
 
-          <h2 className="mt-2 text-4xl font-semibold tracking-tight">
-            Run every organization from a single, secure workspace.
-          </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Enter your details first, then add your organization details next.
+        </p>
 
-          <div className="mt-8 space-y-3">
-            {[
-              {
-                icon: Building2,
-                t: "Isolated organizations",
-                d: "Each tenant's data stays separate.",
-              },
-              {
-                icon: Users,
-                t: "Employee management",
-                d: "Add, update and remove people in seconds.",
-              },
-              {
-                icon: ShieldCheck,
-                t: "Role-based access",
-                d: "Organization Admin and Employee.",
-              },
-            ].map((f) => (
-              <div
-                key={f.t}
-                className="flex items-center gap-3 rounded-xl border bg-card p-4 shadow-sm"
+        <div className="mt-6 grid grid-cols-2 gap-4">
+          <Field
+            label="First Name"
+            id="fn"
+            placeholder="John"
+            value={firstName}
+            onChange={setFirstName}
+          />
+
+          <Field
+            label="Last Name"
+            id="ln"
+            placeholder="Doe"
+            value={lastName}
+            onChange={setLastName}
+          />
+        </div>
+
+        <div className="mt-4 space-y-4">
+          <Field
+            label="Work Email"
+            id="em"
+            type="email"
+            placeholder="john@company.com"
+            value={email}
+            onChange={setEmail}
+          />
+
+          <Field
+            label="Phone Number"
+            id="ph"
+            placeholder="+91 98765 43210"
+            value={phone}
+            onChange={setPhone}
+            required={false}
+          />
+
+          <div className="space-y-1.5">
+            <Label htmlFor="pw">
+              Password <span className="text-destructive">*</span>
+            </Label>
+
+            <div className="relative">
+              <Input
+                id="pw"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                type={show ? "text" : "password"}
+                placeholder="At least 6 characters"
+                className="h-11 rounded-xl pr-10"
+              />
+
+              <Button
+                type="button"
+                aria-label="Toggle password"
+                onClick={() => setShow(!show)}
+                variant="ghost"
+                size="icon"
+                className="auth-password-toggle absolute right-1 top-1 h-9 w-9 rounded-lg text-muted-foreground"
               >
-                <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary">
-                  <f.icon className="h-5 w-5" />
-                </div>
+                {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </Button>
+            </div>
 
-                <div>
-                  <p className="font-medium">{f.t}</p>
-                  <p className="text-sm text-muted-foreground">{f.d}</p>
+            {password.length > 0 && (
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Password strength</span>
+                  <span className={`font-semibold ${passwordStrength.textClass}`}>
+                    {passwordStrength.label}
+                  </span>
                 </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[1, 2, 3].map((step) => (
+                    <div
+                      key={step}
+                      className={`h-1.5 rounded-full transition-colors ${
+                        step <= passwordStrength.bars ? passwordStrength.barClass : "bg-muted"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <ul className="grid grid-cols-1 gap-1 pt-0.5 text-xs sm:grid-cols-2">
+                  {passwordRules.map((rule) => (
+                    <li
+                      key={rule.label}
+                      className={`flex items-center gap-1.5 ${
+                        rule.met ? "text-success" : "text-muted-foreground"
+                      }`}
+                    >
+                      {rule.met ? (
+                        <Check className="h-3.5 w-3.5 shrink-0" />
+                      ) : (
+                        <Circle className="h-3 w-3 shrink-0 opacity-60" />
+                      )}
+                      <span>{rule.label}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            ))}
+            )}
           </div>
 
-          <div className="mt-6 rounded-xl border bg-card p-5 shadow-sm">
-            <p className="text-sm font-medium">Your organization, organized.</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Create your workspace, invite your team and manage employee
-              access from one secure platform.
-            </p>
+          <div className="space-y-1.5">
+            <Label htmlFor="cpw">
+              Confirm Password <span className="text-destructive">*</span>
+            </Label>
 
-            <div className="mt-5 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg bg-muted p-3">
-                <Building2 className="mx-auto h-5 w-5 text-primary" />
-                <p className="mt-2 text-xs font-medium">Workspace</p>
-              </div>
-              <div className="rounded-lg bg-muted p-3">
-                <Users className="mx-auto h-5 w-5 text-primary" />
-                <p className="mt-2 text-xs font-medium">Team</p>
-              </div>
-              <div className="rounded-lg bg-muted p-3">
-                <ShieldCheck className="mx-auto h-5 w-5 text-primary" />
-                <p className="mt-2 text-xs font-medium">Security</p>
-              </div>
+            <div className="relative">
+              <Input
+                id="cpw"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                type={showConfirm ? "text" : "password"}
+                placeholder="Re-enter your password"
+                className="h-11 rounded-xl pr-10"
+              />
+
+              <Button
+                type="button"
+                aria-label="Toggle confirm password"
+                onClick={() => setShowConfirm(!showConfirm)}
+                variant="ghost"
+                size="icon"
+                className="auth-password-toggle absolute right-1 top-1 h-9 w-9 rounded-lg text-muted-foreground"
+              >
+                {showConfirm ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </Button>
             </div>
+            {confirmPassword.length > 0 && (
+              <p
+                className={`text-xs font-medium ${
+                  password === confirmPassword ? "text-success" : "text-destructive"
+                }`}
+              >
+                {password === confirmPassword ? "Passwords match" : "Passwords do not match"}
+              </p>
+            )}
           </div>
         </div>
 
-        <form
-          className="rounded-2xl border bg-card p-8"
-          onSubmit={handleSubmit}
-        >
-          <div className="flex items-center justify-between">
-            <div className="grid h-12 w-12 place-items-center rounded-xl bg-muted">
-              <UserCircle2 className="h-6 w-6" />
-            </div>
-            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-              Step 1 of 2
-            </span>
-          </div>
-
-          <h1 className="mt-6 text-3xl font-semibold tracking-tight">
-            Create an account
-          </h1>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            Enter your details first, then add your organization details next.
-          </p>
-
-          <div className="mt-6 grid grid-cols-2 gap-4">
-            <Field
-              label="First Name"
-              id="fn"
-              placeholder="John"
-              value={firstName}
-              onChange={setFirstName}
-            />
-
-            <Field
-              label="Last Name"
-              id="ln"
-              placeholder="Doe"
-              value={lastName}
-              onChange={setLastName}
-            />
-          </div>
-
-          <div className="mt-4 space-y-4">
-            <Field
-              label="Work Email"
-              id="em"
-              type="email"
-              placeholder="john@company.com"
-              value={email}
-              onChange={setEmail}
-            />
-
-            <Field
-              label="Phone Number"
-              id="ph"
-              placeholder="+91 98765 43210"
-              value={phone}
-              onChange={setPhone}
-              required={false}
-            />
-
-            <div className="space-y-1.5">
-              <Label htmlFor="pw">
-                Password <span className="text-destructive">*</span>
-              </Label>
-
-              <div className="relative">
-                <Input
-                  id="pw"
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  type={show ? "text" : "password"}
-                  placeholder="At least 6 characters"
-                  className="h-11 rounded-xl pr-10"
-                />
-
-                <button
-                  type="button"
-                  aria-label="Toggle password"
-                  onClick={() => setShow(!show)}
-                  className="absolute right-3 top-3 text-muted-foreground"
-                >
-                  {show ? (
-                    <EyeOff className="h-5 w-5" />
-                  ) : (
-                    <Eye className="h-5 w-5" />
-                  )}
-                </button>
-              </div>
-
-              {password.length > 0 && (
-                <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">
-                      Password strength
-                    </span>
-                    <span className={`font-semibold ${passwordStrength.textClass}`}>
-                      {passwordStrength.label}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {[1, 2, 3].map((step) => (
-                      <div
-                        key={step}
-                        className={`h-1.5 rounded-full transition-colors ${
-                          step <= passwordStrength.bars
-                            ? passwordStrength.barClass
-                            : "bg-muted"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <ul className="grid grid-cols-1 gap-1 pt-0.5 text-xs sm:grid-cols-2">
-                    {passwordRules.map((rule) => (
-                      <li
-                        key={rule.label}
-                        className={`flex items-center gap-1.5 ${
-                          rule.met ? "text-success" : "text-muted-foreground"
-                        }`}
-                      >
-                        {rule.met ? (
-                          <Check className="h-3.5 w-3.5 shrink-0" />
-                        ) : (
-                          <Circle className="h-3 w-3 shrink-0 opacity-60" />
-                        )}
-                        <span>{rule.label}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="cpw">
-                Confirm Password <span className="text-destructive">*</span>
-              </Label>
-
-              <div className="relative">
-                <Input
-                  id="cpw"
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  type={showConfirm ? "text" : "password"}
-                  placeholder="Re-enter your password"
-                  className="h-11 rounded-xl pr-10"
-                />
-
-                <button
-                  type="button"
-                  aria-label="Toggle confirm password"
-                  onClick={() => setShowConfirm(!showConfirm)}
-                  className="absolute right-3 top-3 text-muted-foreground"
-                >
-                  {showConfirm ? (
-                    <EyeOff className="h-5 w-5" />
-                  ) : (
-                    <Eye className="h-5 w-5" />
-                  )}
-                </button>
-              </div>
-              {confirmPassword.length > 0 && (
-                <p
-                  className={`text-xs font-medium ${
-                    password === confirmPassword
-                      ? "text-success"
-                      : "text-destructive"
-                  }`}
-                >
-                  {password === confirmPassword
-                    ? "Passwords match"
-                    : "Passwords do not match"}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="mt-5 flex items-start gap-2.5">
-            <Checkbox
-              id="accept-terms"
-              checked={acceptedTerms}
-              onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
-              className="mt-0.5"
-            />
-            <label
-              htmlFor="accept-terms"
-              className="cursor-pointer text-xs leading-relaxed text-muted-foreground"
-            >
-              I agree to the{" "}
-              <button
-                type="button"
-                onClick={() => setLegalDialog("terms")}
-                className="font-medium text-primary hover:underline"
-              >
-                Terms of Service
-              </button>{" "}
-              and{" "}
-              <button
-                type="button"
-                onClick={() => setLegalDialog("privacy")}
-                className="font-medium text-primary hover:underline"
-              >
-                Privacy Policy
-              </button>
-              . <span className="text-destructive">*</span>
-            </label>
-          </div>
-
-          <Button
-            type="submit"
-            disabled={submitting || !acceptedTerms}
-            className="mt-5 h-11 w-full rounded-xl"
+        <div className="mt-5 flex items-start gap-2.5">
+          <Checkbox
+            id="accept-terms"
+            checked={acceptedTerms}
+            onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
+            className="mt-0.5"
+          />
+          <label
+            htmlFor="accept-terms"
+            className="cursor-pointer text-xs leading-relaxed text-muted-foreground"
           >
-            {submitting ? "Creating account..." : "Sign Up"}
-          </Button>
+            I agree to the{" "}
+            <Button
+              type="button"
+              onClick={() => setLegalDialog("terms")}
+              variant="link"
+              size="sm"
+              className="auth-inline-action h-auto p-0 font-medium text-primary hover:underline"
+            >
+              Terms of Service
+            </Button>{" "}
+            and{" "}
+            <Button
+              type="button"
+              onClick={() => setLegalDialog("privacy")}
+              variant="link"
+              size="sm"
+              className="auth-inline-action h-auto p-0 font-medium text-primary hover:underline"
+            >
+              Privacy Policy
+            </Button>
+            . <span className="text-destructive">*</span>
+          </label>
+        </div>
 
-          <p className="mt-6 text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
-            <Link to="/login" className="font-medium text-primary">
-              Log in
-            </Link>
-          </p>
-        </form>
-      </div>
+        <Button
+          type="submit"
+          disabled={submitting || !acceptedTerms}
+          aria-busy={submitting}
+          className="auth-submit mt-5 h-11 w-full rounded-xl"
+        >
+          {submitting ? "Creating account..." : "Sign Up"}
+        </Button>
 
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          Already have an account?{" "}
+          <Link to="/login" className="font-medium text-primary">
+            Log in
+          </Link>
+        </p>
+      </form>
       <Dialog open={supportOpen} onOpenChange={setSupportOpen}>
-        <DialogContent className="sm:max-w-lg rounded-2xl">
+        <DialogContent className="auth-panel sm:max-w-lg rounded-2xl">
           <DialogHeader>
             <div className="mb-2 grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
               <Headphones className="h-5 w-5" />
             </div>
             <DialogTitle>TenantOS Support</DialogTitle>
             <DialogDescription>
-              Need help creating your account or setting up your organization?
-              Contact our support team below.
+              Need help creating your account or setting up your organization? Contact our support
+              team below.
             </DialogDescription>
           </DialogHeader>
 
@@ -597,13 +489,15 @@ function SignUp() {
                 <p className="whitespace-pre-line break-all text-xs font-medium">
                   {SUPPORT_EMAIL_DISPLAY}
                 </p>
-                <button
+                <Button
                   type="button"
                   onClick={handleCopySupportEmail}
-                  className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  variant="link"
+                  size="sm"
+                  className="auth-inline-action mt-1 h-auto p-0 text-xs font-medium text-primary hover:underline"
                 >
                   <Copy className="h-3 w-3" /> Copy emails
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -612,9 +506,7 @@ function SignUp() {
               <div>
                 <p className="text-xs text-muted-foreground">Support Hours</p>
                 <p className="font-medium">Mon – Sat</p>
-                <p className="text-xs text-muted-foreground">
-                  9:00 AM – 7:00 PM IST
-                </p>
+                <p className="text-xs text-muted-foreground">9:00 AM – 7:00 PM IST</p>
               </div>
             </div>
           </div>
@@ -682,7 +574,7 @@ function SignUp() {
           if (!open) setLegalDialog(null);
         }}
       >
-        <DialogContent className="sm:max-w-lg rounded-2xl">
+        <DialogContent className="auth-panel sm:max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle>
               {legalDialog === "terms" ? "Terms of Service" : "Privacy Policy"}
@@ -697,29 +589,27 @@ function SignUp() {
           {legalDialog === "terms" ? (
             <div className="space-y-2.5 text-sm text-muted-foreground">
               <p>
-                By creating a TenantOS account, you confirm that you are
-                authorized to set up and administer a workspace on behalf of
-                your organization.
+                By creating a TenantOS account, you confirm that you are authorized to set up and
+                administer a workspace on behalf of your organization.
               </p>
               <p>
-                Organization Admins are responsible for managing employee roles,
-                access permissions, and accurate organization profile details.
+                Organization Admins are responsible for managing employee roles, access permissions,
+                and accurate organization profile details.
               </p>
               <p>
-                You agree not to misuse platform resources, attempt unauthorized
-                cross-tenant data access, or share account credentials.
+                You agree not to misuse platform resources, attempt unauthorized cross-tenant data
+                access, or share account credentials.
               </p>
             </div>
           ) : (
             <div className="space-y-2.5 text-sm text-muted-foreground">
               <p>
-                TenantOS collects only the information needed to authenticate
-                your account and isolate your organization&apos;s workspace data
-                using row-level security.
+                TenantOS collects only the information needed to authenticate your account and
+                isolate your organization&apos;s workspace data using row-level security.
               </p>
               <p>
-                Organization and employee records belong to your tenant and are
-                never shared across other organizations on the platform.
+                Organization and employee records belong to your tenant and are never shared across
+                other organizations on the platform.
               </p>
               <p>
                 For data requests or account deletion, contact{" "}
@@ -753,7 +643,7 @@ function SignUp() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </AuthPageShell>
   );
 }
 

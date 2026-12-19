@@ -7,9 +7,11 @@ import {
   LayoutGrid,
   LifeBuoy,
   LogOut,
+  Moon,
   RefreshCw,
   ShieldCheck,
   Sliders,
+  Sun,
   UserCog,
   Users,
   type LucideIcon,
@@ -18,9 +20,14 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { TenantMark } from "@/components/tenant/TenantMark";
-import { ThemeToggle } from "@/components/tenant/ThemeToggle";
 import { useAuth } from "@/lib/auth-context";
+import {
+  clearDashboardPointer,
+  triggerDashboardRipple,
+  updateDashboardPointer,
+} from "@/lib/dashboard-interactions";
 import { isSuperAdminEmail } from "@/lib/super-admin";
+import { getTenantTheme, toggleTenantTheme, type TenantTheme } from "@/lib/theme";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/super-admin")({
@@ -77,6 +84,7 @@ function SuperAdminDashboard() {
   const [organizations, setOrganizations] = useState<OrganizationRow[]>([]);
   const [memberCount, setMemberCount] = useState<number>(0);
   const [fetching, setFetching] = useState(true);
+  const [theme, setTheme] = useState<TenantTheme>(() => getTenantTheme());
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const handleSignOut = async () => {
@@ -154,7 +162,12 @@ function SuperAdminDashboard() {
   }
 
   return (
-    <div className="flex min-h-screen bg-sky">
+    <div
+      className="dashboard-interactive flex min-h-screen bg-sky"
+      onPointerMove={updateDashboardPointer}
+      onPointerLeave={clearDashboardPointer}
+      onPointerDownCapture={triggerDashboardRipple}
+    >
       <div className="sticky top-0 z-20 hidden h-screen w-20 shrink-0 md:block">
         <aside
           data-expanded={sidebarExpanded}
@@ -257,7 +270,14 @@ function SuperAdminDashboard() {
 
             <div className="flex items-center gap-3">
               <span className="hidden text-sm text-muted-foreground sm:inline">{user?.email}</span>
-              <ThemeToggle />
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+                onClick={() => setTheme(toggleTenantTheme())}
+              >
+                {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+              </Button>
               <Button variant="outline" size="sm" onClick={loadDashboardData} disabled={fetching}>
                 <RefreshCw className={`mr-1.5 h-4 w-4 ${fetching ? "animate-spin" : ""}`} />
                 Refresh

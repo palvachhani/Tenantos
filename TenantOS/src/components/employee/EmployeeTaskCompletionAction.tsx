@@ -75,7 +75,7 @@ export function EmployeeTaskCompletionAction({
       <Button
         type="button"
         size="sm"
-        className="h-7 shrink-0 bg-emerald-600 px-2.5 text-[11px] text-white shadow-none hover:bg-emerald-700"
+        className="h-7 shrink-0 bg-primary px-2.5 text-[11px] text-primary-foreground shadow-none hover:bg-primary/90"
         disabled={!employee?.id || !employee.organizationId}
         onClick={() => setOpen(true)}
       >

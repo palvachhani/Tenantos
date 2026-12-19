@@ -298,7 +298,7 @@ function Notifications() {
     if (kind === "leave") return <Palmtree className="h-4 w-4 text-warning" />;
     if (kind === "payroll") return <AlertTriangle className="h-4 w-4 text-destructive" />;
     if (kind === "project") return <CalendarClock className="h-4 w-4 text-info" />;
-    if (kind === "task") return <CheckCircle2 className="h-4 w-4 text-emerald-600" />;
+    if (kind === "task") return <CheckCircle2 className="h-4 w-4 text-success" />;
     return <Megaphone className="h-4 w-4 text-primary" />;
   };
 

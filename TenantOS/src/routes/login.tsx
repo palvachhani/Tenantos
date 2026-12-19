@@ -1,10 +1,9 @@
-
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { CheckCircle2, Eye, EyeOff, KeyRound, LogIn } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { AuthButton as Button } from "@/components/tenant/AuthButton";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AuthLogo } from "@/components/tenant/AuthLogo";
+import { AuthPageShell } from "@/components/tenant/AuthPageShell";
 
 import { useAuth } from "@/lib/auth-context";
 import { findEmployeeAccount } from "@/lib/employee-account";
@@ -45,9 +44,7 @@ function Login() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loginAs, setLoginAs] = useState<"Organization Admin" | "Employee">(
-    "Organization Admin"
-  );
+  const [loginAs, setLoginAs] = useState<"Organization Admin" | "Employee">("Organization Admin");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -78,11 +75,7 @@ function Login() {
       toast.success("Password reset link sent! Check your email.");
     } catch (error) {
       console.error("Password reset request error:", error);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to send password reset email."
-      );
+      toast.error(error instanceof Error ? error.message : "Unable to send password reset email.");
     } finally {
       setResetSending(false);
     }
@@ -93,9 +86,7 @@ function Login() {
 
     try {
       setSubmitting(true);
-      rememberPreferredLoginRole(
-        loginAs === "Employee" ? "Employee" : null,
-      );
+      rememberPreferredLoginRole(loginAs === "Employee" ? "Employee" : null);
 
       await signIn(email.trim().toLowerCase(), password);
 
@@ -153,7 +144,7 @@ function Login() {
 
       if (membershipList.length && !activeMemberships.length) {
         throw new Error(
-          "Your organization membership is not active. Please contact your organization admin."
+          "Your organization membership is not active. Please contact your organization admin.",
         );
       }
 
@@ -161,7 +152,7 @@ function Login() {
         const availableRole = mapMembershipRole(activeMemberships[0].role);
         if (loginAs !== availableRole) {
           throw new Error(
-            `This account is assigned the ${availableRole} role. Select ${availableRole} to log in.`
+            `This account is assigned the ${availableRole} role. Select ${availableRole} to log in.`,
           );
         }
       }
@@ -176,14 +167,8 @@ function Login() {
 
       if (membership) {
         rememberPreferredOrganizationId(membership.organization_id);
-        rememberPreferredLoginRole(
-          loginAs === "Employee" ? "Employee" : null,
-        );
-        setRole(
-          loginAs === "Employee"
-            ? "Employee"
-            : mapMembershipRole(membership.role),
-        );
+        rememberPreferredLoginRole(loginAs === "Employee" ? "Employee" : null);
+        setRole(loginAs === "Employee" ? "Employee" : mapMembershipRole(membership.role));
         await navigate({ to: "/app" });
       } else {
         rememberPreferredOrganizationId(null);
@@ -195,9 +180,7 @@ function Login() {
       console.error("Login error:", error);
 
       const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Login failed. Please check your details.";
+        error instanceof Error ? error.message : "Login failed. Please check your details.";
       const errorCode =
         typeof error === "object" &&
         error !== null &&
@@ -220,17 +203,13 @@ function Login() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-sky px-5 py-10">
-      <div className="w-full max-w-md rounded-3xl border bg-card p-8 shadow-sm">
-        <AuthLogo />
-
+    <AuthPageShell contentClassName="max-w-[460px]">
+      <div className="auth-panel w-full rounded-3xl p-6 sm:p-8">
         <div className="mt-8 grid h-12 w-12 place-items-center rounded-xl bg-muted">
           <LogIn className="h-6 w-6" />
         </div>
 
-        <h1 className="mt-6 text-3xl font-semibold tracking-tight">
-          Welcome back
-        </h1>
+        <h1 className="mt-6 text-3xl font-semibold tracking-tight">Welcome back</h1>
 
         <p className="mt-2 text-sm text-muted-foreground">
           Sign in to access your TenantOS workspace.
@@ -289,25 +268,24 @@ function Login() {
                 className="h-11 rounded-xl pr-10"
               />
 
-              <button
+              <Button
                 type="button"
                 aria-label="Toggle password visibility"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-3 text-muted-foreground"
+                variant="ghost"
+                size="icon"
+                className="auth-password-toggle absolute right-1 top-1 h-9 w-9 rounded-lg text-muted-foreground"
               >
-                {showPassword ? (
-                  <EyeOff className="h-5 w-5" />
-                ) : (
-                  <Eye className="h-5 w-5" />
-                )}
-              </button>
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </Button>
             </div>
           </div>
 
           <Button
             type="submit"
             disabled={submitting}
-            className="h-11 w-full rounded-xl"
+            aria-busy={submitting}
+            className="auth-submit h-11 w-full rounded-xl"
           >
             {submitting ? "Signing in..." : "Sign In"}
           </Button>
@@ -321,18 +299,20 @@ function Login() {
         </p>
 
         <p className="mt-2 text-center text-sm text-muted-foreground">
-          <button
+          <Button
             type="button"
             onClick={openForgotPassword}
-            className="font-medium text-primary hover:underline"
+            variant="link"
+            size="sm"
+            className="auth-inline-action h-auto p-0 font-medium text-primary hover:underline"
           >
             Forgot password?
-          </button>
+          </Button>
         </p>
       </div>
 
       <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
-        <DialogContent className="sm:max-w-md rounded-2xl">
+        <DialogContent className="auth-panel sm:max-w-md rounded-2xl">
           <DialogHeader>
             <div className="mb-2 grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
               {resetSentTo ? (
@@ -341,9 +321,7 @@ function Login() {
                 <KeyRound className="h-5 w-5" />
               )}
             </div>
-            <DialogTitle>
-              {resetSentTo ? "Check your email" : "Forgot your password?"}
-            </DialogTitle>
+            <DialogTitle>{resetSentTo ? "Check your email" : "Forgot your password?"}</DialogTitle>
             <DialogDescription>
               {resetSentTo
                 ? `We sent a password reset link to ${resetSentTo}. Open the link in your email to create a new password.`
@@ -398,8 +376,9 @@ function Login() {
                 </Button>
                 <Button
                   type="submit"
-                  className="h-10 flex-1 rounded-xl"
+                  className="auth-submit h-10 flex-1 rounded-xl"
                   disabled={resetSending}
+                  aria-busy={resetSending}
                 >
                   {resetSending ? "Sending..." : "Send reset link"}
                 </Button>
@@ -408,6 +387,6 @@ function Login() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </AuthPageShell>
   );
 }

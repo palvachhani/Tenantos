@@ -7,9 +7,11 @@ import {
   LayoutGrid,
   LifeBuoy,
   LogOut,
+  Moon,
   Settings,
   ShieldCheck,
   Sliders,
+  Sun,
   UserCog,
   Users,
   ChartNoAxesCombined, 
@@ -23,8 +25,8 @@ import {
 
 import { TenantMark } from "@/components/tenant/TenantMark";
 import { useEffect, useState, type FormEvent } from "react";
-import { ThemeToggle } from "@/components/tenant/ThemeToggle";
 import { useAuth } from "@/lib/auth-context";
+import { getTenantTheme, toggleTenantTheme, type TenantTheme } from "@/lib/theme";
 import { supabase } from "@/lib/supabase";
 import {
   rememberPreferredLoginRole,
@@ -33,6 +35,13 @@ import {
   type Role,
 } from "@/lib/tenant-store";
 import { Input } from "@/components/ui/input";
+import {
+  clearDashboardPointer,
+  triggerDashboardRipple,
+  updateDashboardPointer,
+} from "@/lib/dashboard-interactions";
+import "@/styles/dashboard-page-transitions.css";
+import "@/styles/interactive-effects.css";
 
 export const Route = createFileRoute("/app")({ component: AppLayout });
 
@@ -106,6 +115,7 @@ function AppLayout() {
   };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [hasNewNotif, setHasNewNotif] = useState(false);
+  const [theme, setTheme] = useState<TenantTheme>(() => getTenantTheme());
   const currentFeature =
     navByRole[role].find(
       (item) =>
@@ -141,7 +151,15 @@ function AppLayout() {
   }, [path]);
 
   if (role === "Employee" && (path === "/app" || path === "/app/")) {
-    return <Outlet />;
+    return (
+      <div
+        key={path}
+        className="dashboard-interactive dashboard-route-content"
+        onPointerDownCapture={triggerDashboardRipple}
+      >
+        <Outlet />
+      </div>
+    );
   }
 
   const profileName =
@@ -161,7 +179,12 @@ function AppLayout() {
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div
+      className="dashboard-interactive flex min-h-screen"
+      onPointerMove={updateDashboardPointer}
+      onPointerLeave={clearDashboardPointer}
+      onPointerDownCapture={triggerDashboardRipple}
+    >
       <div className="sticky top-0 z-20 hidden h-screen w-20 shrink-0 md:block">
         <aside
           data-expanded={sidebarExpanded}
@@ -268,7 +291,15 @@ function AppLayout() {
             </form>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-3">
-            <ThemeToggle />
+            <button
+              type="button"
+              aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+              title={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+              onClick={() => setTheme(toggleTenantTheme())}
+              className="shrink-0 rounded-lg border bg-card p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            >
+              {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </button>
             <button
               type="button"
               aria-label="Notifications"
@@ -300,7 +331,11 @@ function AppLayout() {
             </button>
           </div>
         </header>
-        <main className="flex-1 p-6 lg:p-8"><Outlet /></main>
+        <main className="dashboard-app-content flex-1 p-6 lg:p-8">
+          <div key={path} className="dashboard-route-content">
+            <Outlet />
+          </div>
+        </main>
       </div>
     </div>
   );

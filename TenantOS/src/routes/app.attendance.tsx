@@ -382,10 +382,10 @@ function Attendance() {
                     <span
                       className={
                         row.status === "Late"
-                          ? "text-amber-600"
+                          ? "text-warning"
                           : row.status === "Absent"
-                            ? "text-red-600"
-                            : "text-green-600"
+                            ? "text-destructive"
+                            : "text-success"
                       }
                     >
                       {row.status}
