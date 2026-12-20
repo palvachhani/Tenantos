@@ -47,7 +47,7 @@
   z-index: 1;
   inset: 0;
   background: radial-gradient(
-    11rem circle at var(--dashboard-pointer-x, 50%) var(--dashboard-pointer-y, 12%),
+    5.5rem circle at var(--dashboard-pointer-x, 50%) var(--dashboard-pointer-y, 12%),
     oklch(0.72 0.12 245 / 8%),
     transparent 70%
   );
@@ -61,8 +61,8 @@
 .light .dashboard-app-content::before,
 .light .emp-content::before {
   background: radial-gradient(
-    13rem circle at var(--dashboard-pointer-x, 50%) var(--dashboard-pointer-y, 12%),
-    oklch(0.68 0.16 235 / 20%),
+    4.75rem circle at var(--dashboard-pointer-x, 50%) var(--dashboard-pointer-y, 12%),
+    oklch(0.82 0.09 235 / 35%),
     transparent 72%
   );
 }

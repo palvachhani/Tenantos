@@ -28,10 +28,10 @@ export function AuthPageShell({
 }) {
   return (
     <main className="auth-page min-h-screen overflow-hidden" onPointerMove={updateCursorGlow}>
-      <div className="auth-shell relative mx-auto grid min-h-screen max-w-[1440px] grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(440px,0.92fr)]">
-        <aside className="relative flex flex-col px-5 pb-3 pt-6 sm:px-10 lg:sticky lg:top-0 lg:h-screen lg:px-14 lg:py-8">
+      <div className="auth-shell relative mx-auto grid min-h-screen w-full max-w-[1600px] grid-cols-1 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(440px,0.95fr)] lg:px-8">
+        <aside className="relative flex flex-col px-2 pb-3 pt-6 sm:px-6 lg:sticky lg:top-0 lg:h-screen lg:px-10 lg:py-8">
           <Link to="/" aria-label="TenantOS home" className="w-fit">
-            <AuthLogo className="h-8 w-auto max-w-[150px]" />
+            <AuthLogo className="h-14 w-auto max-w-[300px]" />
           </Link>
 
           <div className="mx-auto w-full max-w-xl py-10 lg:my-auto lg:py-8">

@@ -420,9 +420,6 @@ function Tasks() {
                 </div>
               </div>
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setTaskOpen(false)}>
-                  Cancel
-                </Button>
                 <Button type="submit" disabled={saving}>
                   {saving ? "Saving..." : "Create task"}
                 </Button>

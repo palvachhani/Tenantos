@@ -1,13 +1,17 @@
-const raw: string = (import.meta as ImportMeta & {
-    readonly env: Record<string, string | undefined>;
-}).env["VITE_SUPER_ADMIN_EMAILS"] ?? "";
+import { supabase } from "@/lib/supabase";
 
-export const SUPER_ADMIN_EMAILS = raw
-    .split(",")
-    .map((e: string) => e.trim().toLowerCase())
-    .filter(Boolean);
+export async function isSuperAdminUserId(
+    userId?: string | null,
+): Promise<boolean> {
+    if (!userId) return false;
 
-export function isSuperAdminEmail(email?: string | null): boolean {
-    if (!email) return false;
-    return SUPER_ADMIN_EMAILS.includes(email.trim().toLowerCase());
+    const { data, error } = await supabase
+        .from("super_admins")
+        .select("user_id")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+    if (error) throw error;
+
+    return data !== null;
 }

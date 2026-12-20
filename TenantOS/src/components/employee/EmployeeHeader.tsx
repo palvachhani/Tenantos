@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Bell, ChevronLeft, LogOut } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { fetchEmployeeAnnouncements } from "@/lib/employee-announcements";
+import { fetchOrganizationLogoUrl } from "@/lib/org-logo";
 import { supabase } from "@/lib/supabase";
 import { useTenant } from "@/lib/tenant-store";
 import { rememberPreferredLoginRole, rememberPreferredOrganizationId } from "@/lib/tenant-store";
@@ -37,6 +38,21 @@ export function EmployeeHeader({ activePage, name, onNavigate }: EmployeeHeaderP
   const userId = user?.id;
   const [hasNewNotif, setHasNewNotif] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [companyLogoUrl, setCompanyLogoUrl] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    if (!activeOrganizationId) {
+      setCompanyLogoUrl("");
+      return;
+    }
+    void fetchOrganizationLogoUrl(activeOrganizationId).then((url) => {
+      if (active) setCompanyLogoUrl(url);
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeOrganizationId]);
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -113,7 +129,16 @@ export function EmployeeHeader({ activePage, name, onNavigate }: EmployeeHeaderP
         >
           <ChevronLeft size={18} />
         </button>
-        <h3>{pageTitles[activePage]}</h3>
+        <div className="flex items-center gap-3">
+          {companyLogoUrl && (
+            <img
+              src={companyLogoUrl}
+              alt="Company logo"
+              className="h-11 w-auto max-w-[160px] shrink-0 rounded-md border bg-card object-contain p-1"
+            />
+          )}
+          <h3>{pageTitles[activePage]}</h3>
+        </div>
         <p>{activePage === "dashboard" ? `Welcome back, ${name} · ${date}` : date}</p>
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-3">

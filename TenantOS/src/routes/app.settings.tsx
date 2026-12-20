@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { Save } from "lucide-react";
+import { useEffect, useState, type ChangeEvent } from "react";
+import { Building2, Camera, LoaderCircle, Save } from "lucide-react";
 import { toast } from "sonner";
 import { OrganizationSection } from "@/pages/organization/OrganizationSection";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { SUPPORT_EMAIL_LIST } from "@/lib/support-contacts";
 import { useTenant } from "@/lib/tenant-store";
+import { fetchOrganizationLogoUrl, uploadOrganizationLogo } from "@/lib/org-logo";
 import {
   ORGANIZATION_COUNTRIES,
   ORGANIZATION_TEAM_SIZES,
@@ -51,6 +52,63 @@ function SettingsPage() {
   const [taxId, setTaxId] = useState("");
   const [savingOrganization, setSavingOrganization] = useState(false);
   const [initializedOrganizationId, setInitializedOrganizationId] = useState<string | null>(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [logoUrl, setLogoUrl] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    if (!activeOrganizationId) {
+      setLogoUrl("");
+      return;
+    }
+    void fetchOrganizationLogoUrl(activeOrganizationId).then((url) => {
+      if (active) setLogoUrl(url);
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeOrganizationId]);
+
+  const handleLogoChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    if (!activeOrganizationId) {
+      toast.error("No active organization is selected.");
+      return;
+    }
+    const extByType: Record<string, string> = {
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+    };
+    const ext = extByType[file.type];
+    if (!ext) {
+      toast.error("Choose a JPG, PNG, or WebP image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Images must be 5 MB or smaller.");
+      return;
+    }
+    setUploadingLogo(true);
+    try {
+      const { path, signedUrl } = await uploadOrganizationLogo(
+        activeOrganizationId,
+        file,
+        ext,
+      );
+      await supabase.auth.updateUser({
+        data: { company_logo_path: path },
+      });
+      setLogoUrl(signedUrl);
+      toast.success("Company logo updated.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to upload company logo.");
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
 
   useEffect(() => {
     const organization = orgs.find((item) => item.id === activeOrganizationId);
@@ -184,6 +242,44 @@ function SettingsPage() {
         >
           <div className="rounded-xl border bg-card p-6">
             <h2 className="text-lg font-semibold">Organization profile</h2>
+            <div className="mt-5 flex items-center gap-4 rounded-lg border border-dashed p-4">
+              <div className="relative grid h-20 min-w-20 max-w-[200px] shrink-0 place-items-center overflow-hidden rounded-lg border bg-muted/40 p-1">
+                {logoUrl ? (
+                  <img
+                    src={logoUrl}
+                    alt="Company logo"
+                    className="h-full w-auto max-w-full object-contain"
+                  />
+                ) : (
+                  <Building2 className="h-7 w-7 text-muted-foreground" />
+                )}
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="org-company-logo-upload">Company Logo</Label>
+                <p className="text-xs text-muted-foreground">
+                  Displayed on your dashboard header, employee dashboards, and Super Admin organizations page. JPG, PNG, or WebP (max 5 MB).
+                </p>
+                <label
+                  htmlFor="org-company-logo-upload"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                >
+                  {uploadingLogo ? (
+                    <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Camera className="h-3.5 w-3.5" />
+                  )}
+                  {uploadingLogo ? "Uploading…" : logoUrl ? "Change Logo" : "Upload Logo"}
+                </label>
+                <input
+                  id="org-company-logo-upload"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  disabled={uploadingLogo}
+                  onChange={(e) => void handleLogoChange(e)}
+                />
+              </div>
+            </div>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className="text-sm">
                 Organization name

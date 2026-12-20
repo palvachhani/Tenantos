@@ -24,8 +24,8 @@ import {
   triggerDashboardRipple,
   updateDashboardPointer,
 } from "@/lib/dashboard-interactions";
-import { isSuperAdminEmail } from "@/lib/super-admin";
 import { supabase } from "@/lib/supabase";
+import { useTenant } from "@/lib/tenant-store";
 
 export const Route = createFileRoute("/super-admin")({
   head: () => ({
@@ -76,6 +76,8 @@ function getErrorMessage(error: unknown, fallback: string): string {
 function SuperAdminDashboard() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
+  const { role, loading: tenantLoading } = useTenant();
+  const isSuperAdmin = role === "Super Admin";
   const path = useRouterState({ select: (state) => state.location.pathname });
 
   const [organizations, setOrganizations] = useState<OrganizationRow[]>([]);
@@ -114,10 +116,10 @@ function SuperAdminDashboard() {
   }, [path]);
 
   useEffect(() => {
-    if (!loading && !isSuperAdminEmail(user?.email)) {
+    if (!loading && !tenantLoading && !isSuperAdmin) {
       navigate({ to: "/login" });
     }
-  }, [loading, user, navigate]);
+  }, [loading, tenantLoading, isSuperAdmin, navigate]);
 
   const loadDashboardData = async () => {
     setLoadError(null);
@@ -148,12 +150,12 @@ function SuperAdminDashboard() {
   };
 
   useEffect(() => {
-    if (!loading && isSuperAdminEmail(user?.email)) {
+    if (!loading && !tenantLoading && isSuperAdmin) {
       loadDashboardData();
     }
-  }, [loading, user]);
+  }, [loading, tenantLoading, isSuperAdmin, user]);
 
-  if (loading || !isSuperAdminEmail(user?.email)) {
+  if (loading || tenantLoading || !isSuperAdmin) {
     return null;
   }
 
@@ -176,9 +178,8 @@ function SuperAdminDashboard() {
               setSidebarExpanded(false);
             }
           }}
-          className={`group absolute inset-y-0 left-0 z-20 flex h-full flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
-            sidebarExpanded ? "w-64 border-primary/20 shadow-2xl" : "w-20 shadow-sm"
-          }`}
+          className={`group absolute inset-y-0 left-0 z-20 flex h-full flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${sidebarExpanded ? "w-64 border-primary/20 shadow-2xl" : "w-20 shadow-sm"
+            }`}
         >
           <div className="flex items-center gap-3 border-b border-sidebar-border px-4 py-5">
             <TenantMark className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105 group-focus-within:scale-105" />
@@ -197,11 +198,10 @@ function SuperAdminDashboard() {
                   key={item.to}
                   to={item.to as never}
                   aria-label={item.label}
-                  className={`group/nav-item relative flex w-full items-center justify-start gap-3 rounded-xl px-3 py-3 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
-                    active
-                      ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-sm"
-                      : "hover:bg-sidebar-accent/70"
-                  }`}
+                  className={`group/nav-item relative flex w-full items-center justify-start gap-3 rounded-xl px-3 py-3 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${active
+                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-sm"
+                    : "hover:bg-sidebar-accent/70"
+                    }`}
                 >
                   {active && (
                     <span

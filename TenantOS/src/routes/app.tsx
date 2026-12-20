@@ -95,6 +95,61 @@ function AppLayout() {
   }, [authLoading, user, navigate]);
   const [signingOut, setSigningOut] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [companyLogoUrl, setCompanyLogoUrl] = useState("");
+
+  const avatarPath =
+    typeof user?.user_metadata?.["avatar_path"] === "string"
+      ? user.user_metadata["avatar_path"]
+      : "";
+  const companyLogoPath =
+    typeof user?.user_metadata?.["company_logo_path"] === "string"
+      ? user.user_metadata["company_logo_path"]
+      : "";
+
+  useEffect(() => {
+    let active = true;
+    if (!avatarPath) {
+      setAvatarUrl("");
+      return;
+    }
+    const loadAvatar = async () => {
+      const { data, error } = await supabase.storage
+        .from("employee-avatars")
+        .createSignedUrl(avatarPath, 60 * 60);
+      if (error) {
+        console.error("Failed to load profile photo:", error);
+        return;
+      }
+      if (active) setAvatarUrl(data.signedUrl);
+    };
+    void loadAvatar();
+    return () => {
+      active = false;
+    };
+  }, [avatarPath]);
+
+  useEffect(() => {
+    let active = true;
+    if (!companyLogoPath) {
+      setCompanyLogoUrl("");
+      return;
+    }
+    const loadLogo = async () => {
+      const { data, error } = await supabase.storage
+        .from("employee-avatars")
+        .createSignedUrl(companyLogoPath, 60 * 60);
+      if (error) {
+        console.error("Failed to load company logo:", error);
+        return;
+      }
+      if (active) setCompanyLogoUrl(data.signedUrl);
+    };
+    void loadLogo();
+    return () => {
+      active = false;
+    };
+  }, [companyLogoPath]);
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -242,9 +297,17 @@ function AppLayout() {
             >
               <span
                 aria-hidden="true"
-                className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary"
+                className="grid h-[42px] w-[42px] shrink-0 place-items-center overflow-hidden rounded-full bg-primary/10 text-sm font-bold text-primary"
               >
-                {profileInitials || "A"}
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  profileInitials || "A"
+                )}
               </span>
               <div className="w-0 flex-none overflow-hidden whitespace-nowrap opacity-0 transition-[opacity,transform] duration-200 group-data-[expanded=true]:w-auto group-data-[expanded=true]:flex-1 group-data-[expanded=true]:opacity-100">
                 <strong className="block overflow-hidden text-ellipsis text-sm font-semibold">
@@ -262,7 +325,14 @@ function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b bg-background/90 px-6 py-3 backdrop-blur">
           {(role === "Super Admin" || role === "Organization Admin") && (
-            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              {role === "Organization Admin" && companyLogoUrl && (
+                <img
+                  src={companyLogoUrl}
+                  alt="Company logo"
+                  className="h-12 w-auto max-w-[180px] shrink-0 rounded-md border bg-card object-contain p-1"
+                />
+              )}
               <h1 className="truncate text-base font-semibold">{currentFeature}</h1>
             </div>
           )}

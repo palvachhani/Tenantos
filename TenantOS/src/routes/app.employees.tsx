@@ -93,7 +93,7 @@ function Employees() {
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={() => setView(e)}><Eye className="h-4 w-4" />View details</DropdownMenuItem>
                       {manage && <>
-                        <DropdownMenuItem onClick={() => setSheet({ open: true, emp: e })}><Pencil className="h-4 w-4" />Update</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => { setView(null); setSheet({ open: true, emp: e }); }}><Pencil className="h-4 w-4" />Update</DropdownMenuItem>
                         <DropdownMenuSub>
                           <DropdownMenuSubTrigger><ShieldCheck className="mr-2 h-4 w-4" />Assign role</DropdownMenuSubTrigger>
                           <DropdownMenuSubContent>{ROLES.filter((r) => r.name !== "Super Admin").map((r) => (

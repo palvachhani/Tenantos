@@ -18,7 +18,7 @@ import { AuthPageShell } from "@/components/tenant/AuthPageShell";
 import { useAuth } from "@/lib/auth-context";
 import { findEmployeeAccount } from "@/lib/employee-account";
 import { supabase } from "@/lib/supabase";
-import { isSuperAdminEmail } from "@/lib/super-admin";
+import { isSuperAdminUserId } from "@/lib/super-admin";
 import {
   rememberPreferredOrganizationId,
   rememberPreferredLoginRole,
@@ -101,7 +101,7 @@ function Login() {
         throw new Error("Unable to verify your login session.");
       }
 
-      if (isSuperAdminEmail(user.email)) {
+      if (await isSuperAdminUserId(user.id)) {
         rememberPreferredOrganizationId(null);
         rememberPreferredLoginRole(null);
         setRole("Super Admin");

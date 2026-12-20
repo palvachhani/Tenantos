@@ -22,6 +22,7 @@ import {
 import { PageHeader, StatusBadge } from "@/components/tenant/StatusBadge";
 import { useTenant } from "@/lib/tenant-store";
 import { supabase } from "@/lib/supabase";
+import { fetchOrganizationLogoUrl } from "@/lib/org-logo";
 
 export const Route = createFileRoute("/app/organizations")({
   head: () => ({
@@ -69,6 +70,28 @@ interface OrgEmployeeRow {
 function Orgs() {
   const { role } = useTenant();
   const [orgs, setOrgs] = useState<OrgRow[]>([]);
+  const [logoUrls, setLogoUrls] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let active = true;
+    if (orgs.length === 0) {
+      setLogoUrls({});
+      return;
+    }
+    void Promise.all(
+      orgs.map(async (org) => [org.id, await fetchOrganizationLogoUrl(org.id)] as const),
+    ).then((entries) => {
+      if (!active) return;
+      const next: Record<string, string> = {};
+      for (const [id, url] of entries) {
+        if (url) next[id] = url;
+      }
+      setLogoUrls(next);
+    });
+    return () => {
+      active = false;
+    };
+  }, [orgs]);
   const [employees, setEmployees] = useState<OrgEmployeeRow[]>([]);
   const [employeesError, setEmployeesError] = useState<string | null>(null);
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
@@ -356,13 +379,21 @@ function Orgs() {
                           }}
                           className="flex items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
                         >
-                          <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-xs font-semibold text-primary">
-                            {(organization.name || "Untitled")
-                              .split(" ")
-                              .map((word) => word[0])
-                              .join("")
-                              .slice(0, 2)}
-                          </span>
+                          {logoUrls[organization.id] ? (
+                            <img
+                              src={logoUrls[organization.id]}
+                              alt={`${organization.name || "Organization"} logo`}
+                              className="h-10 w-auto min-w-10 max-w-[120px] shrink-0 rounded-lg border bg-card object-contain p-0.5"
+                            />
+                          ) : (
+                            <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-xs font-semibold text-primary">
+                              {(organization.name || "Untitled")
+                                .split(" ")
+                                .map((word) => word[0])
+                                .join("")
+                                .slice(0, 2)}
+                            </span>
+                          )}
                           <span>
                             <span className="block font-medium">
                               {organization.name || "Untitled"}

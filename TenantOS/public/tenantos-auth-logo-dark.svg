@@ -1,10 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 120" role="img" aria-labelledby="title description">
   <title id="title">TenantOS</title>
   <desc id="description">TenantOS — Multi-Tenant HR Workspace</desc>
   <rect x="5" y="9" width="102" height="102" rx="28" fill="#21172e" stroke="#f4bc32" stroke-width="3"/>
   <path d="M28 37h56v11H62v42H50V48H28z" fill="#f4bc32"/>
   <circle cx="77" cy="78" r="6" fill="#a78bfa"/>
-  <text x="126" y="67" fill="#f8f5fb" font-family="Arial, Helvetica, sans-serif" font-size="49" font-weight="700" letter-spacing="-2">Tenant</text>
-  <text x="310" y="67" fill="#f4bc32" font-family="Arial, Helvetica, sans-serif" font-size="49" font-weight="800" letter-spacing="-2">OS</text>
-  <text x="129" y="94" fill="#c4bacd" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" letter-spacing="2">MULTI-TENANT HR</text>
+  <text x="126" y="64" font-family="Arial, Helvetica, sans-serif" font-size="52" letter-spacing="-2"><tspan fill="#f8f5fb" font-weight="700">Tenant</tspan><tspan fill="#f4bc32" font-weight="800">OS</tspan></text>
+  <text x="128" y="97" fill="#e2d9eb" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" letter-spacing="1.5">MULTI-TENANT HR WORKSPACE</text>
 </svg>

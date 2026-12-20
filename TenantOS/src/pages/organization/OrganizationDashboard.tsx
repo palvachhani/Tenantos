@@ -401,7 +401,10 @@ export function OrganizationDashboard() {
             </span>
           </Link>
 
-          <div className="rounded-xl border bg-background p-4">
+          <div
+            data-dashboard-pointer-surface=""
+            className="rounded-xl border bg-background p-4 transition-colors hover:border-primary/50 focus-within:border-primary/50"
+          >
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <ShieldCheck className="h-4 w-4" />
               Tenant Isolation

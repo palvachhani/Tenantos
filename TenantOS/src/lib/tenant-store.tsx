@@ -9,7 +9,7 @@ import {
 } from "react";
 
 import { supabase } from "@/lib/supabase";
-import { isSuperAdminEmail } from "@/lib/super-admin";
+import { isSuperAdminUserId } from "@/lib/super-admin";
 import { useAuth } from "@/lib/auth-context";
 import { findEmployeeAccount } from "@/lib/employee-account";
 import {
@@ -224,7 +224,7 @@ export function TenantProvider({
         ),
       ];
 
-      const superAdmin = isSuperAdminEmail(user.email);
+      const superAdmin = await isSuperAdminUserId(user.id);
 
       if (organizationIds.length === 0) {
         if (!superAdmin && (memberships ?? []).length === 0) {
