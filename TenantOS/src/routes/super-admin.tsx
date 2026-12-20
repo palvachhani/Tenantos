@@ -7,11 +7,9 @@ import {
   LayoutGrid,
   LifeBuoy,
   LogOut,
-  Moon,
   RefreshCw,
   ShieldCheck,
   Sliders,
-  Sun,
   UserCog,
   Users,
   type LucideIcon,
@@ -27,7 +25,6 @@ import {
   updateDashboardPointer,
 } from "@/lib/dashboard-interactions";
 import { isSuperAdminEmail } from "@/lib/super-admin";
-import { getTenantTheme, toggleTenantTheme, type TenantTheme } from "@/lib/theme";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/super-admin")({
@@ -84,7 +81,6 @@ function SuperAdminDashboard() {
   const [organizations, setOrganizations] = useState<OrganizationRow[]>([]);
   const [memberCount, setMemberCount] = useState<number>(0);
   const [fetching, setFetching] = useState(true);
-  const [theme, setTheme] = useState<TenantTheme>(() => getTenantTheme());
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const handleSignOut = async () => {
@@ -270,14 +266,6 @@ function SuperAdminDashboard() {
 
             <div className="flex items-center gap-3">
               <span className="hidden text-sm text-muted-foreground sm:inline">{user?.email}</span>
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-                onClick={() => setTheme(toggleTenantTheme())}
-              >
-                {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-              </Button>
               <Button variant="outline" size="sm" onClick={loadDashboardData} disabled={fetching}>
                 <RefreshCw className={`mr-1.5 h-4 w-4 ${fetching ? "animate-spin" : ""}`} />
                 Refresh

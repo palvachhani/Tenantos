@@ -21,7 +21,7 @@ export function updateDashboardPointer(event: ReactPointerEvent<HTMLElement>) {
   if (!(event.target instanceof Element)) return;
 
   const surface = event.target.closest<HTMLElement>(
-    '[class~="bg-card"], article, [class~="rounded-xl"][class~="border"], [class~="rounded-2xl"][class~="border"], [class~="rounded-3xl"][class~="border"]',
+    '.app-sidebar-nav-item, .emp-menu-item, aside nav a, aside nav button, [class~="bg-card"], article, [class~="rounded-xl"][class~="border"], [class~="rounded-2xl"][class~="border"], [class~="rounded-3xl"][class~="border"]',
   );
   if (!surface) return;
 

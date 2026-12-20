@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Bell, ChevronLeft, LogOut, Moon, Sun } from "lucide-react";
+import { Bell, ChevronLeft, LogOut } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { fetchEmployeeAnnouncements } from "@/lib/employee-announcements";
-import { getTenantTheme, toggleTenantTheme, type TenantTheme } from "@/lib/theme";
 import { supabase } from "@/lib/supabase";
 import { useTenant } from "@/lib/tenant-store";
 import { rememberPreferredLoginRole, rememberPreferredOrganizationId } from "@/lib/tenant-store";
@@ -97,8 +96,6 @@ export function EmployeeHeader({ activePage, name, onNavigate }: EmployeeHeaderP
     void checkNew();
   }, [activeOrganizationId, activePage, user?.email, userId]);
 
-  const [theme, setTheme] = useState<TenantTheme>(() => getTenantTheme());
-
   const date = new Intl.DateTimeFormat("en", {
     weekday: "long",
     month: "long",
@@ -120,15 +117,6 @@ export function EmployeeHeader({ activePage, name, onNavigate }: EmployeeHeaderP
         <p>{activePage === "dashboard" ? `Welcome back, ${name} · ${date}` : date}</p>
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-3">
-        <button
-          type="button"
-          className="shrink-0 rounded-lg border bg-card p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-          aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-          title={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-          onClick={() => setTheme(toggleTenantTheme())}
-        >
-          {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
-        </button>
         <button
           type="button"
           className="relative shrink-0 rounded-lg p-2 hover:bg-muted"

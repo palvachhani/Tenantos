@@ -4,7 +4,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { LogIn, Menu, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import "@/styles/interactive-effects.css";
@@ -43,13 +43,14 @@ function updateWelcomePointer(event: ReactPointerEvent<HTMLDivElement>) {
 
 export function PublicSiteLayout({
   children,
-  interactive = false,
+  interactive = true,
 }: {
   children: ReactNode;
   interactive?: boolean;
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const handlePublicLinkClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
     if (
@@ -88,44 +89,42 @@ export function PublicSiteLayout({
       onPointerMove={interactive ? updateWelcomePointer : undefined}
       onClickCapture={handlePublicLinkClickCapture}
     >
-      <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
-        <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-5 px-5 sm:px-8">
-          <Link to="/" aria-label="TenantOS home" className="shrink-0">
-            <span className="block shrink-0">
-              <img
-                src="/tenantos-auth-logo.svg"
-                alt="TenantOS — Multi-Tenant HR Workspace"
-                className="h-12 w-auto dark:hidden"
-              />
-              <img
-                src="/tenantos-auth-logo-dark.svg"
-                alt=""
-                aria-hidden="true"
-                className="hidden h-12 w-auto dark:block"
-              />
+      <header className="sticky top-0 z-30 border-b border-border/80 bg-background/85 backdrop-blur-md">
+        <div className="flex h-[72px] w-full items-center justify-between gap-6 px-5 sm:px-8 lg:px-12">
+          <Link to="/" aria-label="TenantOS home" className="flex shrink-0 items-center gap-2.5">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-sm font-bold tracking-tight text-primary-foreground shadow-sm">
+              T.
             </span>
+            <span className="text-lg font-bold tracking-tight text-foreground">TenantOS</span>
           </Link>
 
-          <nav aria-label="Main navigation" className="hidden items-center gap-8 md:flex">
-            {publicLinks.map(({ to, label }) => (
-              <Link
-                key={to}
-                to={to}
-                className="text-sm font-medium text-muted-foreground hover:text-primary"
-              >
-                {label}
-              </Link>
-            ))}
+          <nav aria-label="Main navigation" className="hidden flex-1 items-center justify-center gap-8 lg:gap-12 md:flex">
+            {publicLinks.map(({ to, label }) => {
+              const isActive = to === "/" ? pathname === "/" : pathname.startsWith(to);
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  className={`text-sm font-medium transition-colors ${
+                    isActive
+                      ? "text-orange-500 underline decoration-orange-500 decoration-2 underline-offset-8"
+                      : "text-muted-foreground hover:text-orange-400"
+                  }`}
+                >
+                  {label}
+                </Link>
+              );
+            })}
           </nav>
 
-          <div className="hidden items-center gap-2 md:flex">
-            <Button ripple asChild variant="outline" className="rounded-xl bg-background">
+          <div className="hidden items-center gap-2.5 md:flex">
+            <Button ripple asChild variant="outline" className="h-9 rounded-lg bg-background px-5 text-sm">
               <Link to="/login">
                 <LogIn />
                 Log In
               </Link>
             </Button>
-            <Button ripple asChild className="rounded-xl">
+            <Button ripple asChild className="h-9 rounded-lg px-5 text-sm">
               <Link to="/signup">
                 <UserPlus />
                 Sign Up
@@ -151,16 +150,23 @@ export function PublicSiteLayout({
         {mobileMenuOpen && (
           <div className="border-t border-border bg-background px-5 py-4 md:hidden">
             <nav aria-label="Mobile navigation" className="flex flex-col gap-3">
-              {publicLinks.map(({ to, label }) => (
-                <Link
-                  key={to}
-                  to={to}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-sm font-medium"
-                >
-                  {label}
-                </Link>
-              ))}
+              {publicLinks.map(({ to, label }) => {
+                const isActive = to === "/" ? pathname === "/" : pathname.startsWith(to);
+                return (
+                  <Link
+                    key={to}
+                    to={to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`text-sm font-medium ${
+                      isActive
+                        ? "text-orange-500 underline decoration-orange-500 decoration-2 underline-offset-4"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {label}
+                  </Link>
+                );
+              })}
               <div className="grid grid-cols-2 gap-2 pt-2">
                 <Button ripple asChild variant="outline">
                   <Link to="/login">Log In</Link>
@@ -174,12 +180,12 @@ export function PublicSiteLayout({
         )}
       </header>
 
-      <main className="public-route-content mx-auto w-full max-w-7xl flex-1 space-y-8 px-4 py-6 sm:px-8 sm:py-8">
+      <main className="public-route-content mx-auto w-full max-w-[1600px] flex-1 space-y-8 px-4 py-6 sm:px-8 sm:py-8 lg:px-12">
         {children}
       </main>
 
       <footer className="border-t border-border bg-background">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div className="mx-auto flex max-w-[1600px] flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
           <span className="block self-start">
             <img src="/tenantos-auth-logo.svg" alt="TenantOS" className="h-10 w-auto dark:hidden" />
             <img

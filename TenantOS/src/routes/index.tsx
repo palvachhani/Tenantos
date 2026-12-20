@@ -15,6 +15,12 @@ import {
   WalletCards,
   ShieldCheck,
 } from "lucide-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,10 +63,10 @@ function WelcomePage() {
       >
         <div className="flex flex-col justify-between p-2 sm:p-5">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-xs font-semibold">
-              <Sparkles className="h-4 w-4" />
-              Multi-Tenant B2B Workspace
-            </span>
+            <div className="inline-flex items-center gap-3 rounded-2xl border border-primary/35 bg-primary/10 px-5 py-3 text-xl font-bold tracking-tight text-primary shadow-sm sm:text-2xl lg:text-3xl">
+              <Sparkles className="h-6 w-6 shrink-0 sm:h-7 sm:w-7" />
+              <span>TenantOS - Multi Tenant HR Workspace</span>
+            </div>
             <h1 className="relative mt-5 max-w-2xl text-4xl font-semibold leading-tight tracking-tight text-foreground sm:text-5xl">
               One platform. Every organization. One focused workspace.
             </h1>
@@ -341,7 +347,11 @@ function WelcomePage() {
           </span>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight">Frequently Asked Questions</h2>
         </div>
-        <div className="mt-6 divide-y rounded-2xl border bg-card px-5 sm:px-7">
+        <Accordion
+          type="single"
+          collapsible
+          className="mt-6 overflow-hidden rounded-2xl border bg-card shadow-sm"
+        >
           {[
             [
               "How is each organization's data kept separate?",
@@ -355,15 +365,21 @@ function WelcomePage() {
               "How do I set up a workspace?",
               "Create your account, then complete your organization profile during onboarding.",
             ],
-          ].map(([question, answer]) => (
-            <details key={question} className="group py-4">
-              <summary className="cursor-pointer list-none text-sm font-semibold">
+          ].map(([question, answer], index) => (
+            <AccordionItem
+              key={question}
+              value={`faq-${index}`}
+              className="border-b transition-colors duration-200 last:border-b-0 first:rounded-t-2xl last:rounded-b-2xl hover:bg-muted/40 data-[state=open]:bg-muted/30 focus-within:bg-muted/50 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring/50"
+            >
+              <AccordionTrigger className="px-5 py-4 text-sm font-semibold hover:no-underline focus:outline-none focus-visible:outline-none sm:px-7">
                 {question}
-              </summary>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{answer}</p>
-            </details>
+              </AccordionTrigger>
+              <AccordionContent className="px-5 pb-4 pt-0 text-sm leading-relaxed text-muted-foreground sm:px-7 [animation-duration:250ms]">
+                {answer}
+              </AccordionContent>
+            </AccordionItem>
           ))}
-        </div>
+        </Accordion>
       </section>
 
       <section

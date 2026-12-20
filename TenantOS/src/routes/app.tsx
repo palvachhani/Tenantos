@@ -7,11 +7,9 @@ import {
   LayoutGrid,
   LifeBuoy,
   LogOut,
-  Moon,
   Settings,
   ShieldCheck,
   Sliders,
-  Sun,
   UserCog,
   Users,
   ChartNoAxesCombined, 
@@ -26,7 +24,6 @@ import {
 import { TenantMark } from "@/components/tenant/TenantMark";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { getTenantTheme, toggleTenantTheme, type TenantTheme } from "@/lib/theme";
 import { supabase } from "@/lib/supabase";
 import {
   rememberPreferredLoginRole,
@@ -115,7 +112,6 @@ function AppLayout() {
   };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [hasNewNotif, setHasNewNotif] = useState(false);
-  const [theme, setTheme] = useState<TenantTheme>(() => getTenantTheme());
   const currentFeature =
     navByRole[role].find(
       (item) =>
@@ -291,15 +287,6 @@ function AppLayout() {
             </form>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-3">
-            <button
-              type="button"
-              aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-              title={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-              onClick={() => setTheme(toggleTenantTheme())}
-              className="shrink-0 rounded-lg border bg-card p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-            >
-              {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-            </button>
             <button
               type="button"
               aria-label="Notifications"

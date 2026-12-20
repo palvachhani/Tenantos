@@ -453,8 +453,9 @@ function SignUp() {
         </div>
 
         <Button
+          ripple
           type="submit"
-          disabled={submitting || !acceptedTerms}
+          disabled={submitting}
           aria-busy={submitting}
           className="auth-submit mt-5 h-11 w-full rounded-xl"
         >
@@ -463,7 +464,7 @@ function SignUp() {
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Already have an account?{" "}
-          <Link to="/login" className="font-medium text-primary">
+          <Link to="/login" className="auth-inline-action font-medium text-primary hover:underline">
             Log in
           </Link>
         </p>

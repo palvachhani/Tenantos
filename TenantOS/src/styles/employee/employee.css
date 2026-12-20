@@ -777,6 +777,9 @@
 
 .emp-quick-links {
   margin-top: 16px;
+  border: 1px solid #edf0f5;
+  border-radius: 12px;
+  overflow: hidden;
 }
 
 .emp-quick-link,
@@ -786,24 +789,58 @@
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  padding: 14px 0;
+  padding: 14px 16px;
   border: 0;
   border-bottom: 1px solid #edf0f5;
   background: transparent;
   color: #34415b;
   cursor: pointer;
   text-align: left;
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.emp-quick-link:last-child {
+  border-bottom: 0;
+}
+
+.emp-quick-link svg,
+.emp-text-link svg {
+  transition: transform 180ms ease;
 }
 
 .emp-quick-link:hover,
+.emp-quick-link:focus-visible {
+  background: #f5f4fe;
+  color: #6558e8;
+}
+
+.emp-quick-link:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px rgba(101, 88, 232, 0.4);
+}
+
+.emp-quick-link:hover svg,
+.emp-quick-link:focus-visible svg,
+.emp-text-link:hover svg,
+.emp-text-link:focus-visible svg {
+  transform: translateX(3px);
+}
+
 .emp-text-link:hover {
   color: #6558e8;
+}
+
+.emp-text-link:focus-visible {
+  outline: 2px solid rgba(101, 88, 232, 0.45);
+  outline-offset: 4px;
+  border-radius: 6px;
 }
 
 .emp-text-link {
   justify-content: flex-start;
   width: auto;
-  padding: 8px 0 0;
+  margin-top: 8px;
+  padding: 6px 0;
   border: 0;
   color: #6558e8;
   font-weight: 600;
@@ -2091,7 +2128,9 @@
 .dark .emp-salary-row,
 .dark .emp-pay-details > div,
 .dark .emp-notification-item,
-.dark .emp-notification-row {
+.dark .emp-notification-row,
+.dark .emp-quick-links,
+.dark .emp-quick-link {
   border-color: var(--border);
 }
 
@@ -2108,6 +2147,16 @@
 .dark .emp-text-link,
 .dark .emp-mark-read {
   background-color: transparent;
+}
+
+.dark .emp-quick-link:hover,
+.dark .emp-quick-link:focus-visible {
+  background-color: color-mix(in oklch, var(--primary) 14%, transparent);
+  color: var(--primary);
+}
+
+.dark .emp-quick-link:focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in oklch, var(--primary) 50%, transparent);
 }
 
 .dark .emp-search {
