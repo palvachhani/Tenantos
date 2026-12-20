@@ -450,13 +450,7 @@
 
 .emp-stats .emp-stat-card::before {
   content: "";
-  position: absolute;
-  left: 0;
-  top: 18px;
-  width: 3px;
-  height: 46px;
-  border-radius: 0 4px 4px 0;
-  background: #6558e8;
+  display: none;
 }
 
 .emp-stats .emp-stat-card:hover {
@@ -842,6 +836,8 @@
   margin-top: 8px;
   padding: 6px 0;
   border: 0;
+  background: transparent;
+  box-shadow: none;
   color: #6558e8;
   font-weight: 600;
 }

@@ -96,12 +96,6 @@ export function EmployeeHeader({ activePage, name, onNavigate }: EmployeeHeaderP
     void checkNew();
   }, [activeOrganizationId, activePage, user?.email, userId]);
 
-  const date = new Intl.DateTimeFormat("en", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }).format(new Date());
-
   return (
     <header className="emp-header">
       <div>
@@ -114,7 +108,7 @@ export function EmployeeHeader({ activePage, name, onNavigate }: EmployeeHeaderP
           <ChevronLeft size={18} />
         </button>
         <h3>{pageTitles[activePage]}</h3>
-        <p>{activePage === "dashboard" ? `Welcome back, ${name} · ${date}` : date}</p>
+        {activePage === "dashboard" ? <p>{`Welcome back, ${name}`}</p> : null}
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-3">
         <button
