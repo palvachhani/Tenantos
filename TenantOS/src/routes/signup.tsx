@@ -325,16 +325,14 @@ function SignUp() {
                 className="h-11 rounded-xl pr-10"
               />
 
-              <Button
+              <button
                 type="button"
                 aria-label="Toggle password"
                 onClick={() => setShow(!show)}
-                variant="ghost"
-                size="icon"
-                className="auth-password-toggle absolute right-1 top-1 h-9 w-9 rounded-lg text-muted-foreground"
+                className="auth-password-toggle absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:text-foreground"
               >
                 {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-              </Button>
+              </button>
             </div>
 
             {password.length > 0 && (
@@ -394,16 +392,14 @@ function SignUp() {
                 className="h-11 rounded-xl pr-10"
               />
 
-              <Button
+              <button
                 type="button"
                 aria-label="Toggle confirm password"
                 onClick={() => setShowConfirm(!showConfirm)}
-                variant="ghost"
-                size="icon"
-                className="auth-password-toggle absolute right-1 top-1 h-9 w-9 rounded-lg text-muted-foreground"
+                className="auth-password-toggle absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:text-foreground"
               >
                 {showConfirm ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-              </Button>
+              </button>
             </div>
             {confirmPassword.length > 0 && (
               <p

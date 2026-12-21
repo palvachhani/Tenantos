@@ -121,7 +121,11 @@ function mapEmployee(
     email: row.email,
     phone: row.phone || "",
     photoPath: row.photo_url || null,
-    photoUrl: null,
+    photoUrl:
+      typeof row.photo_url === "string" &&
+      /^(https?:|data:|\/)/i.test(row.photo_url.trim())
+        ? row.photo_url.trim()
+        : null,
     department: row.department || "",
     title: row.title || "",
     role: mapMembershipRole(row.role),
@@ -325,12 +329,17 @@ export function TenantProvider({
             employee,
             organizationNames.get(employee.organization_id) || ""
           );
-          if (!mappedEmployee.photoPath) return mappedEmployee;
+          if (!mappedEmployee.photoPath || mappedEmployee.photoUrl) {
+            return mappedEmployee;
+          }
 
           const { data: photo, error: photoError } = await supabase.storage
             .from("employee-photos")
             .createSignedUrl(mappedEmployee.photoPath, 60 * 60 * 24);
-          if (photoError) throw photoError;
+          if (photoError || !photo?.signedUrl) {
+            console.warn("Unable to load employee photo:", photoError?.message);
+            return mappedEmployee;
+          }
 
           return { ...mappedEmployee, photoUrl: photo.signedUrl };
         })

@@ -264,7 +264,7 @@ function WelcomePage() {
         </div>
       </section>
 
-      <section className="grid gap-8 py-8 sm:py-12 lg:grid-cols-2">
+      <section className="grid gap-8 pt-6 pb-3 sm:pt-8 sm:pb-4 lg:grid-cols-2">
         <div data-cursor-glow className="rounded-3xl border bg-card p-6 sm:p-8">
           <span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             Quick Setup
@@ -334,7 +334,7 @@ function WelcomePage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-3xl py-8 sm:py-12">
+      <section className="mx-auto w-full max-w-3xl pt-3 pb-6 sm:pt-4 sm:pb-8">
         <div className="text-center">
           <span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             FAQ

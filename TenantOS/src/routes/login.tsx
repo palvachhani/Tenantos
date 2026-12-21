@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { CheckCircle2, Eye, EyeOff, KeyRound, LogIn } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, KeyRound, LogIn, Mail } from "lucide-react";
 import { toast } from "sonner";
 
 import { AuthButton as Button } from "@/components/tenant/AuthButton";
@@ -39,11 +39,14 @@ export const Route = createFileRoute("/login")({
 
 function Login() {
   const navigate = useNavigate();
-  const { signIn, resetPassword } = useAuth();
+  const { signIn, sendLoginOtp, resetPassword } = useAuth();
   const { setRole } = useTenant();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loginMode, setLoginMode] = useState<"password" | "otp">("password");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpSending, setOtpSending] = useState(false);
   const [loginAs, setLoginAs] = useState<"Organization Admin" | "Employee">("Organization Admin");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -81,100 +84,130 @@ function Login() {
     }
   };
 
+  const completePostLogin = async () => {
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError) throw userError;
+
+    if (!user) {
+      throw new Error("Unable to verify your login session.");
+    }
+
+    if (isSuperAdminEmail(user.email)) {
+      rememberPreferredOrganizationId(null);
+      rememberPreferredLoginRole(null);
+      setRole("Super Admin");
+      toast.success("Welcome, Super Admin!");
+      await navigate({ to: "/app" });
+      return;
+    }
+
+    // Check whether this user already belongs to an organization.
+    const { data: memberships, error: membershipError } = await supabase
+      .from("organization_members")
+      .select("organization_id, role, status")
+      .eq("user_id", user.id);
+
+    if (membershipError) throw membershipError;
+
+    const membershipList = memberships ?? [];
+    const activeMemberships = membershipList.filter(
+      (item) => (item.status || "").toLowerCase() === "active",
+    );
+    const membership = selectMembershipForLogin(activeMemberships, loginAs);
+
+    if (membershipList.length === 0) {
+      const employeeAccount = await findEmployeeAccount(user.id, user.email);
+      if (employeeAccount && employeeAccount.role?.toLowerCase() === "employee") {
+        if (!isActiveEmployeeAccount(employeeAccount)) {
+          throw new Error(
+            "Your employee account is not active. Please contact your organization admin.",
+          );
+        }
+
+        rememberPreferredOrganizationId(employeeAccount.organization_id);
+        rememberPreferredLoginRole("Employee");
+        setRole("Employee");
+        toast.success("Login successful!");
+        await navigate({ to: "/app" });
+        return;
+      }
+    }
+
+    if (membershipList.length && !activeMemberships.length) {
+      throw new Error(
+        "Your organization membership is not active. Please contact your organization admin.",
+      );
+    }
+
+    if (activeMemberships.length && !membership) {
+      const availableRole = mapMembershipRole(activeMemberships[0].role);
+      if (loginAs !== availableRole) {
+        throw new Error(
+          `This account is assigned the ${availableRole} role. Select ${availableRole} to log in.`,
+        );
+      }
+    }
+
+    if (membershipList.length === 0 && loginAs === "Employee") {
+      throw new Error(
+        "No employee account is linked to these credentials. Please contact your organization admin.",
+      );
+    }
+
+    toast.success("Login successful!");
+
+    if (membership) {
+      rememberPreferredOrganizationId(membership.organization_id);
+      rememberPreferredLoginRole(loginAs === "Employee" ? "Employee" : null);
+      setRole(loginAs === "Employee" ? "Employee" : mapMembershipRole(membership.role));
+      await navigate({ to: "/app" });
+    } else {
+      rememberPreferredOrganizationId(null);
+      rememberPreferredLoginRole(null);
+      await navigate({ to: "/onboarding" });
+    }
+  };
+
+  const handleSendOtp = async () => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) {
+      toast.error("Please enter your email address.");
+      return;
+    }
+
+    try {
+      setOtpSending(true);
+      await sendLoginOtp(cleanEmail);
+      setOtpSent(true);
+      toast.success("Verification link sent! Check your email.");
+    } catch (error) {
+      console.error("Magic link send error:", error);
+      toast.error(error instanceof Error ? error.message : "Unable to send verification link.");
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (loginMode === "otp") {
+      await handleSendOtp();
+      return;
+    }
 
     try {
       setSubmitting(true);
       rememberPreferredLoginRole(loginAs === "Employee" ? "Employee" : null);
 
-      await signIn(email.trim().toLowerCase(), password);
-
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError) throw userError;
-
-      if (!user) {
-        throw new Error("Unable to verify your login session.");
-      }
-
-      if (isSuperAdminEmail(user.email)) {
-        rememberPreferredOrganizationId(null);
-        rememberPreferredLoginRole(null);
-        setRole("Super Admin");
-        toast.success("Welcome, Super Admin!");
-        await navigate({ to: "/app" });
-        return;
-      }
-
-      // Check whether this user already belongs to an organization.
-      const { data: memberships, error: membershipError } = await supabase
-        .from("organization_members")
-        .select("organization_id, role, status")
-        .eq("user_id", user.id);
-
-      if (membershipError) throw membershipError;
-
-      const membershipList = memberships ?? [];
-      const activeMemberships = membershipList.filter(
-        (item) => (item.status || "").toLowerCase() === "active",
-      );
-      const membership = selectMembershipForLogin(activeMemberships, loginAs);
-
-      if (membershipList.length === 0) {
-        const employeeAccount = await findEmployeeAccount(user.id, user.email);
-        if (employeeAccount && employeeAccount.role?.toLowerCase() === "employee") {
-          if (!isActiveEmployeeAccount(employeeAccount)) {
-            throw new Error(
-              "Your employee account is not active. Please contact your organization admin.",
-            );
-          }
-
-          rememberPreferredOrganizationId(employeeAccount.organization_id);
-          rememberPreferredLoginRole("Employee");
-          setRole("Employee");
-          toast.success("Login successful!");
-          await navigate({ to: "/app" });
-          return;
-        }
-      }
-
-      if (membershipList.length && !activeMemberships.length) {
-        throw new Error(
-          "Your organization membership is not active. Please contact your organization admin.",
-        );
-      }
-
-      if (activeMemberships.length && !membership) {
-        const availableRole = mapMembershipRole(activeMemberships[0].role);
-        if (loginAs !== availableRole) {
-          throw new Error(
-            `This account is assigned the ${availableRole} role. Select ${availableRole} to log in.`,
-          );
-        }
-      }
-
-      if (membershipList.length === 0 && loginAs === "Employee") {
-        throw new Error(
-          "No employee account is linked to these credentials. Please contact your organization admin.",
-        );
-      }
-
-      toast.success("Login successful!");
-
-      if (membership) {
-        rememberPreferredOrganizationId(membership.organization_id);
-        rememberPreferredLoginRole(loginAs === "Employee" ? "Employee" : null);
-        setRole(loginAs === "Employee" ? "Employee" : mapMembershipRole(membership.role));
-        await navigate({ to: "/app" });
-      } else {
-        rememberPreferredOrganizationId(null);
-        rememberPreferredLoginRole(null);
-        await navigate({ to: "/onboarding" });
-      }
+      await signIn(cleanEmail, password);
+      await completePostLogin();
     } catch (error) {
       rememberPreferredLoginRole(null);
       console.error("Login error:", error);
@@ -239,12 +272,42 @@ function Login() {
           </div>
 
           <div className="space-y-1.5">
+            <Label>Sign in method</Label>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant={loginMode === "password" ? "default" : "outline"}
+                className="h-10 rounded-xl"
+                onClick={() => {
+                  setLoginMode("password");
+                  setOtpSent(false);
+                }}
+              >
+                Password
+              </Button>
+              <Button
+                type="button"
+                variant={loginMode === "otp" ? "default" : "outline"}
+                className="h-10 rounded-xl"
+                onClick={() => {
+                  setLoginMode("otp");
+                  setOtpSent(false);
+                }}
+              >
+                <Mail className="mr-1.5 h-4 w-4" />
+                Email Link
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
             <Label htmlFor="login-email">Email Address</Label>
 
             <Input
               id="login-email"
               type="email"
               required
+              disabled={loginMode === "otp" && otpSent}
               autoComplete="email"
               placeholder="you@company.com"
               value={email}
@@ -253,41 +316,86 @@ function Login() {
             />
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="login-password">Password</Label>
+          {loginMode === "password" ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="login-password">Password</Label>
 
-            <div className="relative">
-              <Input
-                id="login-password"
-                type={showPassword ? "text" : "password"}
-                required
-                autoComplete="current-password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="h-11 rounded-xl pr-10"
-              />
+              <div className="relative">
+                <Input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="h-11 rounded-xl pr-10"
+                />
 
-              <Button
-                type="button"
-                aria-label="Toggle password visibility"
-                onClick={() => setShowPassword(!showPassword)}
-                variant="ghost"
-                size="icon"
-                className="auth-password-toggle absolute right-1 top-1 h-9 w-9 rounded-lg text-muted-foreground"
-              >
-                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-              </Button>
+                <button
+                  type="button"
+                  aria-label="Toggle password visibility"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="auth-password-toggle absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </button>
+              </div>
             </div>
-          </div>
+          ) : otpSent ? (
+            <div className="space-y-3 rounded-xl border bg-muted/40 p-4 text-sm">
+              <div className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <div>
+                  <p className="font-medium text-foreground">Check your email</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    We sent a sign-in verification link to{" "}
+                    <span className="font-medium text-foreground">{email.trim().toLowerCase()}</span>.
+                    Click the link in that email to sign in.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between pt-1 text-xs text-muted-foreground">
+                <button
+                  type="button"
+                  onClick={() => setOtpSent(false)}
+                  className="hover:text-foreground hover:underline"
+                >
+                  Change email
+                </button>
+                <button
+                  type="button"
+                  disabled={otpSending}
+                  onClick={handleSendOtp}
+                  className="font-medium text-primary hover:underline disabled:opacity-50"
+                >
+                  {otpSending ? "Sending..." : "Resend link"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              We'll send a verification sign-in link to your email address (no SMTP setup needed).
+            </p>
+          )}
 
           <Button
             type="submit"
-            disabled={submitting}
-            aria-busy={submitting}
+            disabled={submitting || otpSending}
+            aria-busy={submitting || otpSending}
             className="auth-submit h-11 w-full rounded-xl"
           >
-            {submitting ? "Signing in..." : "Sign In"}
+            {loginMode === "otp"
+              ? otpSent
+                ? otpSending
+                  ? "Resending..."
+                  : "Resend verification link"
+                : otpSending
+                  ? "Sending link..."
+                  : "Send verification link"
+              : submitting
+                ? "Signing in..."
+                : "Sign In"}
           </Button>
         </form>
 
