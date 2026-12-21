@@ -49,9 +49,9 @@ const navigation: { id: EmployeePageKey; label: string; icon: LucideIcon }[] = [
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "documents", label: "Documents", icon: FileText },
   { id: "support", label: "Help & Support", icon: LifeBuoy },
-  { id: "settings", label: "Settings", icon: Settings },
   { id: "leave", label: "Leave", icon: BriefcaseBusiness },
   { id: "salary", label: "Salary", icon: Wallet },
+  { id: "settings", label: "Settings", icon: Settings },
 ];
 
 type EmployeeSidebarProps = {

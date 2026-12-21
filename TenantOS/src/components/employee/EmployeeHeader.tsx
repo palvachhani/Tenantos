@@ -85,12 +85,12 @@ export function EmployeeHeader({ activePage, name, onNavigate }: EmployeeHeaderP
             : Promise.resolve([]),
           userId
             ? supabase
-                .from("leave_requests")
-                .select("created_at")
-                .eq("employee_id", userId)
-                .order("created_at", { ascending: false })
-                .limit(1)
-                .maybeSingle()
+              .from("leave_requests")
+              .select("created_at")
+              .eq("employee_id", userId)
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle()
             : Promise.resolve({ data: null, error: null }),
         ]);
         const lastSeen =
@@ -111,12 +111,6 @@ export function EmployeeHeader({ activePage, name, onNavigate }: EmployeeHeaderP
     };
     void checkNew();
   }, [activeOrganizationId, activePage, user?.email, userId]);
-
-  const date = new Intl.DateTimeFormat("en", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }).format(new Date());
 
   return (
     <header className="emp-header">

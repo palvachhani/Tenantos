@@ -19,7 +19,7 @@ export function EmployeeAvatar({
     typeof user?.user_metadata?.["avatar_path"] === "string"
       ? user.user_metadata["avatar_path"]
       : "";
-  const resolvedAvatarPath = avatarPath === undefined ? accountAvatarPath : avatarPath;
+  const resolvedAvatarPath = avatarPath || accountAvatarPath;
 
   useEffect(() => {
     let active = true;

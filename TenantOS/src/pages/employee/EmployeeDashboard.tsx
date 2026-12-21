@@ -240,7 +240,11 @@ export function EmployeeDashboard({
               })
             )}
           </div>
-          <button type="button" className="emp-text-link" onClick={() => onNavigate("tasks")}>
+          <button
+            type="button"
+            className="emp-text-link !bg-transparent !border-0 !shadow-none"
+            onClick={() => onNavigate("tasks")}
+          >
             View all tasks <ArrowRight size={15} aria-hidden="true" />
           </button>
         </section>
