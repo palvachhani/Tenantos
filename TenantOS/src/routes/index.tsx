@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -32,7 +32,7 @@ import { ORGANIZATION_PLANS } from "@/lib/organization-details";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Welcome to TenantOS â€” Multi-Tenant B2B Workspace" },
+      { title: "Welcome to TenantOS — Multi-Tenant B2B Workspace" },
       {
         name: "description",
         content:
@@ -47,13 +47,13 @@ const TOOL_PREVIEWS = [
   {
     id: "organizations",
     label: "Organizations",
-    description: "Organization dashboard overview â€” manage workspaces, metrics, and tenant-isolated settings.",
+    description: "Organization dashboard overview — manage workspaces, metrics, and tenant-isolated settings.",
     image: "/previews/organizations.png",
   },
   {
     id: "employees",
     label: "Employees",
-    description: "Employee dashboard overview â€” track tasks, leave balance, quick links, and team updates.",
+    description: "Employee dashboard overview — track tasks, leave balance, quick links, and team updates.",
     image: "/previews/employees.png",
   },
   {
