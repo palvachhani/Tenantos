@@ -26,6 +26,10 @@ type AuthContextType = {
 
   signIn: (email: string, password: string) => Promise<void>;
 
+  sendLoginOtp: (email: string) => Promise<void>;
+
+  verifyLoginOtp: (email: string, token: string) => Promise<void>;
+
   signOut: () => Promise<void>;
 
   resetPassword: (email: string) => Promise<void>;
@@ -104,6 +108,28 @@ export function AuthProvider({
           email,
           password,
         });
+
+      if (error) throw error;
+    },
+
+    sendLoginOtp: async (email) => {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: `${window.location.origin}/login`,
+        },
+      });
+
+      if (error) throw error;
+    },
+
+    verifyLoginOtp: async (email, token) => {
+      const { error } = await supabase.auth.verifyOtp({
+        email,
+        token,
+        type: "email",
+      });
 
       if (error) throw error;
     },

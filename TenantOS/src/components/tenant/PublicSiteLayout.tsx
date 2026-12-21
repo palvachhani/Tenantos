@@ -89,7 +89,7 @@ export function PublicSiteLayout({
       onPointerMove={interactive ? updateWelcomePointer : undefined}
       onClickCapture={handlePublicLinkClickCapture}
     >
-      <header className="sticky top-0 z-30 border-b border-border/80 bg-background/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-border/50 bg-background/45 backdrop-blur-md">
         <div className="flex h-[72px] w-full items-center justify-between gap-6 px-5 sm:px-8 lg:px-12">
           <Link to="/" aria-label="TenantOS home" className="flex shrink-0 items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-sm font-bold tracking-tight text-primary-foreground shadow-sm">

@@ -48,10 +48,10 @@ const navigation: { id: EmployeePageKey; label: string; icon: LucideIcon }[] = [
   { id: "calendar", label: "Calendar", icon: CalendarRange },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "documents", label: "Documents", icon: FileText },
-  { id: "support", label: "Help & Support", icon: LifeBuoy },
   { id: "leave", label: "Leave", icon: BriefcaseBusiness },
   { id: "salary", label: "Salary", icon: Wallet },
   { id: "settings", label: "Settings", icon: Settings },
+  { id: "support", label: "Help & Support", icon: LifeBuoy },
 ];
 
 type EmployeeSidebarProps = {

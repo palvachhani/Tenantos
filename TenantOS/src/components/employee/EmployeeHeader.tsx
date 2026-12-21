@@ -39,6 +39,11 @@ export function EmployeeHeader({ activePage, name, onNavigate }: EmployeeHeaderP
   const [hasNewNotif, setHasNewNotif] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [companyLogoUrl, setCompanyLogoUrl] = useState("");
+  const date = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+  });
 
   useEffect(() => {
     let active = true;
