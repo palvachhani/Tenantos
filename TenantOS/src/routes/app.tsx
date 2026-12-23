@@ -21,6 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { CopilotWidget } from "@/components/tenant/CopilotWidget";
 import { TenantMark } from "@/components/tenant/TenantMark";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/lib/auth-context";
@@ -198,7 +199,27 @@ function AppLayout() {
         setHasNewNotif(true);
       }
     };
-    checkNew();
+    void checkNew();
+
+    const channel = supabase
+      .channel("app-notifications-dot")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notifications" },
+        () => {
+          setHasNewNotif(true);
+        }
+      )
+      .subscribe();
+
+    const interval = window.setInterval(() => {
+      void checkNew();
+    }, 15000);
+
+    return () => {
+      window.clearInterval(interval);
+      void supabase.removeChannel(channel);
+    };
   }, [path]);
 
   if (role === "Employee" && (path === "/app" || path === "/app/")) {
@@ -393,6 +414,7 @@ function AppLayout() {
             <Outlet />
           </div>
         </main>
+        <CopilotWidget />
       </div>
     </div>
   );
