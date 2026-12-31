@@ -283,139 +283,94 @@ function AppLayout() {
                 n.to === "/app"
                   ? path === "/app" || path === "/app/"
                   : path === n.to || path.startsWith(`${n.to}/`);
-              if (authLoading || !user) {
-    return null;
-  }
 
-  return (
+              return (
                 <Link
                   key={n.to}
                   to={n.to as never}
-                  activeOptions={{ exact: n.to === "/app" }}
-                  aria-label={n.label}
-                  className={`app-sidebar-nav-item group/nav-item ${active ? "active" : ""}`}
+                  data-active={active}
+                  className="admin-sidebar-link group/link flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground"
                 >
-                  <n.icon className="h-7 w-7 shrink-0" />
-                  <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap opacity-0 transition-[opacity,transform] duration-300 group-data-[expanded=true]:w-auto group-data-[expanded=true]:flex-1 group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
+                  <n.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap opacity-0 transition-[opacity,transform] duration-300 group-data-[expanded=true]:w-auto group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
                     {n.label}
                   </span>
-                  {n.to === "/app/notifications" && hasNewNotif && (
-                    <span
-                      className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full shadow-[0_0_0_3px_var(--sidebar)] group-data-[expanded=true]:static group-data-[expanded=true]:ml-auto"
-                      style={{ backgroundColor: "#f59e0b" }}
-                    />
-                  )}
                 </Link>
               );
             })}
           </nav>
-          <div className="mt-auto border-t border-sidebar-border px-3 py-4">
-            <Link
-              to="/app/profile"
-              aria-label="Profile & Settings"
-              title="Profile & Settings"
-              className="flex items-center justify-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 group-data-[expanded=true]:justify-start"
-            >
-              <span
-                aria-hidden="true"
-                className="grid h-[42px] w-[42px] shrink-0 place-items-center overflow-hidden rounded-full bg-primary/10 text-sm font-bold text-primary"
-              >
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  profileInitials || "A"
-                )}
-              </span>
-              <div className="w-0 flex-none overflow-hidden whitespace-nowrap opacity-0 transition-[opacity,transform] duration-200 group-data-[expanded=true]:w-auto group-data-[expanded=true]:flex-1 group-data-[expanded=true]:opacity-100">
-                <strong className="block overflow-hidden text-ellipsis text-sm font-semibold">
-                  {profileName}
-                </strong>
-                <small className="block overflow-hidden text-ellipsis text-xs text-sidebar-foreground/70">
-                  {user?.email || role}
-                </small>
-              </div>
-            </Link>
-          </div>
-        </aside>
-      </div>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b bg-background/90 px-6 py-3 backdrop-blur">
-          {(role === "Super Admin" || role === "Organization Admin") && (
-            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-              {role === "Organization Admin" && companyLogoUrl && (
-                <img
-                  src={companyLogoUrl}
-                  alt="Company logo"
-                  className="h-12 w-auto max-w-[180px] shrink-0 rounded-md border bg-card object-contain p-1"
-                />
-              )}
-              <h1 className="truncate text-base font-semibold">{currentFeature}</h1>
-            </div>
-          )}
-          {role !== "Organization Admin" && (
-            <form onSubmit={handleSearchSubmit} className="relative w-full max-w-md">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                value={searchQuery}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setSearchQuery(val);
-                  const target =
-                    role === "Super Admin" ? "/app/organizations" : "/app/employees";
-                  navigate({
-                    to: target,
-                    search: val.trim() ? { q: val.trim() } : undefined,
-                  } as never);
-                }}
-                placeholder="Search employees, organizations…"
-                className="bg-card pl-9"
-              />
-            </form>
-          )}
-          <div className="ml-auto flex shrink-0 items-center gap-3">
-            <button
-              type="button"
-              aria-label="Notifications"
-              onClick={() => {
-                setHasNewNotif(false);
-                if (typeof window !== "undefined") {
-                  window.localStorage.setItem("tenantos_last_seen_notif_at", new Date().toISOString());
-                }
-                navigate({ to: "/app/notifications" });
-              }}
-              className="relative shrink-0 rounded-lg p-2 hover:bg-muted"
-            >
-              <Bell className="h-5 w-5" />
-              {hasNewNotif && (
-                <span
-                  className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full"
-                  style={{ backgroundColor: "#f59e0b" }}
-                />
-              )}
-            </button>
+          <div className="mt-auto border-t border-sidebar-border p-3">
             <button
               type="button"
               onClick={handleSignOut}
               disabled={signingOut}
-              className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border bg-card px-3 py-1.5 text-sm font-medium transition hover:bg-muted disabled:opacity-60"
+              className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <LogOut className="h-4 w-4" />
-              <span>{signingOut ? "Signing out..." : "Sign out"}</span>
+              <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="w-0 flex-none translate-x-[-6px] overflow-hidden whitespace-nowrap opacity-0 transition-[opacity,transform] duration-300 group-data-[expanded=true]:w-auto group-data-[expanded=true]:translate-x-0 group-data-[expanded=true]:opacity-100">
+                {signingOut ? "Signing out..." : "Sign out"}
+              </span>
             </button>
           </div>
-        </header>
-        <main className="dashboard-app-content flex-1 p-6 lg:p-8">
-          <div key={path} className="dashboard-route-content">
-            <Outlet />
-          </div>
-        </main>
-        <CopilotWidget />
+        </aside>
       </div>
+
+      <main className="min-w-0 flex-1">
+        <header className="sticky top-0 z-10 flex h-[72px] items-center gap-4 border-b border-border/70 bg-background/95 px-4 backdrop-blur md:px-6">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">{currentFeature}</p>
+          </div>
+
+          <form onSubmit={handleSearchSubmit} className="mx-auto hidden w-full max-w-md md:block">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search"
+                className="pl-9"
+                aria-label="Search"
+              />
+            </div>
+          </form>
+
+          <Link
+            to="/app/notifications"
+            className="relative ml-auto flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+            aria-label="Notifications"
+          >
+            <Bell className="h-5 w-5" />
+            {hasNewNotif && (
+              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive" />
+            )}
+          </Link>
+
+          <Link
+            to="/app/profile"
+            className="flex items-center gap-2 rounded-full"
+            aria-label="Open profile"
+          >
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt=""
+                className="h-10 w-10 rounded-full object-cover"
+              />
+            ) : (
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+                {profileInitials}
+              </span>
+            )}
+          </Link>
+        </header>
+
+        <div className="dashboard-route-content">
+          <Outlet />
+        </div>
+      </main>
+
+      <CopilotWidget />
     </div>
   );
 }
