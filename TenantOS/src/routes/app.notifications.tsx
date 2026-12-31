@@ -413,7 +413,11 @@ function Notifications() {
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={saving}>
+              <Button
+                type="submit"
+                disabled={saving}
+                aria-label="Send platform announcement to organizations"
+              >
                 {saving ? "Sending..." : "Send"}
               </Button>
             </div>

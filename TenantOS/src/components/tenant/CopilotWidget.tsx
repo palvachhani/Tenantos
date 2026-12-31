@@ -122,6 +122,7 @@ export function CopilotWidget() {
         <Button
           type="button"
           onClick={() => setOpen(true)}
+          aria-label="Open TenantOS AI Copilot assistant"
           className="h-12 rounded-full px-4 shadow-lg"
         >
           <Bot className="mr-2 h-5 w-5" />
