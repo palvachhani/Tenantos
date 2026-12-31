@@ -19,7 +19,6 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as SuperAdminRouteImport } from './routes/super-admin'
 import { Route as SupportRouteImport } from './routes/support'
-import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAnalyticsRouteImport } from './routes/app.analytics'
 import { Route as AppAttendanceRouteImport } from './routes/app.attendance'
 import { Route as AppAuditLogsRouteImport } from './routes/app.audit-logs'
@@ -90,11 +89,6 @@ const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppRoute,
 } as any)
 const AppAnalyticsRoute = AppAnalyticsRouteImport.update({
   id: '/analytics',
@@ -228,11 +222,11 @@ export interface FileRoutesByFullPath {
   '/app/support': typeof AppSupportRoute
   '/app/tasks': typeof AppTasksRoute
   '/app/users': typeof AppUsersRoute
-  '/app/': typeof AppIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/app': typeof AppRouteWithChildren
   '/further-information': typeof FurtherInformationRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
@@ -260,7 +254,6 @@ export interface FileRoutesByTo {
   '/app/support': typeof AppSupportRoute
   '/app/tasks': typeof AppTasksRoute
   '/app/users': typeof AppUsersRoute
-  '/app': typeof AppIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -294,7 +287,6 @@ export interface FileRoutesById {
   '/app/support': typeof AppSupportRoute
   '/app/tasks': typeof AppTasksRoute
   '/app/users': typeof AppUsersRoute
-  '/app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -329,11 +321,11 @@ export interface FileRouteTypes {
     | '/app/support'
     | '/app/tasks'
     | '/app/users'
-    | '/app/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
+    | '/app'
     | '/further-information'
     | '/login'
     | '/onboarding'
@@ -361,7 +353,6 @@ export interface FileRouteTypes {
     | '/app/support'
     | '/app/tasks'
     | '/app/users'
-    | '/app'
   id:
     | '__root__'
     | '/'
@@ -394,7 +385,6 @@ export interface FileRouteTypes {
     | '/app/support'
     | '/app/tasks'
     | '/app/users'
-    | '/app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -481,13 +471,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/support'
       preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/app/': {
-      id: '/app/'
-      path: '/'
-      fullPath: '/app/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
     }
     '/app/analytics': {
       id: '/app/analytics'
@@ -653,7 +636,6 @@ interface AppRouteChildren {
   AppSupportRoute: typeof AppSupportRoute
   AppTasksRoute: typeof AppTasksRoute
   AppUsersRoute: typeof AppUsersRoute
-  AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -677,7 +659,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppSupportRoute: AppSupportRoute,
   AppTasksRoute: AppTasksRoute,
   AppUsersRoute: AppUsersRoute,
-  AppIndexRoute: AppIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

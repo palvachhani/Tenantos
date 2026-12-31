@@ -428,3 +428,9 @@
     transition: none;
   }
 }
+
+/* Hide browser-native password reveal icon (e.g. Microsoft Edge) so only the custom toggle is shown */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
