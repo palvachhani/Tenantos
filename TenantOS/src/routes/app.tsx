@@ -365,7 +365,7 @@ function AppLayout() {
           </Link>
         </header>
 
-        <div className="dashboard-route-content">
+        <div className="dashboard-route-content p-4 sm:p-6 lg:p-8">
           <Outlet />
         </div>
       </main>
