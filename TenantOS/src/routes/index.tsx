@@ -223,38 +223,173 @@ function WelcomePage() {
           <p className="mb-5 text-center text-base text-muted-foreground transition-opacity duration-500">
             {selectedPreview.description}
           </p>
-          <div className="relative h-[400px] w-full sm:h-[540px] lg:h-[600px]">
-            {TOOL_PREVIEWS.map((item) => {
-              const isActive = item.id === activeTool;
-              return failedImages[item.id] ? (
-                <div
-                  key={item.id}
-                  aria-hidden={!isActive}
-                  className={`absolute inset-0 flex flex-col items-center justify-center p-6 text-center transition-all duration-700 ease-out ${isActive ? "scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"
-                    }`}
-                >
-                  <p className="text-sm font-medium text-foreground">{item.label} UI Preview</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Add screenshot at{" "}
-                    <code className="rounded bg-muted px-1.5 py-0.5">{item.image}</code>
-                  </p>
-                </div>
-              ) : (
-                <img
-                  key={item.id}
-                  src={item.image}
-                  alt={`${item.label} workspace UI preview`}
-                  aria-hidden={!isActive}
-                  onError={() => setFailedImages((prev) => ({ ...prev, [item.id]: true }))}
-                  className={`absolute inset-0 h-full w-full rounded-xl object-contain transition-all duration-700 ease-out ${isActive ? "scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"
-                    }`}
-                />
-              );
-            })}
-          </div>
+          <p className="mt-3 leading-relaxed text-muted-foreground">
+            From onboarding a small team to coordinating multiple departments, keep people,
+            requests, payroll, tasks, and documents organized.
+          </p>
+          <Button ripple asChild className="mt-6 rounded-xl">
+            <Link to="/about">
+              Learn About TenantOS
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[
+            {
+              icon: ShieldCheck,
+              title: "Organization workspaces",
+              text: "Keep each organization's records in its own workspace.",
+            },
+            {
+              icon: Users,
+              title: "Role-based access",
+              text: "Support Super Admin, Organization Admin, and Employee roles.",
+            },
+            {
+              icon: Sparkles,
+              title: "Guided onboarding",
+              text: "Set up an account and organization profile step by step.",
+            },
+            {
+              icon: Layers,
+              title: "Team operations",
+              text: "Manage people, leave, payroll, tasks, and documents together.",
+            },
+          ].map(({ icon: Icon, title, text }) => (
+            <article data-cursor-glow key={title} className="rounded-2xl border bg-card p-5">
+              <Icon className="h-5 w-5 text-muted-foreground" />
+              <h3 className="mt-4 font-semibold">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
+            </article>
+          ))}
         </div>
       </section>
 
+      <section data-cursor-glow className="rounded-3xl border bg-card p-6 shadow-sm sm:p-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Workspace Suite
+          </span>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight">
+            Everything included in your TenantOS workspace
+          </h2>
+          <p className="mt-3 text-muted-foreground">
+            Manage employees, approvals, projects, payroll, documents, and reporting from one
+            isolated workspace.
+          </p>
+        </div>
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            {
+              icon: Users,
+              title: "Employees & Departments",
+              text: "Maintain a team directory, assign departments, and manage member statuses.",
+            },
+            {
+              icon: CalendarDays,
+              title: "Leave Management",
+              text: "Submit, review, and track employee leave requests.",
+            },
+            {
+              icon: ClipboardCheck,
+              title: "Tasks & Projects",
+              text: "Create projects, assign tasks, and track progress.",
+            },
+            {
+              icon: WalletCards,
+              title: "Payroll",
+              text: "Manage payroll summaries and employee salary information.",
+            },
+            {
+              icon: FileText,
+              title: "Documents",
+              text: "Keep company policies and employee documents organized.",
+            },
+            {
+              icon: Layers,
+              title: "Reports & Analytics",
+              text: "Download summary reports for employees, payroll, projects, and tasks.",
+            },
+          ].map(({ icon: Icon, title, text }) => (
+            <div key={title} className="rounded-2xl border bg-background p-5">
+              <Icon className="h-5 w-5 text-muted-foreground" />
+              <h3 className="mt-4 font-semibold">{title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid gap-8 pt-6 pb-3 sm:pt-8 sm:pb-4 lg:grid-cols-2">
+        <div data-cursor-glow className="rounded-3xl border bg-card p-6 sm:p-8">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Quick Setup
+          </span>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight">How Onboarding Works</h2>
+          <div className="mt-6 space-y-5">
+            {[
+              [
+                "01",
+                "Create Your Account",
+                "Sign up with your name, work email, and secure password.",
+              ],
+              [
+                "02",
+                "Configure Your Organization",
+                "Add your company profile and choose a workspace plan.",
+              ],
+              [
+                "03",
+                "Invite & Manage Your Team",
+                "Bring your team in and open your role-based workspace.",
+              ],
+            ].map(([number, title, text]) => (
+              <div key={number} className="flex gap-4">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border text-sm font-semibold">
+                  {number}
+                </span>
+                <div>
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+                </div>
+              </div>
+            ))}
+              </div>
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-3xl pt-3 pb-6 sm:pt-4 sm:pb-8">
+        <div className="text-center">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            FAQ
+          </span>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight">Frequently Asked Questions</h2>
+        </div>
+        <div className="mt-6 divide-y rounded-2xl border bg-card px-5 sm:px-7">
+          {[
+            [
+              "How is each organization's data kept separate?",
+              "Each organization has its own workspace and records, protected by tenant-aware access controls.",
+            ],
+            [
+              "Which roles can use TenantOS?",
+              "Super Admins manage the platform, Organization Admins manage their organization, and Employees access permitted team features.",
+            ],
+            [
+              "How do I set up a workspace?",
+              "Create your account, then complete your organization profile during onboarding.",
+            ],
+          ].map(([question, answer]) => (
+            <details key={question} className="group py-4">
+              <summary className="cursor-pointer list-none text-sm font-semibold">
+                {question}
+              </summary>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
 
     </PublicSiteLayout>
   );

@@ -207,7 +207,7 @@ function Login() {
       setSubmitting(true);
       rememberPreferredLoginRole(loginAs === "Employee" ? "Employee" : null);
 
-      await signIn(email.trim().toLowerCase(), password);
+      await signIn(cleanEmail, password);
       await completePostLogin();
     } catch (error) {
       rememberPreferredLoginRole(null);
@@ -255,28 +255,25 @@ function Login() {
             <div className="relative grid grid-cols-2 rounded-xl border border-border/60 bg-muted/30 p-1">
               <div
                 aria-hidden="true"
-                className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-primary shadow-sm transition-transform duration-300 ease-out ${
-                  loginAs === "Employee" ? "translate-x-full" : "translate-x-0"
-                }`}
+                className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-primary shadow-sm transition-transform duration-300 ease-out ${loginAs === "Employee" ? "translate-x-full" : "translate-x-0"
+                  }`}
               />
               <button
                 type="button"
-                className={`relative z-10 flex h-9 items-center justify-center rounded-lg text-sm font-medium transition-colors duration-200 ${
-                  loginAs === "Organization Admin"
+                className={`relative z-10 flex h-9 items-center justify-center rounded-lg text-sm font-medium transition-colors duration-200 ${loginAs === "Organization Admin"
                     ? "text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
-                }`}
+                  }`}
                 onClick={() => setLoginAs("Organization Admin")}
               >
                 Organization
               </button>
               <button
                 type="button"
-                className={`relative z-10 flex h-9 items-center justify-center rounded-lg text-sm font-medium transition-colors duration-200 ${
-                  loginAs === "Employee"
+                className={`relative z-10 flex h-9 items-center justify-center rounded-lg text-sm font-medium transition-colors duration-200 ${loginAs === "Employee"
                     ? "text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
-                }`}
+                  }`}
                 onClick={() => setLoginAs("Employee")}
               >
                 Employee
@@ -289,17 +286,15 @@ function Login() {
             <div className="relative grid grid-cols-2 rounded-xl border border-border/60 bg-muted/30 p-1">
               <div
                 aria-hidden="true"
-                className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-primary shadow-sm transition-transform duration-300 ease-out ${
-                  loginMode === "otp" ? "translate-x-full" : "translate-x-0"
-                }`}
+                className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-primary shadow-sm transition-transform duration-300 ease-out ${loginMode === "otp" ? "translate-x-full" : "translate-x-0"
+                  }`}
               />
               <button
                 type="button"
-                className={`relative z-10 flex h-9 items-center justify-center rounded-lg text-sm font-medium transition-colors duration-200 ${
-                  loginMode === "password"
+                className={`relative z-10 flex h-9 items-center justify-center rounded-lg text-sm font-medium transition-colors duration-200 ${loginMode === "password"
                     ? "text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
-                }`}
+                  }`}
                 onClick={() => {
                   setLoginMode("password");
                   setOtpSent(false);
@@ -309,11 +304,10 @@ function Login() {
               </button>
               <button
                 type="button"
-                className={`relative z-10 flex h-9 items-center justify-center rounded-lg text-sm font-medium transition-colors duration-200 ${
-                  loginMode === "otp"
+                className={`relative z-10 flex h-9 items-center justify-center rounded-lg text-sm font-medium transition-colors duration-200 ${loginMode === "otp"
                     ? "text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
-                }`}
+                  }`}
                 onClick={() => {
                   setLoginMode("otp");
                   setOtpSent(false);
@@ -387,6 +381,14 @@ function Login() {
                   className="hover:text-foreground hover:underline"
                 >
                   Change email
+                </button>
+                <button
+                  type="button"
+                  disabled={otpSending}
+                  onClick={handleSendOtp}
+                  className="font-medium text-primary hover:underline disabled:opacity-50"
+                >
+                  {otpSending ? "Sending..." : "Resend link"}
                 </button>
               </div>
             </div>
