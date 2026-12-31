@@ -67,7 +67,12 @@ export function CopilotWidget() {
   return (
     <div className="fixed bottom-5 right-5 z-50">
       {open ? (
-        <div className="flex h-[28rem] w-80 flex-col overflow-hidden rounded-2xl border bg-card shadow-xl sm:w-96">
+        <div
+          role="dialog"
+          aria-modal="false"
+          aria-label="TenantOS AI Copilot panel"
+          className="flex h-[28rem] w-80 flex-col overflow-hidden rounded-2xl border bg-card shadow-xl sm:w-96"
+        >
           <div className="flex items-center justify-between border-b bg-primary px-4 py-3 text-primary-foreground">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4" />
@@ -79,22 +84,27 @@ export function CopilotWidget() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="Close Copilot"
+              aria-label="Close TenantOS AI Copilot panel"
+              title="Close Copilot"
               className="rounded p-1 hover:bg-white/20"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="flex-1 space-y-3 overflow-y-auto p-4 text-sm">
+          <div
+            role="log"
+            aria-live="polite"
+            aria-label="TenantOS Copilot conversation history"
+            className="flex-1 space-y-3 overflow-y-auto p-4 text-sm"
+          >
             {messages.map((m) => (
               <div
                 key={m.id}
-                className={`whitespace-pre-line rounded-xl px-3 py-2 ${
-                  m.sender === "user"
+                className={`whitespace-pre-line rounded-xl px-3 py-2 ${m.sender === "user"
                     ? "ml-8 bg-primary text-primary-foreground"
                     : "mr-6 bg-muted text-foreground"
-                }`}
+                  }`}
               >
                 {m.text}
               </div>
@@ -111,9 +121,15 @@ export function CopilotWidget() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="e.g. Show tasks or Create task: ..."
+              aria-label="Ask TenantOS Copilot a question or command"
               className="text-sm"
             />
-            <Button type="submit" size="icon" disabled={running}>
+            <Button
+              type="submit"
+              size="icon"
+              disabled={running}
+              aria-label="Send message to TenantOS Copilot"
+            >
               <Send className="h-4 w-4" />
             </Button>
           </form>
